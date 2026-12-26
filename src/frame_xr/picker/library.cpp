@@ -94,6 +94,9 @@ const std::vector<std::string>& SupportedExtensions() {
 #ifdef HAVE_MESEN
         "nes",
 #endif
+#ifdef HAVE_LIBRETRO_CORES
+        "md", "gen", "bin", "cue", "iso", "chd", // only a Genesis or Sega CD game shows
+#endif
 #endif
     };
     return extensions;

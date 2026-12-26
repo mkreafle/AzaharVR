@@ -380,7 +380,8 @@ TEST_CASE("Games tab: every system's chip and Light Gun fit beside the buttons",
     MenuModel m = TabModel();
     m.games.list = Listed({Game("A", GameSystem::N3DS), Game("B", GameSystem::DS),
                            Game("C", GameSystem::GBA), Game("D", GameSystem::GB),
-                           Game("E", GameSystem::NES), gun});
+                           Game("E", GameSystem::NES),
+                           Game("F", GameSystem::SegaCD), gun});
     MenuView v = TabView();
     v.games.chip = SystemFilter::LightGun;
     const auto shown = GamesShown(m.games, v.games);
@@ -390,7 +391,7 @@ TEST_CASE("Games tab: every system's chip and Light Gun fit beside the buttons",
         m.games.search = search;
         d.Draw(m, v);
         const auto chips = d.Of(Id::GameChip);
-        REQUIRE(chips.size() == (*search ? 6u : 7u)); // a search takes All's place
+        REQUIRE(chips.size() == (*search ? 7u : 8u)); // a search takes All's place
         const auto next = d.Of(*search ? Id::GamesSort : Id::GamesSearch);
         REQUIRE(next.size() == 1);
         for (std::size_t i = 0; i < chips.size(); i++) {

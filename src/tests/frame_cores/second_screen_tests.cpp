@@ -134,6 +134,9 @@ TEST_CASE("SystemOf and FilterMatches", "[frame_cores]") {
     CHECK(FilterMatches(SystemFilter::NES, GameSystem::NES));
     CHECK_FALSE(FilterMatches(SystemFilter::GB, GameSystem::NES));
     CHECK(FilterMatches(SystemFilter::NES, GameSystem::NES, true));
+    CHECK(FilterMatches(SystemFilter::Genesis, GameSystem::Genesis));
+    CHECK(FilterMatches(SystemFilter::Genesis, GameSystem::SegaCD));
+    CHECK_FALSE(FilterMatches(SystemFilter::Genesis, GameSystem::NES));
     CHECK(FilterMatches(SystemFilter::LightGun, GameSystem::NES, true));
     CHECK_FALSE(FilterMatches(SystemFilter::LightGun, GameSystem::NES));
 }

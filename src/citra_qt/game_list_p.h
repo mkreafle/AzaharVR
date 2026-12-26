@@ -160,6 +160,10 @@ static QString SystemDisplayName(FrameCores::GameSystem system) {
         return QObject::tr("Game Boy Color");
     case FrameCores::GameSystem::NES:
         return QObject::tr("NES");
+    case FrameCores::GameSystem::Genesis:
+        return QObject::tr("Genesis");
+    case FrameCores::GameSystem::SegaCD:
+        return QObject::tr("Sega CD");
     default:
         return QObject::tr("Nintendo 3DS");
     }

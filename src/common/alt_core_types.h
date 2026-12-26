@@ -17,6 +17,8 @@ enum class CoreKind : uint8_t {
     NDS = 3,
     DSi = 4,
     NES = 5,
+    Genesis = 6,
+    SegaCD = 7,
 };
 
 struct ScreenMetrics {
@@ -164,6 +166,16 @@ struct Capabilities {
         return c;
     }
 
+    /// Genesis and Sega CD: the core says the picture's size and shape as it runs.
+    static constexpr Capabilities ForSega(CoreKind kind) {
+        Capabilities c = ForNES();
+        c.kind = kind;
+        c.screens.top_aspect = 4.0f / 3.0f;
+        c.screens.touch_width = 320;
+        c.screens.touch_height = 224;
+        return c;
+    }
+
     static constexpr Capabilities ForNDS(bool dsi = false) {
         Capabilities c{};
         c.kind = dsi ? CoreKind::DSi : CoreKind::NDS;
@@ -211,12 +223,24 @@ constexpr ScreenPixels OwnPixels(CoreKind kind) {
         return {160, 144};
     case CoreKind::NES:
         return {256, 240};
+    case CoreKind::Genesis:
+    case CoreKind::SegaCD:
+        return {320, 224};
     case CoreKind::NDS:
     case CoreKind::DSi:
         return {256, 192};
     default:
         return {400, 240};
     }
+}
+
+constexpr bool IsSega(CoreKind kind) {
+    return kind == CoreKind::Genesis || kind == CoreKind::SegaCD;
+}
+
+/// A console that was played on a television: no handheld's screen to imitate.
+constexpr bool IsTelevision(CoreKind kind) {
+    return kind == CoreKind::NES || IsSega(kind);
 }
 
 constexpr bool IsDs(CoreKind kind) {
@@ -229,6 +253,8 @@ constexpr Settings::ConsoleGroup GroupOf(CoreKind kind) {
     case CoreKind::GBA:
     case CoreKind::GB:
     case CoreKind::NES:
+    case CoreKind::Genesis:
+    case CoreKind::SegaCD:
         return Settings::ConsoleGroup::GBA;
     case CoreKind::NDS:
     case CoreKind::DSi:
@@ -322,6 +348,8 @@ constexpr uint64_t kTagDSi = 0xD1ULL << 56;
 constexpr uint64_t kTagGBA = 0xBAULL << 56;
 constexpr uint64_t kTagGB  = 0x6BULL << 56;
 constexpr uint64_t kTagNES = 0xE5ULL << 56;
+constexpr uint64_t kTagGenesis = 0x6EULL << 56;
+constexpr uint64_t kTagSegaCD = 0x5CULL << 56;
 
 constexpr uint64_t MakeKey(uint64_t tag, uint32_t game_code_be, uint32_t crc32) {
     // Tag (8 bits) | the code's last three letters (24 bits) | CRC (32 bits; it covers the whole code)
@@ -332,7 +360,7 @@ constexpr uint64_t MakeKey(uint64_t tag, uint32_t game_code_be, uint32_t crc32) 
 constexpr bool IsAltKey(uint64_t key) {
     const uint64_t tag = key & (0xFFULL << 56);
     return tag == kTagNDS || tag == kTagDSi || tag == kTagGBA || tag == kTagGB ||
-           tag == kTagNES;
+           tag == kTagNES || tag == kTagGenesis || tag == kTagSegaCD;
 }
 
 } // namespace Common::AltCore

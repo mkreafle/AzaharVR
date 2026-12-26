@@ -38,8 +38,9 @@ std::string Lower(std::string_view text) {
 /// A server's file name as FrameGames names ours: no extension, and none of a ROM in a zip.
 std::string StemOfFile(const std::string& file) {
     std::string stem = file.substr(0, file.rfind('.'));
-    static constexpr std::array<std::string_view, 7> kRoms{".gba", ".gb",  ".gbc", ".nds",
-                                                           ".dsi", ".srl", ".nes"};
+    static constexpr std::array<std::string_view, 9> kRoms{".gba", ".gb",  ".gbc", ".nds",
+                                                           ".dsi", ".srl", ".nes",
+                                                           ".md",  ".gen"};
     const std::size_t dot = stem.rfind('.');
     if (dot != std::string::npos &&
         std::find(kRoms.begin(), kRoms.end(), Lower(stem.substr(dot))) != kRoms.end()) {

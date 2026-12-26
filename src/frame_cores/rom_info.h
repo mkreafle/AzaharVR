@@ -60,6 +60,9 @@ std::string CleanName(std::string name);
 /// Supports .nds, .dsi, .gba, .gb, .gbc (case-insensitive) and .zip archives
 /// containing any of those ROM types. Returns CoreKind::N3DS if unrecognized.
 Common::AltCore::CoreKind DetectCoreKind(const std::string& path);
+/// Whether a file has an extension Genesis and Sega CD games share with others (.md, .bin, .chd
+/// ...): nothing else this program runs has it, so one that DetectCoreKind does not know is no game.
+bool HasSegaExtension(const std::string& path);
 
 /// Fast ROM header probe returning title, game code, reserved per-game key,
 /// DSi flags, and 32x32 RGBA8 icon (DS banner icon or deterministic cartridge tile).

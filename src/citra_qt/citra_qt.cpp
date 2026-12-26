@@ -4601,7 +4601,11 @@ bool GMainWindow::BootAltGame(const QString& filename) {
         LOG_CRITICAL(Frontend, "Failed to load application!");
         AltWindowClose();
         AltStartFailed(tr("Unable to Start Game"),
-                       tr("Failed to start %1.").arg(QString::fromStdString(name)));
+                       tr("Failed to start %1.").arg(QString::fromStdString(name)) +
+                           (alt_core_host->BootError().empty()
+                                ? QString{}
+                                : QStringLiteral("\n\n") +
+                                      QString::fromStdString(alt_core_host->BootError())));
 #ifdef ENABLE_FRAME_XR
         g_frame_game_config_name.clear();
 #endif
@@ -4732,7 +4736,7 @@ void GMainWindow::ApplyAltSettings() {
                 diorama_cc = cc == 2 ? 4u : 3u;
             } else if (caps.kind == Common::AltCore::CoreKind::GB) {
                 diorama_cc = 2u;
-            } else {
+            } else if (!Common::AltCore::IsTelevision(caps.kind)) {
                 diorama_cc = 1u;
             }
         }
@@ -5385,7 +5389,7 @@ QString GMainWindow::RecentFileName(const QString& path) {
 #ifdef ENABLE_ALT_CORES
     const auto kind = FrameCores::DetectCoreKind(path.toStdString());
     if (kind == Common::AltCore::CoreKind::GBA || kind == Common::AltCore::CoreKind::GB ||
-        kind == Common::AltCore::CoreKind::NES) {
+        Common::AltCore::IsTelevision(kind)) {
         const std::string name = FrameCores::NameOfFile(path.toStdString());
         if (!name.empty()) {
             return QString::fromStdString(name);

@@ -94,6 +94,14 @@ if (TARGET mesen_core)
     target_link_libraries(frame_cores PRIVATE mesen_core)
 endif()
 
+# Genesis and Sega CD games, by a libretro core that is not part of the program
+if (LINUX)
+    target_sources(frame_cores PRIVATE libretro_core.cpp libretro_core.h)
+    target_include_directories(frame_cores SYSTEM PRIVATE
+        ${CMAKE_SOURCE_DIR}/externals/libretro-common/libretro-common/include)
+    target_link_libraries(frame_cores PRIVATE ${CMAKE_DL_LIBS})
+endif()
+
 # PokeDaisy's driver, where its sources are there (externals/pokedaisy_cmake)
 if (TARGET pokedaisy)
     target_sources(frame_cores PRIVATE pokedaisy_driver.cpp pokedaisy_driver.h)

@@ -211,6 +211,8 @@ public:
 
     // Runtime inspection & controls
     const RomInfo& GetRomInfo() const;
+    /// Why the last Boot failed, for the player; "" when there is nothing more to say.
+    const std::string& BootError() const;
     Common::AltCore::Capabilities GetCapabilities() const;
     HostStats GetStats() const;
 

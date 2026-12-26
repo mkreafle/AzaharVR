@@ -471,7 +471,9 @@ void DrawArt(Kit& kit, const GameEntry& g, const Rect& box, float opacity) {
     const bool cartridge = g.system == Common::GameSystem::GBA ||
                            g.system == Common::GameSystem::GB ||
                            g.system == Common::GameSystem::GBC ||
-                           g.system == Common::GameSystem::NES;
+                           g.system == Common::GameSystem::NES ||
+                           g.system == Common::GameSystem::Genesis ||
+                           g.system == Common::GameSystem::SegaCD;
     if (!drawable(g.icon) || cartridge) {
         constexpr float kSize = 18.0f;
         kit.TextSized(box.Cx(), box.Cy() + kit.CapHeightSized(kSize, true) * 0.5f, kSize, true,

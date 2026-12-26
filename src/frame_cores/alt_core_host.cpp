@@ -40,6 +40,9 @@
 #include "frame_cores/nes_core.h"
 #endif
 #include "frame_cores/nds_skip_unseen.h"
+#ifdef HAVE_LIBRETRO_CORES
+#include "frame_cores/libretro_core.h"
+#endif
 #include "frame_cores/utf8_path.h"
 #include "video_core/renderer_vulkan/alt_graphics.h"
 #include "video_core/renderer_vulkan/alt_xr_renderer.h"
@@ -96,6 +99,11 @@ std::unique_ptr<CoreBackend> CreateBackend(Common::AltCore::CoreKind kind) {
     case Common::AltCore::CoreKind::NES:
         return std::make_unique<NesCore>();
 #endif
+#ifdef HAVE_LIBRETRO_CORES
+    case Common::AltCore::CoreKind::Genesis:
+    case Common::AltCore::CoreKind::SegaCD:
+        return std::make_unique<LibretroCore>(kind);
+#endif
     case Common::AltCore::CoreKind::NDS:
     case Common::AltCore::CoreKind::DSi:
         return std::make_unique<NdsCore>();
@@ -146,6 +154,7 @@ struct AltCoreHost::Impl {
     CoreBootOptions boot_opts{};
     std::string rom_path;
     std::string rom_stem;
+    std::string boot_error; ///< CoreBackend::LoadError of the last Boot
     Common::AltCore::Capabilities caps = Common::AltCore::Capabilities::ForN3DS();
 
     mutable std::mutex core_mutex;
@@ -938,6 +947,7 @@ void AltCoreHost::SetFrontend(HostFrontend frontend) {
 bool AltCoreHost::Boot(const std::string& rom_path, const std::string& data_dir,
                        bool headless_for_test, const CoreBootOptions& opts) {
     Stop();
+    impl->boot_error.clear();
 
     if (!impl->custom_callbacks) {
         impl->callbacks = CopyDefaultCallbacks();
@@ -963,6 +973,7 @@ bool AltCoreHost::Boot(const std::string& rom_path, const std::string& data_dir,
 
     impl->core->SetMicrophone(impl->frontend.microphone);
     if (!impl->core->Load(rom_path, impl->paths, opts)) {
+        impl->boot_error = impl->core->LoadError();
         impl->core.reset();
         return false;
     }
@@ -1047,6 +1058,10 @@ bool AltCoreHost::Boot(const std::string& rom_path, const std::string& data_dir,
              impl->rom_info.title, static_cast<int>(impl->rom_info.kind), impl->rom_info.title_id,
              headless_for_test);
     return true;
+}
+
+const std::string& AltCoreHost::BootError() const {
+    return impl->boot_error;
 }
 
 void AltCoreHost::Stop() {

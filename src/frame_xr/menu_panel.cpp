@@ -3062,7 +3062,7 @@ void MenuPanel::SetSetting(Id id, int value, Host& host) {
                 diorama_cc = r.value == 2 ? 4u : 3u; // DS Phat : DS Lite
             } else if (caps.kind == Common::AltCore::CoreKind::GB) {
                 diorama_cc = 2u; // GBC
-            } else {
+            } else if (!Common::AltCore::IsTelevision(caps.kind)) {
                 diorama_cc = 1u; // GBA
             }
         }

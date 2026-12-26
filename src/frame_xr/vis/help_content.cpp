@@ -33,12 +33,15 @@ struct Bindings : HelpBindings {
     bool GameBoy() const {
         return console == CoreKind::GB || console == CoreKind::NES;
     }
-    /// A GBA or Game Boy game.
+    bool Sega() const {
+        return Common::AltCore::IsSega(console);
+    }
+    /// A game with a D-pad and no second screen: GBA, Game Boy, NES, Genesis or Sega CD.
     bool Handheld() const {
-        return console == CoreKind::GBA || GameBoy();
+        return console == CoreKind::GBA || GameBoy() || Sega();
     }
     std::string Console() const {
-        return console == CoreKind::NES ? "NES " : GameBoy() ? "Game Boy " : Handheld() ? "GBA " : "3DS ";
+        return Sega() ? "Genesis " : console == CoreKind::NES ? "NES " : GameBoy() ? "Game Boy " : Handheld() ? "GBA " : "3DS ";
     }
 };
 
@@ -65,7 +68,7 @@ bool Has(const Bindings& b, int button) {
 }
 
 bool IsAutoFire(const Bindings& b, int button) {
-    return b.Handheld() && (button == NB::X || button == NB::Y);
+    return b.Handheld() && !b.Sega() && (button == NB::X || button == NB::Y);
 }
 
 const char* ButtonName(int button) {
@@ -130,13 +133,36 @@ std::vector<int> BoundTo(const Bindings& b, Control control) {
     return out;
 }
 
+/// A Genesis pad's buttons, where Genesis Plus GX puts them on a 3DS's.
+const char* SegaButtonName(int button) {
+    switch (button) {
+    case NB::Y:
+        return "A";
+    case NB::B:
+        return "B";
+    case NB::A:
+        return "C";
+    case NB::L:
+        return "X";
+    case NB::X:
+        return "Y";
+    case NB::R:
+        return "Z";
+    case NB::Select:
+        return "Mode";
+    default:
+        return ButtonName(button);
+    }
+}
+
 std::string Names(const Bindings& b, const std::vector<int>& buttons) {
     std::string s;
     for (const int button : buttons) {
         if (!s.empty()) {
             s += " + ";
         }
-        s += !IsAutoFire(b, button) ? ButtonName(button)
+        s += b.Sega()                 ? SegaButtonName(button)
+             : !IsAutoFire(b, button) ? ButtonName(button)
              : button == NB::X      ? Common::AltCore::kAutoFireALabel
                                     : Common::AltCore::kAutoFireBLabel;
     }

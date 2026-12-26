@@ -79,6 +79,12 @@ void GameListWorker::AddFstEntriesToGameList(const std::string& dir_path, unsign
                 case Common::AltCore::CoreKind::NES:
                     type_label = "NES";
                     break;
+                case Common::AltCore::CoreKind::Genesis:
+                    type_label = "MD";
+                    break;
+                case Common::AltCore::CoreKind::SegaCD:
+                    type_label = "CD";
+                    break;
                 default:
                     type_label = "NDS";
                     break;
@@ -117,6 +123,9 @@ void GameListWorker::AddFstEntriesToGameList(const std::string& dir_path, unsign
                     },
                     parent_dir);
                 return true;
+            }
+            if (FrameCores::HasSegaExtension(physical_name)) {
+                return true; // some other file of that kind
             }
 #endif
             std::unique_ptr<Loader::AppLoader> loader = Loader::GetLoader(physical_name);

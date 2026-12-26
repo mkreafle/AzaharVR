@@ -110,6 +110,10 @@ public:
 
     virtual bool Load(const std::string& rom_path, const CorePaths& paths,
                       const CoreBootOptions& opts) = 0;
+    /// Why Load did not, for the player; "" when there is nothing more to say.
+    virtual std::string LoadError() const {
+        return {};
+    }
     virtual void Unload() = 0;
     virtual void Reset() = 0;
 

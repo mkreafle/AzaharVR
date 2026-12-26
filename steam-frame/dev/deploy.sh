@@ -4,6 +4,8 @@
 #   steam-frame/dev/deploy.sh [options] [azaharframe-*-linux-arm64.tar.gz]
 #   --host [USER@]ADDRESS   the headset; remembered in ~/.config/azaharframe-dev/frame-host
 #   --rom FILE              also copy a game to ~/Games/roms on the headset (may be given again)
+#   --cores                 only put the libretro cores for Genesis and Sega CD games on the headset,
+#                           downloaded from libretro's own server (not part of any release)
 #   --logs                  only fetch the headset's latest logs, into ./frame-logs
 #   --restore               only put back the program that was there before the first deploy
 # Without a tarball: the newest in ~/.cache/azaharframe/pc/release (or $AZAHARFRAME_OUT).
@@ -19,6 +21,7 @@ while [ $# -gt 0 ]; do
   case "$1" in
     --host) HOST=${2:?--host needs an address}; shift ;;
     --rom) ROMS+=("${2:?--rom needs a file}"); shift ;;
+    --cores) MODE=cores ;;
     --logs) MODE=logs ;;
     --restore) MODE=restore ;;
     -h | --help) sed -n '2,/^set -e/p' "$0" | sed '$d; s/^# \{0,1\}//'; exit 0 ;;
@@ -50,6 +53,18 @@ trap '"${SSH[@]}" -O exit "$HOST" > /dev/null 2>&1 || true; rm -rf "$CTL"' EXIT
 running() { "${SSH[@]}" "$HOST" 'pgrep -f "^$HOME/Games/AzaharFrame/app/azahar" > /dev/null'; }
 
 case "$MODE" in
+  cores)
+    T=$CTL/cores; mkdir "$T"
+    for c in genesis_plus_gx; do
+      echo "downloading $c"
+      curl -fsSL --max-time 300 -o "$T/$c.zip" \
+        "https://buildbot.libretro.com/nightly/linux/aarch64/latest/${c}_libretro.so.zip" || die "$c was not downloaded"
+      unzip -q -o "$T/$c.zip" "${c}_libretro.so" -d "$T"
+      [ "$(head -c 20 "$T/${c}_libretro.so" | od -An -tx1 -j18 -N1 | tr -d ' ')" = b7 ] || die "$c is not an ARM64 program"
+      # beside it first: a game may have the old one open
+      "${SSH[@]}" "$HOST" "D=\$HOME/.local/share/AzaharFrame/user/cores; mkdir -p \"\$D\" && cat > \"\$D/$c.new\" && mv \"\$D/$c.new\" \"\$D/${c}_libretro.so\" && ls -l \"\$D/${c}_libretro.so\"" < "$T/${c}_libretro.so"
+    done
+    exit 0 ;;
   logs)
     mkdir -p frame-logs
     "${SSH[@]}" "$HOST" 'cd "$HOME/.local/share/AzaharFrame" && find . -name "*.log*" -o -name "*log.txt*" | tar -czf - -T -' |

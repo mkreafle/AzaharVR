@@ -66,6 +66,122 @@ Common::AltCore::CoreKind KindFromExtension(std::string_view filename) {
     return Common::AltCore::CoreKind::N3DS;
 }
 
+#ifdef HAVE_LIBRETRO_CORES
+constexpr std::array<std::string_view, 6> kSegaExtensions{".md",  ".gen", ".bin",
+                                                          ".cue", ".iso", ".chd"};
+
+std::string ExtensionOf(std::string_view path) {
+    const auto dot = path.rfind('.');
+    return dot == std::string_view::npos ? std::string{} : ToLowerAscii(path.substr(dot));
+}
+
+std::vector<uint8_t> ReadHead(const std::filesystem::path& path, std::size_t bytes) {
+    std::vector<uint8_t> head(bytes);
+    std::ifstream f(path, std::ios::binary);
+    f.read(reinterpret_cast<char*>(head.data()), static_cast<std::streamsize>(bytes));
+    head.resize(static_cast<std::size_t>(std::max<std::streamsize>(f.gcount(), 0)));
+    return head;
+}
+
+bool HasText(const std::vector<uint8_t>& data, std::size_t at, std::string_view text) {
+    return data.size() >= at + text.size() && std::memcmp(data.data() + at, text.data(),
+                                                          text.size()) == 0;
+}
+
+/// Where a disc's first data sector starts in its file: 16 bytes in where the file has whole
+/// sectors. None: no Sega CD disc.
+std::optional<std::size_t> SegaDiscStart(const std::vector<uint8_t>& head) {
+    for (const std::size_t at : {std::size_t{0}, std::size_t{16}}) {
+        if (HasText(head, at, "SEGADISC") || HasText(head, at, "SEGABOOTDISC")) {
+            return at;
+        }
+    }
+    return std::nullopt;
+}
+
+/// The first track's file of a .cue; the file itself for others.
+std::filesystem::path DiscFile(const std::string& path) {
+    if (ExtensionOf(path) != ".cue") {
+        return FsPath(path);
+    }
+    std::ifstream f(FsPath(path));
+    std::string line;
+    for (int i = 0; i < 100 && std::getline(f, line); ++i) {
+        const auto open = line.find('"');
+        const auto close = line.rfind('"');
+        if (ToLowerAscii(line).find("file") != std::string::npos && open < close &&
+            close != std::string::npos) {
+            return FsPath(path).parent_path() / FsPath(line.substr(open + 1, close - open - 1));
+        }
+    }
+    return {};
+}
+
+/// A CHD of a CD (its first metadata is a track's), and not of a hard disk, a DVD or a GD-ROM.
+/// What the CD is of is compressed: with this program it can only be a Sega CD game.
+bool IsCdChd(const std::string& path) {
+    std::ifstream f(FsPath(path), std::ios::binary);
+    std::array<uint8_t, 124> header{};
+    if (!f.read(reinterpret_cast<char*>(header.data()), header.size()) ||
+        std::memcmp(header.data(), "MComprHD", 8) != 0 || header[15] != 5) {
+        return false;
+    }
+    std::uint64_t at = 0;
+    for (std::size_t i = 48; i < 56; ++i) {
+        at = at << 8 | header[i];
+    }
+    std::array<char, 4> tag{};
+    f.seekg(static_cast<std::streamoff>(at));
+    if (at == 0 || !f.read(tag.data(), tag.size())) {
+        return false;
+    }
+    const std::string_view name{tag.data(), tag.size()};
+    return name == "CHT2" || name == "CHTR" || name == "CHCD";
+}
+
+Common::AltCore::CoreKind SegaKind(const std::string& path) {
+    const std::string ext = ExtensionOf(path);
+    using Common::AltCore::CoreKind;
+    if (ext == ".chd") {
+        return IsCdChd(path) ? CoreKind::SegaCD : CoreKind::N3DS;
+    }
+    if (ext == ".cue" || ext == ".iso") {
+        return SegaDiscStart(ReadHead(DiscFile(path), 64)) ? CoreKind::SegaCD : CoreKind::N3DS;
+    }
+    if (ext == ".md" || ext == ".gen" || ext == ".bin") {
+        const auto head = ReadHead(FsPath(path), 0x110);
+        return HasText(head, 0x100, "SEGA") || HasText(head, 0x100, " SEGA") ? CoreKind::Genesis
+                                                                           : CoreKind::N3DS;
+    }
+    return CoreKind::N3DS;
+}
+
+/// The games Genesis Plus GX plugs a Menacer or Justifier in for, by a game's header or file name.
+bool NamesSegaGunGame(std::string_view name) {
+    static constexpr std::array<std::string_view, 12> kNames{
+        "menacer",       "t2 ; the arcade", "t2 - the arcade", "body count",
+        "corpse killer", "crime patrol",    "mad dog",         "who shot johnny rock",
+        "lethal enforcers", "snatcher",     "gun fighters",    "t2 the arcade"};
+    const std::string lower = ToLowerAscii(name);
+    return std::any_of(kNames.begin(), kNames.end(), [&lower](std::string_view n) {
+        return lower.find(n) != std::string::npos;
+    });
+}
+#endif
+
+/// As KindFromExtension, for a file in a zip: a .md there is a game only when it is as big as one
+/// (else a text).
+Common::AltCore::CoreKind KindInZip(std::string_view name, std::uint64_t size) {
+#ifdef HAVE_LIBRETRO_CORES
+    const std::string ext = ExtensionOf(name);
+    if ((ext == ".md" || ext == ".gen") && size >= 64u * 1024u) {
+        return Common::AltCore::CoreKind::Genesis;
+    }
+#endif
+    (void)size;
+    return KindFromExtension(name);
+}
+
 bool IsZipExtension(std::string_view path) {
     const auto dot = path.rfind('.');
     if (dot == std::string_view::npos) {
@@ -209,7 +325,7 @@ std::optional<ZipEntryInfo> FindRomEntryInZip(const std::string& path) {
                         break;
                     }
                     std::string name(reinterpret_cast<const char*>(cd.data() + pos + 46), name_len);
-                    const auto kind = KindFromExtension(name);
+                    const auto kind = KindInZip(name, uncomp_sz);
                     if (kind != Common::AltCore::CoreKind::N3DS) {
                         return ZipEntryInfo{std::move(name), method, comp_sz, uncomp_sz, local_off, kind};
                     }
@@ -236,7 +352,7 @@ std::optional<ZipEntryInfo> FindRomEntryInZip(const std::string& path) {
     if (!f.read(name.data(), name_len)) {
         return std::nullopt;
     }
-    const auto kind = KindFromExtension(name);
+    const auto kind = KindInZip(name, uncomp_sz);
     if (kind == Common::AltCore::CoreKind::N3DS) {
         return std::nullopt;
     }
@@ -309,6 +425,8 @@ std::vector<uint8_t> MakeDeterministicTileIcon(Common::AltCore::CoreKind kind, u
                        : std::array<uint8_t, 3>{0x7D, 0x87, 0x70};
     } else if (kind == Common::AltCore::CoreKind::NES) {
         shell = {0x8A, 0x8A, 0x8E};
+    } else if (Common::AltCore::IsSega(kind)) {
+        shell = {0x22, 0x22, 0x26};
     } else {
         shell = {0x2E, 0x32, 0x3E};
     }
@@ -406,7 +524,20 @@ Common::AltCore::CoreKind DetectCoreKind(const std::string& path) {
             return entry->kind;
         }
     }
+#ifdef HAVE_LIBRETRO_CORES
+    return SegaKind(path);
+#else
     return Common::AltCore::CoreKind::N3DS;
+#endif
+}
+
+bool HasSegaExtension([[maybe_unused]] const std::string& path) {
+#ifdef HAVE_LIBRETRO_CORES
+    return std::find(kSegaExtensions.begin(), kSegaExtensions.end(), ExtensionOf(path)) !=
+           kSegaExtensions.end();
+#else
+    return false;
+#endif
 }
 
 bool ExtractRomFromZip(const std::string& zip_path, std::vector<uint8_t>& out_data,
@@ -421,11 +552,16 @@ bool ExtractRomFromZip(const std::string& zip_path, std::vector<uint8_t>& out_da
                 continue;
             }
             const char* name = ent->name(ent);
-            if (!name || KindFromExtension(name) == Common::AltCore::CoreKind::N3DS) {
+            if (!name || KindInZip(name, ~0ull) == Common::AltCore::CoreKind::N3DS) {
                 continue;
             }
             if (VFile* vf = archive->openFile(archive, name, 0)) {
                 const ssize_t full_sz = vf->size(vf);
+                if (KindInZip(name, static_cast<std::uint64_t>(std::max<ssize_t>(full_sz, 0))) ==
+                    Common::AltCore::CoreKind::N3DS) { // a text
+                    vf->close(vf);
+                    continue;
+                }
                 size_t to_read = full_sz > 0 ? static_cast<size_t>(full_sz) : 0;
                 if (max_bytes > 0 && (to_read == 0 || to_read > max_bytes)) {
                     to_read = max_bytes;
@@ -562,7 +698,11 @@ std::optional<RomInfo> ProbeRomUncached(const std::string& path) {
             fallback_stem = FsUtf8(FsPath(inner).stem());
         }
     } else {
+#ifdef HAVE_LIBRETRO_CORES
+        std::ifstream f(DiscFile(path), std::ios::binary); // a .cue's first track
+#else
         std::ifstream f(FsPath(path), std::ios::binary);
+#endif
         if (!f) {
             return std::nullopt;
         }
@@ -707,6 +847,26 @@ std::optional<RomInfo> ProbeRomUncached(const std::string& path) {
         return info;
     }
 
+#ifdef HAVE_LIBRETRO_CORES
+    if (Common::AltCore::IsSega(detected)) {
+        const bool disc = detected == Common::AltCore::CoreKind::SegaCD;
+        // The header: a cartridge's at 0x100, a disc's as far into its first sector. The game's
+        // names are at 0x20 and 0x50 of it.
+        std::optional<std::size_t> start = disc ? SegaDiscStart(head) : std::size_t{0};
+        info.light_gun = NamesSegaGunGame(fallback_stem);
+        if (start && head.size() >= *start + 0x200) {
+            const uint8_t* const header = head.data() + *start + 0x100;
+            info.light_gun |= NamesSegaGunGame(CleanAsciiField(header + 0x20, 0x30)) ||
+                              NamesSegaGunGame(CleanAsciiField(header + 0x50, 0x30));
+        }
+        info.title = fallback_stem;
+        info.icon_rgba = MakeDeterministicTileIcon(detected, info.crc32);
+        info.title_id = Common::AltCore::MakeKey(
+            disc ? Common::AltCore::kTagSegaCD : Common::AltCore::kTagGenesis, 0, info.crc32);
+        return info;
+    }
+#endif
+
     return std::nullopt;
 }
 } // namespace
@@ -719,6 +879,10 @@ GameSystem SystemOf(const RomInfo& info) {
         return info.is_gbc ? GameSystem::GBC : GameSystem::GB;
     case Common::AltCore::CoreKind::NES:
         return GameSystem::NES;
+    case Common::AltCore::CoreKind::Genesis:
+        return GameSystem::Genesis;
+    case Common::AltCore::CoreKind::SegaCD:
+        return GameSystem::SegaCD;
     case Common::AltCore::CoreKind::NDS:
     case Common::AltCore::CoreKind::DSi:
         return GameSystem::DS;
@@ -859,8 +1023,9 @@ std::string CleanName(std::string name) {
 
 std::string NameOfFile(const std::string& path) {
     std::filesystem::path file = FsPath(path).stem();
-    static constexpr std::array<std::string_view, 7> kRoms{".gba", ".gb",  ".gbc", ".nds",
-                                                           ".dsi", ".srl", ".nes"};
+    static constexpr std::array<std::string_view, 9> kRoms{".gba", ".gb",  ".gbc", ".nds",
+                                                           ".dsi", ".srl", ".nes",
+                                                           ".md",  ".gen"};
     const std::string inner = Common::ToLower(FsUtf8(file.extension())); // "Game.gba.zip"
     if (std::find(kRoms.begin(), kRoms.end(), inner) != kRoms.end()) {
         file = file.stem();
@@ -869,8 +1034,7 @@ std::string NameOfFile(const std::string& path) {
 }
 
 std::string DisplayTitle(const RomInfo& info, const std::string& path) {
-    if (info.kind != Common::AltCore::CoreKind::GBA && info.kind != Common::AltCore::CoreKind::GB &&
-        info.kind != Common::AltCore::CoreKind::NES) {
+    if (Common::AltCore::IsDs(info.kind)) {
         return info.title; // a DS game's banner names it well
     }
     const std::string name = NameOfFile(path);
@@ -885,6 +1049,10 @@ const char* CoreFolder(Common::AltCore::CoreKind kind) {
         return "gb";
     case Common::AltCore::CoreKind::NES:
         return "nes";
+    case Common::AltCore::CoreKind::Genesis:
+        return "genesis";
+    case Common::AltCore::CoreKind::SegaCD:
+        return "segacd";
     default:
         return "ds";
     }

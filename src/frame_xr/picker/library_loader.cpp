@@ -29,6 +29,9 @@ std::optional<GameMeta> ReadMetadataWithLoader(const std::string& path) {
         }
         return std::nullopt;
     }
+    if (FrameCores::HasSegaExtension(path)) {
+        return std::nullopt; // some other file of that kind
+    }
 #endif
     std::unique_ptr<Loader::AppLoader> loader = Loader::GetLoader(path);
     if (!loader) {

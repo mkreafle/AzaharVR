@@ -1384,7 +1384,7 @@ void GameList::RetranslateUI() {
     if (chips.size() == Common::kSystemFilters) {
         const QString labels[Common::kSystemFilters] = {
             tr("All"), tr("3DS"), tr("DS"), tr("Game Boy Advance"), tr("Game Boy / Color"),
-            tr("NES"), tr("Light Gun")};
+            tr("NES"), tr("Genesis / Sega CD"), tr("Light Gun")};
         for (int i = 0; i < Common::kSystemFilters; ++i) {
             chips[i]->setText(labels[i]);
             chips[i]->setAccessibleName(labels[i]);
@@ -1498,6 +1498,10 @@ const QStringList GameList::supported_file_extensions = {
     QStringLiteral("gbc"),  QStringLiteral("zip"),
 #ifdef HAVE_MESEN
     QStringLiteral("nes"),
+#endif
+#ifdef HAVE_LIBRETRO_CORES
+    QStringLiteral("md"),   QStringLiteral("gen"),  QStringLiteral("bin"),   QStringLiteral("cue"),
+    QStringLiteral("iso"),  QStringLiteral("chd"),
 #endif
 #endif
 };

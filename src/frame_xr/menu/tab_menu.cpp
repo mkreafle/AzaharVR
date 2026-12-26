@@ -2266,7 +2266,7 @@ std::vector<int> ShadersFor(const CoreCaps& core) {
     if (core.kind == Common::AltCore::CoreKind::GB) {
         return {0, 1, 2, 3, 4, 8, 5, 7}; // Off, Dot Matrix, LCD3x, LCD Grid, SimpleTex, CRT Geom, CRT, Custom
     }
-    if (core.kind == Common::AltCore::CoreKind::NES) {
+    if (Common::AltCore::IsTelevision(core.kind)) {
         return {0, 5, 6, 8, 7}; // Off, CRT (crt-pi), Fast CRT, CRT Geom, Custom
     }
     if (core.kind == Common::AltCore::CoreKind::GBA) {
@@ -4551,7 +4551,8 @@ void TabMenu::DrawEditControls(Kit& kit, const MenuModel& model, const MenuView&
         if (t == DsButton::TurnPage) {
             return "Turn Secondary Screen Page: " + (name.empty() ? std::string("None") : name);
         }
-        if (gba && (t == DsButton::X || t == DsButton::Y)) {
+        if (gba && !Common::AltCore::IsSega(model.core.kind) &&
+            (t == DsButton::X || t == DsButton::Y)) {
             return std::string(t == DsButton::X ? Common::AltCore::kAutoFireALabel
                                                 : Common::AltCore::kAutoFireBLabel) +
                    ": " + (name.empty() ? std::string("None") : name);
