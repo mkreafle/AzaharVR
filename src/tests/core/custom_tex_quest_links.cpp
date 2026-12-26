@@ -10,7 +10,10 @@
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
+#include <string>
+#include <system_error>
 #include <thread>
+#include <unistd.h>
 #include <catch2/catch_test_macros.hpp>
 #include "common/folder_link.h"
 #include "core/custom_tex/delete.h"
@@ -24,10 +27,12 @@ namespace {
 constexpr u64 kTitle = 0x0004000000030200;
 
 struct Place {
-    fs::path root = fs::temp_directory_path() / "azahar-quest-links";
+    // One for each process: the test shards run side by side.
+    fs::path root =
+        fs::temp_directory_path() / ("azahar-quest-links-" + std::to_string(::getpid()));
     Paths paths;
     Place() {
-        fs::remove_all(root);
+        Clear();
         paths.load_dir = (root / "load").string();
         setenv("AZAHARVR_TEXTURE_LINKS", (root / "own").string().c_str(), 1);
         for (const char* pack : {"A", "B"}) {
@@ -40,7 +45,19 @@ struct Place {
     ~Place() {
         unsetenv("AZAHARVR_TEXTURE_LINKS");
         unsetenv("AZAHARVR_PACK_DIR");
-        fs::remove_all(root);
+        Clear();
+    }
+    /// A deleted pack's files go on a thread of their own (delete.cpp), so one can vanish while
+    /// remove_all is at it, which it calls an error: again until the folder is gone.
+    void Clear() const {
+        std::error_code ec;
+        for (int i = 0; i < 500; i++) {
+            fs::remove_all(root, ec);
+            if (!fs::exists(fs::symlink_status(root, ec))) {
+                return;
+            }
+            std::this_thread::sleep_for(std::chrono::milliseconds{10});
+        }
     }
     fs::path Pack(const std::string& name) const {
         return root / "load/texture-packs/0004000000030200" / name;
