@@ -48,7 +48,7 @@ With **Chimes** on, each Music Notes shot plays the next note of Ode to Joy.
 
 ## Play spaces
 
-Some games have 8-bit scenery around the screen. **Play Space** is on by default and can be turned off.
+Some games have 8-bit scenery around the screen. **Play Space** is on by default and can be turned off. [Play spaces](PLAY_SPACES.md) has a picture of each.
 
 | Scenery | Games |
 |---|---|
