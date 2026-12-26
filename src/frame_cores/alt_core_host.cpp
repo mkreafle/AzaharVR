@@ -994,6 +994,10 @@ bool AltCoreHost::Boot(const std::string& rom_path, const std::string& data_dir,
     const double frame_us = 1'000'000.0 / impl->core->NominalFps();
     SetPacerEmuFrameUs(Common::XrPacer::Get(), frame_us);
 
+    // AzaharVR: the resampler outlives the game. One closed while paused (the in-game menu) or
+    // while fast-forwarding left it so, and the next game was silent until it was paused itself.
+    impl->audio.SetPaused(false);
+    impl->audio.SetFastForward(false);
     impl->audio.Init(impl->core->AudioSampleRate(), headless_for_test);
 
     if (impl->callbacks.on_title_id) {

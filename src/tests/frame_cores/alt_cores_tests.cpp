@@ -875,6 +875,39 @@ TEST_CASE("AltCoreHost: Turn Secondary Screen Page goes by its presses", "[frame
     CHECK(job.pages == 3);
 }
 
+TEST_CASE("AltCoreHost: a game has sound after one that was closed while paused", "[frame_cores]") {
+    TempDir tmp("sound");
+    const fs::path rom_path = tmp.path / "hb.gba";
+    WriteFile(rom_path, MakeHomebrewGbaRom());
+    FrameCores::AltCoreHost host;
+    const auto boot = [&] {
+        return host.Boot(rom_path.string(), (tmp.path / "data").string(),
+                         /*headless_for_test=*/true);
+    };
+    const std::vector<int16_t> sound(2 * 512, 1000);
+    const auto queued = [&] {
+        host.GetAudioResampler().Flush();
+        host.GetAudioResampler().Push(sound.data(), 512);
+        return host.GetAudioResampler().BufferedMs() > 0.0;
+    };
+    REQUIRE(boot());
+    CHECK(queued());
+    host.Pause(true); // the in-game menu
+    CHECK_FALSE(queued());
+    host.Stop();
+    REQUIRE(boot());
+    CHECK(queued());
+
+    const auto before = Settings::values.fast_forward_audio.GetValue();
+    Settings::values.fast_forward_audio.SetValue(Settings::FastForwardAudio::Muted);
+    host.SetFastForward(true, 300);
+    CHECK_FALSE(queued());
+    host.Stop();
+    REQUIRE(boot());
+    CHECK(queued());
+    Settings::values.fast_forward_audio.SetValue(before);
+}
+
 TEST_CASE("AltCoreHost: a held game is as a paused one", "[frame_cores]") {
     TempDir tmp("held");
     const fs::path rom_path = tmp.path / "hb.gba";
