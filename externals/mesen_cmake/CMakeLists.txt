@@ -68,6 +68,10 @@ if (WIN32)
     target_compile_options(mesen_core PRIVATE
         $<$<AND:$<BOOL:${MSVC}>,$<COMPILE_LANGUAGE:C,CXX>>:/W0;/utf-8;/bigobj;/EHsc>
         $<$<AND:$<NOT:$<BOOL:${MSVC}>>,$<COMPILE_LANGUAGE:C,CXX>>:-w;-Wa,-mbig-obj>)
+    if (MSVC) # as in Mesen's own project: it hands wide strings to GetComputerName and the like
+        set_source_files_properties("${MESEN_DIR}/Utilities/UPnPPortMapper.cpp" PROPERTIES
+            COMPILE_DEFINITIONS "UNICODE;_UNICODE")
+    endif()
     set_target_properties(mesen_core PROPERTIES
         PREFIX "" OUTPUT_NAME mesen_core
         CXX_STANDARD 17 CXX_EXTENSIONS ON

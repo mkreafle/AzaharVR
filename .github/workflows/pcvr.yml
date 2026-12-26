@@ -155,7 +155,7 @@ jobs:
             -DENABLE_QT_UPDATE_CHECKER=ON \
             -DENABLE_WEB_SERVICE=OFF
           if [ "${{ matrix.frame_xr }}" = ON ]; then
-            ninja mesen_core # NES and SNES, first: without it there is nothing to pack
+            ninja -k 0 mesen_core # NES and SNES, first: without it there is nothing to pack
             test -f bin/Release/mesen_core.dll
           fi
           ninja -k 0 # every error in one run
