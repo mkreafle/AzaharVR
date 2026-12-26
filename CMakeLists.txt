@@ -221,7 +221,10 @@ endif()
 
 option(ENABLE_DISCORD_RPC "Enables Discord Rich Presence" OFF)
 # AzaharVR: the application at discord.com/developers that the status names. Not a secret.
-set(AZAHARVR_DISCORD_APP_ID "" CACHE STRING "Discord application id; empty: no status is shown")
+set(AZAHARVR_DISCORD_APP_ID "" CACHE STRING "Discord application id; empty: Azahar Lightgun's")
+if (NOT AZAHARVR_DISCORD_APP_ID)
+    set(AZAHARVR_DISCORD_APP_ID "1586417784743792652")
+endif()
 
 option(ENABLE_MICROPROFILE "Enables microprofile capabilities" OFF)
 
