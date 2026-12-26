@@ -40,13 +40,15 @@ std::string HandshakeJson(std::string_view app_id);
 /// None clears the status.
 std::string ActivityJson(const std::optional<Activity>& activity, int64_t pid, uint64_t nonce);
 
-/// Where Discord may listen, in the order to try.
+/// Where Discord may listen now, in the order to try: Discord's own app, its Flatpak and Snap, and
+/// other Flatpak apps that take its place (Equibop and Vesktop, which run on the Steam Frame).
 std::vector<std::string> Places();
 
 class Ipc {
 public:
     /// Starts a thread that looks for Discord every 15 seconds until it is there.
-    explicit Ipc(std::string app_id, std::vector<std::string> places = Places());
+    /// No places: Places(), asked again each time, as a Flatpak's folder comes with the app.
+    explicit Ipc(std::string app_id, std::vector<std::string> places = {});
     ~Ipc(); ///< clears the status
     Ipc(const Ipc&) = delete;
     Ipc& operator=(const Ipc&) = delete;

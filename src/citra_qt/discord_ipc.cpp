@@ -6,6 +6,8 @@
 #include <chrono>
 #include <cstdlib>
 #include <cstring>
+#include <filesystem>
+#include <system_error>
 #include <utility>
 #ifdef _WIN32
 #include <windows.h>
@@ -141,13 +143,26 @@ std::vector<std::string> Places() {
         }
     }
     folders.emplace_back("/tmp");
+    const auto add = [&places](const std::string& folder) {
+        for (int i = 0; i < 10; i++) {
+            std::string place = folder + "/discord-ipc-" + std::to_string(i);
+            if (std::find(places.begin(), places.end(), place) == places.end()) {
+                places.push_back(std::move(place));
+            }
+        }
+    };
     for (const std::string& folder : folders) {
         for (const char* within : {"", "/app/com.discordapp.Discord", "/snap.discord"}) {
-            for (int i = 0; i < 10; i++) {
-                std::string place = folder + within + "/discord-ipc-" + std::to_string(i);
-                if (std::find(places.begin(), places.end(), place) == places.end()) {
-                    places.push_back(std::move(place));
-                }
+            add(folder + within);
+        }
+        // what a Flatpak app puts in its own runtime folder, seen from outside
+        std::error_code error;
+        std::filesystem::directory_iterator app{folder + "/.flatpak", error};
+        for (; !error && app != std::filesystem::directory_iterator{}; app.increment(error)) {
+            const std::string inside = app->path().string() + "/xdg-run";
+            std::error_code none;
+            if (std::filesystem::is_directory(inside, none)) {
+                add(inside);
             }
         }
     }
@@ -289,7 +304,7 @@ void Ipc::Set(std::optional<Activity> activity) {
 }
 
 bool Ipc::Connect(Pipe& pipe) {
-    for (const std::string& place : places) {
+    for (const std::string& place : places.empty() ? Places() : places) {
         if (pipe.Open(place)) {
             if (pipe.Write(Packed(Op::Handshake, HandshakeJson(app_id)))) {
                 return true;

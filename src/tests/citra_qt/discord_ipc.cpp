@@ -2,7 +2,9 @@
 // Licensed under GPLv3 or any later version
 // Refer to the license.txt file included.
 
+#include <algorithm>
 #include <chrono>
+#include <cstdlib>
 #include <string>
 #include <catch2/catch_test_macros.hpp>
 #include <json.hpp>
@@ -146,5 +148,25 @@ TEST_CASE("discord: closing the app does not wait for it", "[citra_qt][discord]"
         ipc.Set(Activity{"Duck Hunt", "NES game", 5});
     }
     CHECK(std::chrono::steady_clock::now() - before < std::chrono::seconds{5});
+}
+
+TEST_CASE("discord: a Flatpak that takes Discord's place is found", "[citra_qt][discord]") {
+    const auto folder = std::filesystem::temp_directory_path() /
+                        ("azvr-discord-places-" + std::to_string(getpid()));
+    const auto inside = folder / ".flatpak" / "org.equicord.equibop" / "xdg-run";
+    std::filesystem::create_directories(inside);
+    std::filesystem::create_directories(folder / ".flatpak" / "12345"); // not an app's
+    const char* const was = std::getenv("XDG_RUNTIME_DIR");
+    const std::string before = was ? was : "";
+    setenv("XDG_RUNTIME_DIR", folder.c_str(), 1);
+    const auto places = Places();
+    was ? setenv("XDG_RUNTIME_DIR", before.c_str(), 1) : unsetenv("XDG_RUNTIME_DIR");
+    const auto has = [&places](const std::filesystem::path& place) {
+        return std::find(places.begin(), places.end(), place.string()) != places.end();
+    };
+    CHECK(places.front() == (folder / "discord-ipc-0").string()); // Discord's own first
+    CHECK(has(inside / "discord-ipc-0"));
+    CHECK_FALSE(has(folder / ".flatpak" / "12345" / "xdg-run" / "discord-ipc-0"));
+    std::filesystem::remove_all(folder);
 }
 #endif
