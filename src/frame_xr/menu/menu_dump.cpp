@@ -509,7 +509,7 @@ int main(int argc, char** argv) {
 
     // The Controls tab: the default profile's diagram, from the installed model files.
     Vis::MenuDiagramArt art;
-    const Vis::HelpDiagram diagram = Vis::BuildHelpDiagram(
+    Vis::HelpDiagram diagram = Vis::BuildHelpDiagram(
         Vis::DefaultHelpBindings(),
         {.face_by_position = true, .in_menu = true, .game_running = true, .scheme = scheme});
     const Vis::ControlsPicture* picture =
@@ -3794,6 +3794,58 @@ int main(int argc, char** argv) {
             gv.page = Page::Performance;
             ok &= shot(n + "-4-performance", *gm, gv);
         }
+    }
+    // AzaharVR lightgun: every tab of the light gun's consoles, with a gun game and (NES) without
+    // (--only console-)
+    {
+        using Common::AltCore::CoreKind;
+        const Vis::HelpDiagram before = diagram;
+        const auto console = [&](const std::string& n, const char* title, CoreCaps caps, bool gun) {
+            caps.has_light_gun = gun;
+            caps.play_space = gun ? Common::AltCore::PlaySpace::OldWest
+                                  : Common::AltCore::PlaySpace::None;
+            MenuModel cm = pg;
+            cm.core = caps;
+            cm.game_title = title;
+            cm.immersive_mode = 0;
+            diagram = Vis::BuildHelpDiagram(Vis::DefaultHelpBindings(),
+                                            {.face_by_position = true,
+                                             .in_menu = true,
+                                             .game_running = true,
+                                             .console = Vis::HelpConsole::Of(caps),
+                                             .scheme = scheme});
+            const std::string at = "console-" + n;
+            MenuView cv;
+            for (const auto& [tab, name] :
+                 {std::pair{Tab::Main, "-1-main"}, std::pair{Tab::Position, "-2-position"},
+                  std::pair{Tab::Controls, "-3-controls"}}) {
+                cv.tab = tab;
+                ok &= shot(at + name, cm, cv);
+            }
+            if (gun) {
+                cv.controls_section = ControlsSection::LightGun;
+                ok &= shot(at + "-4-light-gun", cm, cv);
+            }
+            int i = 5;
+            for (const SettingsSection sec : kSectionOrder) {
+                if (SectionShown(sec, cm)) {
+                    ok &= shot(at + "-" + std::to_string(i++) + "-settings", cm, settings(sec));
+                }
+            }
+            for (const Page page : {Page::More3d, Page::Picture, Page::Performance}) {
+                if (!DrawnRowIds(cm, page).empty()) {
+                    MenuView gv = settings(SettingsSection::Graphics);
+                    gv.page = page;
+                    ok &= shot(at + "-" + std::to_string(i++) + "-page", cm, gv);
+                }
+            }
+        };
+        console("nes", "Duck Hunt (World)", CoreCaps::ForNES(), true);
+        console("nes0", "Kirby's Adventure (USA)", CoreCaps::ForNES(), false);
+        console("snes", "T2 - The Arcade Game (USA)", CoreCaps::ForSNES(), true);
+        console("genesis", "Lethal Enforcers (USA)", CoreCaps::ForSega(CoreKind::Genesis), true);
+        console("arcade", "area51", CoreCaps::ForSega(CoreKind::Arcade), true);
+        diagram = before;
     }
     return ok ? 0 : 1;
 }

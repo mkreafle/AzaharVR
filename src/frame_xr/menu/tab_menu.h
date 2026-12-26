@@ -59,6 +59,7 @@ enum class Id : int {
     Restart,
     AzaharWindow,
     SwitchToFlat,
+    LightGunOptions, ///< AzaharVR lightgun: a light gun game's: the Controls tab's Light Gun section
     CloseGame,
     SlotsBack, ///< the slot list's back arrow
     Slot,      ///< index: the slot (1 to 10)

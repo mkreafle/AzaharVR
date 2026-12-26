@@ -124,7 +124,10 @@ std::string StemOf(const std::string& file_name) {
 Core::Covers::Game FrameGames::GameOf(const GameEntry& row) {
     // completeBaseName: "Game (USA).gba" of "Game (USA).gba.zip"
     const QString name = QFileInfo(QString::fromStdString(row.path)).completeBaseName();
-    return {row.system, row.key, StemOf(name.toStdString())};
+    const std::string stem = StemOf(name.toStdString());
+    return {row.system, row.key, stem,
+            row.system == Common::GameSystem::Arcade ? FrameCores::ArcadeCoverName(stem)
+                                                     : std::string{}};
 }
 
 const GameEntry* FrameGames::RowOf(const std::string& path) const {

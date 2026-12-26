@@ -247,6 +247,9 @@ TEST_CASE("Cover sources: a RomM platform's console", "[covers][romm]") {
     CHECK(SystemOfSlug("gb") == GameSystem::GB);
     CHECK(SystemOfSlug("gbc") == GameSystem::GBC);
     CHECK(SystemOfSlug("snes") == GameSystem::SNES);
+    CHECK(SystemOfSlug("genesis") == GameSystem::Genesis);
+    CHECK(SystemOfSlug("segacd") == GameSystem::SegaCD);
+    CHECK(SystemOfSlug("arcade") == GameSystem::Arcade);
     CHECK_FALSE(SystemOfSlug("n64"));
     CHECK_FALSE(SystemOfSlug(""));
 }

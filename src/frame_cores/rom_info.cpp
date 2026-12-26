@@ -185,6 +185,7 @@ bool NamesSegaGunGame(std::string_view name) {
 struct ArcadeGame {
     std::string_view name; ///< the zip's
     std::string_view title;
+    std::string_view cover = {}; ///< the name covers have it under, where that is another
 };
 /// Light gun games, by the names MAME gives their zips.
 constexpr std::array kArcadeGunGames{
@@ -206,7 +207,7 @@ constexpr std::array kArcadeGunGames{
     ArcadeGame{"gdfs", "Mobile Suit Gundam: Final Shooting"},
     ArcadeGame{"golgo13", "Golgo 13"},
     ArcadeGame{"greatgun", "Great Guns"},
-    ArcadeGame{"gunbulet", "Gun Bullet"},
+    ArcadeGame{"gunbulet", "Gun Bullet", "Point Blank"},
     ArcadeGame{"gunbustr", "Gunbuster"},
     ArcadeGame{"hitnmiss", "Hit 'n Miss"},
     ArcadeGame{"hogalley", "Vs. Hogan's Alley"},
@@ -216,16 +217,16 @@ constexpr std::array kArcadeGunGames{
     ArcadeGame{"lethalj", "Lethal Justice"},
     ArcadeGame{"lghost", "Laser Ghost"},
     ArcadeGame{"lockload", "Locked 'n Loaded"},
-    ArcadeGame{"loffire", "Line of Fire"},
+    ArcadeGame{"loffire", "Line of Fire", "Line of Fire / Bakudan Yarou"},
     ArcadeGame{"luckywld", "Lucky & Wild"},
-    ArcadeGame{"maxforce", "Maximum Force"},
+    ArcadeGame{"maxforce", "Maximum Force", "Maximum Force v1.05"},
     ArcadeGame{"mechatt", "Mechanized Attack"},
     ArcadeGame{"nstocker", "Night Stocker"},
     ArcadeGame{"nycaptor", "N.Y. Captor"},
     ArcadeGame{"oneshot", "One Shot One Kill"},
     ArcadeGame{"opwolf", "Operation Wolf"},
     ArcadeGame{"opwolf3u", "Operation Wolf 3"},
-    ArcadeGame{"opwolfb", "Operation Bear"},
+    ArcadeGame{"opwolfb", "Operation Bear", "Operation Wolf"},
     ArcadeGame{"othunder", "Operation Thunderbolt"},
     ArcadeGame{"pc_duckh", "Duck Hunt (PlayChoice-10)"},
     ArcadeGame{"pc_hgaly", "Hogan's Alley (PlayChoice-10)"},
@@ -1217,6 +1218,16 @@ std::string DisplayTitle(const RomInfo& info, const std::string& path) {
     }
     const std::string name = NameOfFile(path);
     return name.empty() ? info.title : name;
+}
+
+std::string ArcadeCoverName(const std::string& stem) {
+#ifdef HAVE_LIBRETRO_CORES
+    if (const ArcadeGame* const game = ArcadeGunGameOf(stem)) {
+        return std::string(game->cover.empty() ? game->title : game->cover);
+    }
+#endif
+    (void)stem;
+    return {};
 }
 
 const char* CoreFolder(Common::AltCore::CoreKind kind) {

@@ -4,7 +4,7 @@
 
 ## Choosing a style
 
-In a light gun game, open the VR menu, go to the **Controls** tab and find **Light Gun**. The same settings are in the VR settings of the app's window. You can choose one style for every game, or a different one for each game.
+In a light gun game, open the VR menu and press **Light Gun** on its **Main** tab. The same settings are in the VR settings of the app's window. You can choose one style for every game, or a different one for each game.
 
 | Setting | At first | What it does |
 |---|---|---|

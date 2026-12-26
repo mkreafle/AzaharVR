@@ -151,11 +151,23 @@ TEST_CASE("Diagram lines: none cross, none over a part, no labels overlap", "[vi
     all.buttons[Settings::NativeButton::Left] = "engine:frame_xr,button:1";
     all.buttons[Settings::NativeButton::Right] = "engine:frame_xr,button:0";
     using Common::AltCore::CoreKind;
-    const std::pair<HelpBindings, CoreKind> shown[] = {{DefaultHelpBindings(), CoreKind::N3DS},
+    using Common::AltCore::Capabilities;
+    const auto gun = [](Capabilities core) { // AzaharVR lightgun
+        core.has_light_gun = true;
+        return HelpConsole::Of(core);
+    };
+    const std::pair<HelpBindings, HelpConsole> shown[] = {{DefaultHelpBindings(), CoreKind::N3DS},
                                                        {one, CoreKind::N3DS},
                                                        {all, CoreKind::N3DS},
                                                        {DefaultHelpBindings(), CoreKind::GBA},
-                                                       {DefaultHelpBindings(), CoreKind::GB}};
+                                                       {DefaultHelpBindings(), CoreKind::GB},
+        {DefaultHelpBindings(), HelpConsole::Of(Capabilities::ForNES())},
+        {DefaultHelpBindings(), HelpConsole::Of(Capabilities::ForNDS())},
+        {DefaultHelpBindings(), gun(Capabilities::ForNES())},
+        {all, gun(Capabilities::ForSNES())},
+        {DefaultHelpBindings(), gun(Capabilities::ForSNES())},
+        {DefaultHelpBindings(), gun(Capabilities::ForSega(CoreKind::Genesis))},
+        {DefaultHelpBindings(), gun(Capabilities::ForSega(CoreKind::Arcade))}};
     for (const auto& [scheme, table] : schemes) {
         const DiagramAnchors an = AnchorsOf(*table);
         for (int faces = 0; faces < 3; faces++) {

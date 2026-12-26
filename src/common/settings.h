@@ -1644,7 +1644,10 @@ ConsoleGraphics Graphics(ConsoleGroup group);
 
 /// The group of the game that is running (N3DS while none, or a 3DS game).
 ConsoleGroup ActiveConsole();
-void SetActiveConsole(ConsoleGroup group);
+/// `television`: AzaharVR lightgun: a console played on one, among the GBA's group: it takes none of
+/// the colours a handheld's screen had (Colour Correction).
+void SetActiveConsole(ConsoleGroup group, bool television = false);
+bool ActiveConsoleOnTelevision();
 inline ConsoleGraphics RunningGraphics() {
     return Graphics(ActiveConsole());
 }

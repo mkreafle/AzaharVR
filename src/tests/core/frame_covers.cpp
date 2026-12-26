@@ -335,6 +335,37 @@ TEST_CASE("Covers: no question for a list with 3DS games alone", "[covers]") {
     CHECK(library.Wanted(three.game, 1000)); // it could have one: only the list decides
 }
 
+TEST_CASE("Covers: an arcade game is asked for by its title", "[covers][lightgun]") {
+    Folder folder;
+    Library library(folder.Path());
+    std::vector<std::string> asked;
+    const auto get = [&asked](const std::string& host, const std::string& path, std::size_t) {
+        asked.push_back(path);
+        if (host == "https://api.github.com") {
+            return Reply(200, R"({"tree":[{"path":"Named_Boxarts/Lethal Enforcers (ver UAE).png"}]})");
+        }
+        return path.ends_with("Lethal%20Enforcers%20%28ver%20UAE%29.png") ? Reply(200, kPng)
+                                                                          : Reply(404);
+    };
+    const Game by_zip{GameSystem::Arcade, 0x31, "lethalen"};
+    CHECK(Download(get, library, by_zip, Art::Box, 1000, AnyImage) == Outcome::NotThere);
+    Game titled = by_zip;
+    titled.title = "Lethal Enforcers";
+    CHECK(titled.Id() == by_zip.Id()); // a cover chosen before stays the game's
+    // "not there" under the zip's name does not stand in the title's way
+    CHECK(library.Wanted(titled, 1001));
+    CHECK(Download(get, library, titled, Art::Box, 1001, AnyImage) == Outcome::Got);
+    CHECK(library.Has(by_zip, Art::Box));
+}
+
+TEST_CASE("Covers: names without a region", "[covers][lightgun]") {
+    const std::vector<std::string> names{"Area 51 (Atari Games license) (Oct 25, 1995)",
+                                         "Area 51 (R3000)", "Bang!", "CarnEvil (v1.0.3)"};
+    CHECK(BestMatch(names, "Area 51") == "Area 51 (R3000)"); // the plainer one
+    CHECK(BestMatch(names, "Bang!") == "Bang!");
+    CHECK(BestMatch(names, "CarnEvil") == "CarnEvil (v1.0.3)");
+}
+
 TEST_CASE("Covers: image types", "[covers]") {
     CHECK(ImageOf(kPng) == Image::Png);
     CHECK(ImageOf(kJpeg) == Image::Jpeg);

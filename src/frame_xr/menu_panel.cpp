@@ -1506,7 +1506,7 @@ void MenuPanel::BuildModel(const Host& host) {
                                    .pc_faces = m.pc_face_buttons,
                                    .in_menu = true,
                                    .game_running = true,
-                                   .console = m.core.kind,
+                                   .console = Vis::HelpConsole::Of(m.core),
                                    .scheme = scheme};
         if (!text_rows_counted || ctx.scheme != text_rows_ctx.scheme ||
             ctx.console != text_rows_ctx.console ||
@@ -3462,6 +3462,11 @@ void MenuPanel::Click(Target t, Host& host) {
     case Id::SwitchToFlat:
         ask(MenuCommand::SwitchToFlat);
         break;
+    case Id::LightGunOptions: // AzaharVR lightgun
+        view.tab = Menu::Tab::Controls;
+        view.controls_section = Menu::ControlsSection::LightGun;
+        view.scroll[static_cast<std::size_t>(Menu::Tab::Controls)] = 0.0f;
+        break;
     case Id::CloseGame:
         ask(MenuCommand::CloseGame);
         break;
@@ -4973,7 +4978,7 @@ void MenuPanel::Worker() {
     Vis::HelpBindings bindings_drawn;
     bool face_drawn = true;
     int pc_faces_drawn = 0; // AzaharVR
-    auto console_drawn = Common::AltCore::CoreKind::N3DS;
+    Vis::HelpConsole console_drawn;
     Vis::HelpDiagram diagram;
     bool have_diagram = false;
     // AzaharVR pchelp: the controllers drawn for and the drawings' (made again when the
@@ -5025,17 +5030,17 @@ void MenuPanel::Worker() {
                               bindings.analogs == bindings_drawn.analogs &&
                               bindings.valid == bindings_drawn.valid;
             if (!have_diagram || !same || face != face_drawn || pc_faces != pc_faces_drawn ||
-                m.core.kind != console_drawn || scheme != scheme_drawn) {
+                Vis::HelpConsole::Of(m.core) != console_drawn || scheme != scheme_drawn) {
                 const Vis::HelpContext ctx{.face_by_position = face,
                                            .pc_faces = pc_faces,
                                            .in_menu = true,
                                            .game_running = true,
-                                           .console = m.core.kind,
+                                           .console = Vis::HelpConsole::Of(m.core),
                                            .scheme = scheme};
                 diagram = Vis::BuildHelpDiagram(bindings, ctx);
                 text_page = Vis::BuildHelp(bindings, ctx); // for no drawings
 
-                console_drawn = m.core.kind;
+                console_drawn = ctx.console;
                 bindings_drawn = bindings;
                 face_drawn = face;
                 pc_faces_drawn = pc_faces;

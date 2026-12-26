@@ -145,7 +145,10 @@ TEST_CASE("Console settings: the groups are told apart", "[frame_xr][consolesett
             CHECK(&Settings::Graphics(a).invert_depth != &Settings::Graphics(b).invert_depth);
         }
     }
+    Settings::SetActiveConsole(ConsoleGroup::GBA, true); // AzaharVR lightgun: an NES
+    CHECK(Settings::ActiveConsoleOnTelevision());
     Settings::SetActiveConsole(ConsoleGroup::GBA);
+    CHECK_FALSE(Settings::ActiveConsoleOnTelevision());
     CHECK(&Settings::RunningGraphics().resolution_factor ==
           &Settings::values.gba_resolution_factor);
     Settings::SetActiveConsole(ConsoleGroup::N3DS);

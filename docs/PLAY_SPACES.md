@@ -16,7 +16,7 @@ There are seven, and each comes in 3D and flat. Some games have one made for the
 
 ## Choosing one
 
-**Play Space** starts on **Automatic**: the game's own scenery, or none if it has none. To pick another, or **Off**, open the VR menu in a light gun game, go to the **Controls** tab and find **Light Gun**. In the app's window it is **Light Gun Play Space**, in the VR settings. You can set it for every game, or for one game only.
+**Play Space** starts on **Automatic**: the game's own scenery, or none if it has none. To pick another, or **Off**, open the VR menu in a light gun game and press **Light Gun** on its **Main** tab. In the app's window it is **Light Gun Play Space**, in the VR settings. You can set it for every game, or for one game only.
 
 There are two more switches there:
 

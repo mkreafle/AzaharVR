@@ -37,7 +37,7 @@ const std::set<Id> kOthersOnly{
     Id::GbPalette,       Id::GbaMapSplit,
     Id::GunShotStyle,    Id::GunLaserLine,     Id::GunPlaySpace, // AzaharVR lightgun
     Id::GunPlaySpace3d,  Id::GunPlaySpaceFog,
-    Id::GunChimes,
+    Id::GunChimes, Id::LightGunOptions,
     Id::CustomLayers,    Id::LayerBackground1, Id::LayerBackground2,
     Id::LayerBackground3, Id::LayerBackground4, Id::LayerSprites,
     // PokeDaisy's Companion in the window, DS games only so far
@@ -664,6 +664,28 @@ TEST_CASE("Sections: Light Gun only with a console's light gun", "[frame_xr][tab
     m.gun_shot_style = static_cast<int>(OptionsFor(Id::GunShotStyle).size()) - 1; // Music Notes
     CHECK(ControlsRows(m, ControlsSection::LightGun) ==
           std::set<Id>{Id::GunShotStyle, Id::GunLaserLine, Id::GunPlaySpace, Id::GunChimes});
+}
+
+TEST_CASE("Rows of the consoles played on a television", "[frame_xr][tabmenu][lightgun]") {
+    using Common::AltCore::CoreKind;
+    for (CoreCaps core : {CoreCaps::ForNES(), CoreCaps::ForSNES(), CoreCaps::ForSega(CoreKind::Genesis),
+                          CoreCaps::ForSega(CoreKind::SegaCD), CoreCaps::ForSega(CoreKind::Arcade)}) {
+        CHECK(!RowApplies(Id::ColorCorrection, core)); // a handheld screen's colours
+        MenuView position;
+        position.tab = Tab::Position;
+        const auto placed = Drawn(Game(core), position);
+        CHECK(placed.contains(Id::ResetPosition));
+        CHECK(!placed.contains(Id::SwapScreens));
+        // Main's way to the Light Gun section, with a gun alone
+        CHECK(!Drawn(Game(core), MenuView{}).contains(Id::LightGunOptions));
+        core.has_light_gun = true;
+        const auto main = Drawn(Game(core), MenuView{});
+        CHECK(main.contains(Id::LightGunOptions));
+        CHECK(main.contains(Id::SwitchToFlat));
+    }
+    CHECK(RowApplies(Id::ColorCorrection, CoreCaps::ForGBA()));
+    CHECK(RowApplies(Id::ColorCorrection, CoreCaps::ForNDS()));
+    CHECK(!RowApplies(Id::LightGunOptions, CoreCaps::ForN3DS()));
 }
 
 TEST_CASE("Sections: what links to a row goes to it", "[frame_xr][tabmenu]") {

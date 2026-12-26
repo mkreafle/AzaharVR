@@ -104,7 +104,7 @@ const char* Why(ErrorCode code) {
 
 std::optional<Common::GameSystem> SystemOfSlug(std::string_view slug) {
     using Common::GameSystem;
-    static constexpr std::array<std::pair<std::string_view, GameSystem>, 9> kSlugs{{
+    static constexpr std::array<std::pair<std::string_view, GameSystem>, 15> kSlugs{{
         {"3ds", GameSystem::N3DS},
         {"new-nintendo-3ds", GameSystem::N3DS},
         {"nds", GameSystem::DS},
@@ -114,6 +114,13 @@ std::optional<Common::GameSystem> SystemOfSlug(std::string_view slug) {
         {"gbc", GameSystem::GBC},
         {"nes", GameSystem::NES},
         {"snes", GameSystem::SNES},
+        // AzaharVR lightgun
+        {"famicom", GameSystem::NES},
+        {"sfam", GameSystem::SNES},
+        {"genesis", GameSystem::Genesis},
+        {"sega32", GameSystem::Genesis},
+        {"segacd", GameSystem::SegaCD},
+        {"arcade", GameSystem::Arcade},
     }};
     for (const auto& [name, system] : kSlugs) {
         if (slug == name) {
@@ -324,7 +331,10 @@ Outcome Sources::FromRomM(const Game& game, std::time_t now) {
         }
         return Outcome::NotThere;
     };
-    const ServerGame* const match = MatchServerGame(*games, game.stem);
+    const ServerGame* match = MatchServerGame(*games, game.stem);
+    if (match == nullptr && !game.title.empty()) {
+        match = MatchServerGame(*games, game.title);
+    }
     // A cover kept elsewhere is not the server's own: not asked for, with or without the token
     if (match == nullptr || match->cover.empty() ||
         OnlineLibrary::UrlOrigin(match->cover) !=
@@ -377,7 +387,7 @@ Outcome Sources::FromGrid(const Game& game, std::time_t now) {
     if (!client) {
         return GridFailed(ErrorCode::Unauthorized);
     }
-    const auto found = client.value().FindGame(SearchTitle(game.stem));
+    const auto found = client.value().FindGame(SearchTitle(game.Name()));
     if (!found) {
         return found.error().code == ErrorCode::NotFound ? missing()
                                                          : GridFailed(found.error().code);

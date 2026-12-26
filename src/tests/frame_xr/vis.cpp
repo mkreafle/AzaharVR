@@ -85,6 +85,65 @@ TEST_CASE("FrameXr vis: the help of GBA and Game Boy games", "[frame_xr]") {
     CHECK(ActionFor(page.game, "X") == "3DS X");
 }
 
+TEST_CASE("FrameXr vis: the help says only what the console has", "[frame_xr][lightgun]") {
+    using Common::AltCore::Capabilities;
+    using Common::AltCore::CoreKind;
+    const auto says = [](const std::vector<HelpRow>& rows, const std::string& word) {
+        return std::any_of(rows.begin(), rows.end(), [&](const HelpRow& r) {
+            return r.action.find(word) != std::string::npos;
+        });
+    };
+    Capabilities nes = Capabilities::ForNES();
+    Capabilities nes_gun = nes, snes_gun = Capabilities::ForSNES();
+    Capabilities arcade_gun = Capabilities::ForSega(CoreKind::Arcade);
+    nes_gun.has_light_gun = snes_gun.has_light_gun = arcade_gun.has_light_gun = true;
+    using Input::ControllerScheme;
+    for (const auto scheme : {ControllerScheme::Frame, ControllerScheme::Touch,
+                              ControllerScheme::Index, ControllerScheme::Focus3}) {
+        INFO("scheme " << static_cast<int>(scheme));
+        HelpContext ctx;
+        ctx.game_running = true;
+        ctx.scheme = scheme;
+        for (const Capabilities& core : {nes, nes_gun, snes_gun, arcade_gun}) {
+            ctx.console = HelpConsole::Of(core);
+            const HelpPage page = BuildHelp(DefaultHelpBindings(), ctx);
+            for (const char* word : {"Secondary Screen", "Swap Screens", "Screen Layout",
+                                     "Immersive", "World Scale", "Render Margin", "Offset"}) {
+                INFO(word);
+                CHECK_FALSE(says(page.game, word));
+            }
+            CHECK((ActionFor(page.game, "Right Trigger").find("Shoot") != std::string::npos) ==
+                  core.has_light_gun);
+            CHECK(says(page.game, "Reload") == core.has_light_gun);
+            const HelpDiagram diagram = BuildHelpDiagram(DefaultHelpBindings(), ctx);
+            for (const DiagramLabel& l : diagram.pages[0].labels) {
+                REQUIRE_FALSE(l.lines.empty());
+                for (const DiagramLine& line : l.lines) {
+                    CHECK(line.action.find("Secondary") == std::string::npos);
+                    CHECK(line.key.find("Full Modes") == std::string::npos);
+                }
+            }
+        }
+        // The trigger is the gun's and nothing else, on controllers whose triggers are L and R
+        ctx.console = HelpConsole::Of(snes_gun);
+        const HelpPage gun = BuildHelp(DefaultHelpBindings(), ctx);
+        CHECK(ActionFor(gun.game, "Right Trigger") == "Shoot");
+        CHECK(says(gun.game, "Super Scope Pause"));
+        CHECK(says(gun.game, "Super Scope Cursor"));
+        if (scheme != ControllerScheme::Frame) {
+            CHECK(ActionFor(gun.game, "Right Grip") == "SNES R");
+        }
+        // A DS game keeps its second screen, without the Full modes
+        ctx.console = HelpConsole::Of(Capabilities::ForNDS());
+        const HelpPage ds = BuildHelp(DefaultHelpBindings(), ctx);
+        CHECK(says(ds.game, "Swap Screens"));
+        CHECK(says(ds.game, "Touch on Secondary Screen"));
+        CHECK_FALSE(says(ds.game, "World Scale"));
+        ctx.console = HelpConsole::Of(Capabilities::ForN3DS());
+        CHECK(ctx.console == HelpConsole{});
+    }
+}
+
 TEST_CASE("FrameXr vis: the help follows the profile and Face Buttons", "[frame_xr]") {
     HelpContext ctx;
     SECTION("default profile, by position: the Frame's A is the 3DS's B") {

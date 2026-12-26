@@ -373,7 +373,7 @@ struct Visuals::Impl {
         uint64_t bindings_seq = 0;
         bool face = true, in_menu = false, game = false;
         int pc_faces = 0; ///< AzaharVR
-        Common::AltCore::CoreKind console = Common::AltCore::CoreKind::N3DS;
+        HelpConsole console;
         bool diagram = false; ///< the diagram, else the list
         DiagramPageId page = DiagramPageId::Game;
         Input::ControllerScheme scheme = Input::ControllerScheme::Frame; ///< AzaharVR pchelp
@@ -968,7 +968,7 @@ void Visuals::Frame(Runtime& rt, const FrameInfo& info, Where where, const Windo
                 static_cast<int>(Settings::values.vr_pc_face_buttons.GetValue());
             ctx.in_menu = key.in_menu;
             ctx.game_running = key.game;
-            ctx.console = key.console = GetCoreCapabilities().kind;
+            ctx.console = key.console = HelpConsole::Of(GetCoreCapabilities());
             // AzaharVR pchelp: the controllers in use (or the Controllers setting's).
             ctx.scheme = key.scheme = Input::g_active_scheme.load(std::memory_order_relaxed);
             // AzaharFrame ctrldiag: the diagram once its drawings are made (a fraction of a

@@ -2393,6 +2393,8 @@ std::string LabelFor(Id id) {
         return "Azahar's Window";
     case Id::SwitchToFlat:
         return "Switch to Flat";
+    case Id::LightGunOptions: // AzaharVR lightgun
+        return "Light Gun";
     case Id::FillView: // AzaharFrame fovaxis
         return ::FrameXr::Immersive::Names::kFillView;
     case Id::CloseGame:
@@ -4132,7 +4134,14 @@ void TabMenu::DrawMain(Kit& kit, const MenuModel& model, const MenuView& view, c
         {Id::CloseGame, Sym::kClose, ButtonStyle::Danger},
     }};
     const float gap = 12.0f;
-    const Rect flat{c.x0, c.y1 - 56.0f, c.x1, c.y1};
+    Rect flat{c.x0, c.y1 - 56.0f, c.x1, c.y1};
+    if (RowApplies(Id::LightGunOptions, model.core)) { // AzaharVR lightgun: beside it
+        const Rect gun{flat.x0, flat.y0, flat.Cx() - gap * 0.5f, flat.y1};
+        kit.Button(gun, ButtonStyle::Tonal, Sym::kTune, LabelFor(Id::LightGunOptions),
+                   StateOf(view, {Id::LightGunOptions}), Type::Title);
+        AddHit(gun, {Id::LightGunOptions}, pane);
+        flat.x0 = gun.x1 + gap;
+    }
     const bool flat_ok = RowApplies(Id::SwitchToFlat, model.core);
     kit.Button(flat, ButtonStyle::Tonal, Sym::kTv, LabelFor(Id::SwitchToFlat),
                StateOf(view, {Id::SwitchToFlat}, flat_ok), Type::Title);
@@ -5490,13 +5499,14 @@ void TabMenu::DrawRows(Kit& kit, const MenuModel& model, const MenuView& view, c
             const float bw = (room - 12.0f - 10.0f) * 0.5f; // filled: a wider gap to the toggle
             const Rect a{c.x0, top, c.x0 + bw, top + kControlH};
             const Rect b{a.x1 + 12.0f, top, a.x1 + 12.0f + bw, top + kControlH};
+            // AzaharVR: a console with one screen has nothing to swap
             const bool can_swap = RowApplies(Id::SwapScreens, model.core);
             kit.Button(a, ButtonStyle::Tonal, Sym::kRecenter, LabelFor(Id::ResetPosition),
                        StateOf(view, {Id::ResetPosition}));
-            kit.Button(b, ButtonStyle::Tonal, Sym::kSwapVert, LabelFor(Id::SwapScreens),
-                       StateOf(view, {Id::SwapScreens}, can_swap));
             AddHit(a, {Id::ResetPosition}, pane);
             if (can_swap) {
+                kit.Button(b, ButtonStyle::Tonal, Sym::kSwapVert, LabelFor(Id::SwapScreens),
+                           StateOf(view, {Id::SwapScreens}));
                 AddHit(b, {Id::SwapScreens}, pane);
             }
         } else if (OnRowsPage(view)) { // back and the page's name, as the slot lists have them

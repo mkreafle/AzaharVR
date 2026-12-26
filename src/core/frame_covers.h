@@ -63,6 +63,12 @@ struct Game {
     Common::GameSystem system = Common::GameSystem::N3DS;
     std::uint64_t key = 0; ///< the title id or the per-game key; 0: it can have no cover
     std::string stem;      ///< the file's name without extension, tags kept
+    /// AzaharVR lightgun: what the sites call it, where the file's name says nothing (an arcade
+    /// game's zip: "lethalen"); empty: they are asked by `stem`. Not part of Id().
+    std::string title;
+    const std::string& Name() const {
+        return title.empty() ? stem : title;
+    }
     /// "<system>/<id>". The key alone does not tell a hack from its base game (it covers the
     /// file's start), so the name is part of it.
     std::string Id() const;

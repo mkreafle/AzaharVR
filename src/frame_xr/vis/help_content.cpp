@@ -28,7 +28,10 @@ using Common::AltCore::CoreKind;
 
 /// The bindings, and the console they are read for.
 struct Bindings : HelpBindings {
-    CoreKind console = CoreKind::N3DS;
+    Bindings(const HelpBindings& given, const HelpConsole& on)
+        : HelpBindings{given}, console{on.kind}, has{on} {}
+    CoreKind console;
+    HelpConsole has; ///< AzaharVR lightgun
     /// The consoles with A and B alone.
     bool GameBoy() const {
         return console == CoreKind::GB || console == CoreKind::NES;
@@ -155,13 +158,32 @@ const char* SegaButtonName(int button) {
     }
 }
 
+/// AzaharVR lightgun: a Super Scope's own buttons, where nes_core.cpp puts them; none: the pad's.
+const char* ScopeButtonName(const Bindings& b, int button) {
+    if (!b.has.light_gun || b.console != CoreKind::SNES) {
+        return nullptr;
+    }
+    switch (button) {
+    case NB::A:
+    case NB::B:
+        return "Cursor";
+    case NB::X:
+        return "Turbo";
+    case NB::Start:
+        return "Pause";
+    default:
+        return nullptr;
+    }
+}
+
 std::string Names(const Bindings& b, const std::vector<int>& buttons) {
     std::string s;
     for (const int button : buttons) {
         if (!s.empty()) {
             s += " + ";
         }
-        s += b.Sega()                 ? SegaButtonName(button)
+        s += ScopeButtonName(b, button) ? ScopeButtonName(b, button)
+             : b.Sega()             ? SegaButtonName(button)
              : b.console == CoreKind::Arcade && button == NB::Select ? "Coin"
              : !IsAutoFire(b, button) ? ButtonName(button)
              : button == NB::X      ? Common::AltCore::kAutoFireALabel
@@ -177,6 +199,9 @@ std::string ThreeDs(const Bindings& b, Control control) {
         return {};
     }
     const std::string names = Names(b, bound);
+    if (ScopeButtonName(b, bound.front())) {
+        return "Super Scope " + names;
+    }
     return IsAutoFire(b, bound.front()) ? names : b.Console() + names;
 }
 
@@ -299,8 +324,27 @@ void Label(DiagramPage& page, int hand, std::vector<CtrlPart> parts, std::vector
     page.labels.push_back({hand, std::move(parts), std::move(lines)});
 }
 
+// AzaharVR lightgun: a light gun game's trigger.
+constexpr const char* kShoot = "Shoot";
+constexpr const char* kReload = "Reload (Many Games)";
+
+// A trigger's action in the list: the button it is, and the touch on the shown bottom screen
+// whatever the profile says.
+std::string TriggerAction(const Bindings& b, const std::string& bound) {
+    return b.has.light_gun ? With(kShoot, bound)
+           : b.has.touch   ? With("Touch on Secondary Screen", bound)
+                           : OrNothing(bound);
+}
+
 // A trigger: the 3DS button it is, and the touch on the bottom screen, which it always is.
-std::vector<DiagramLine> TriggerLines(const char* name, const std::string& bound) {
+std::vector<DiagramLine> TriggerLines(const Bindings& b, const char* name,
+                                      const std::string& bound) {
+    if (b.has.light_gun) {
+        return {Title(name, With(kShoot, bound)), Line("Off Screen", "Reload")};
+    }
+    if (!b.has.touch) {
+        return {Title(name, OrNothing(bound))};
+    }
     if (bound.empty()) {
         return {Title(name, "Touch on Secondary Screen")};
     }
@@ -372,6 +416,13 @@ void PcDpadRows(std::vector<HelpRow>& g, const Bindings& b, const std::string& n
     Row(g, dir("Right"), OrNothing(ThreeDs(b, Control::DpadRight)));
 }
 
+// AzaharVR lightgun: the shot past the screen, under the triggers' rows.
+void ReloadRow(std::vector<HelpRow>& g, const Bindings& b) {
+    if (b.has.light_gun) {
+        Row(g, "Trigger, Aimed Past the Screen", kReload);
+    }
+}
+
 HelpPage BuildPcHelp(const HelpBindings& given, const HelpContext& ctx) {
     const Bindings b{given.valid ? given : DefaultHelpBindings(), ctx.console};
     const PcNames n{Input::SchemeTable(ctx.scheme)};
@@ -387,7 +438,9 @@ HelpPage BuildPcHelp(const HelpBindings& given, const HelpContext& ctx) {
     Row(g, "Left Stick", OrNothing(StickTo(b, AnalogControl::StickL)));
     if (t.dpad == DpadSource::LeftStickToggle) {
         if (t.stick_clicks_for_game) {
-            Row(g, "Left Stick Click", "Hide or Show Secondary Screen");
+            if (b.has.second_screen) {
+                Row(g, "Left Stick Click", "Hide or Show Secondary Screen");
+            }
             Row(g, "Hold Left Stick Click (" + Secs(n.config.stick_click_hold_ns) + ")",
                 "Switch Circle Pad / D-Pad");
         }
@@ -397,7 +450,7 @@ HelpPage BuildPcHelp(const HelpBindings& given, const HelpContext& ctx) {
     } else if (t.dpad == DpadSource::LeftTrackpadPress) {
         PcDpadRows(g, b, "Left Trackpad Press",
                    [](const char* d) { return std::string("Left Trackpad ") + d; });
-        if (t.stick_clicks_for_game) {
+        if (t.stick_clicks_for_game && b.has.second_screen) {
             Row(g, "Left Stick Click", "Hide or Show Secondary Screen"); // PcSchemeOut
             Row(g, "Hold Left Stick Click (" + Secs(n.config.stick_click_hold_ns) + ")",
                 "Screen Layout");
@@ -405,25 +458,32 @@ HelpPage BuildPcHelp(const HelpBindings& given, const HelpContext& ctx) {
     }
     Row(g, "Right Stick", OrNothing(StickTo(b, AnalogControl::StickR)));
     if (t.stick_clicks_for_game) {
-        Row(g, "Right Stick Click", "Swap Screens"); // as on the Frame
+        if (b.has.second_screen) {
+            Row(g, "Right Stick Click", "Swap Screens"); // as on the Frame
+        }
         Row(g, "Hold Right Stick Click (" + Secs(n.config.stick_click_hold_ns) + ")",
             OrNothing(ThreeDs(b, Control::View))); // Select
     }
-    // AzaharVR trigswap: the triggers send the bumpers' controls, the grips the triggers'.
-    const Control grip_l = t.triggers_are_lr ? Control::TriggerL : Control::BumperL;
-    const Control grip_r = t.triggers_are_lr ? Control::TriggerR : Control::BumperR;
-    const Control trig_l = t.triggers_are_lr ? Control::BumperL : Control::TriggerL;
-    const Control trig_r = t.triggers_are_lr ? Control::BumperR : Control::TriggerR;
+    // AzaharVR trigswap: the triggers send the bumpers' controls, the grips the triggers'; not in
+    // a light gun game (InputBridge).
+    const bool swapped = t.triggers_are_lr && !b.has.light_gun;
+    const Control grip_l = swapped ? Control::TriggerL : Control::BumperL;
+    const Control grip_r = swapped ? Control::TriggerR : Control::BumperR;
+    const Control trig_l = swapped ? Control::BumperL : Control::TriggerL;
+    const Control trig_r = swapped ? Control::BumperR : Control::TriggerR;
     if (t.grips_are_lr) {
         Row(g, "Left Grip", OrNothing(ThreeDs(b, grip_l)));
         Row(g, "Right Grip", OrNothing(ThreeDs(b, grip_r)));
     }
-    Row(g, "Left Trigger", With("Touch on Secondary Screen", ThreeDs(b, trig_l)));
-    Row(g, "Right Trigger", With("Touch on Secondary Screen", ThreeDs(b, trig_r)));
+    Row(g, "Left Trigger", TriggerAction(b, ThreeDs(b, trig_l)));
+    Row(g, "Right Trigger", TriggerAction(b, ThreeDs(b, trig_r)));
+    ReloadRow(g, b);
     Row(g, n.MenuPress(), OrNothing(ThreeDs(b, Control::Menu))); // Start
     Row(g, n.MenuHold(), "In-Game Menu");
     if (t.both_clicks) {
-        Row(g, "Both Stick Clicks", "Screen Layout");
+        if (b.has.second_screen) {
+            Row(g, "Both Stick Clicks", "Screen Layout");
+        }
         Row(g, "Hold Both Stick Clicks (" + Secs(n.config.menu_hold_ns) + ")", "In-Game Menu");
     }
     Row(g, "Hold " + n.Menu() + " + Right Grip", "Quick Save");
@@ -433,14 +493,18 @@ HelpPage BuildPcHelp(const HelpBindings& given, const HelpContext& ctx) {
     // ---- Move Screens (the Position tab's button; MoveScreensInput) ----
     Heading(g, "Move Screens", false);
     Row(g, "Grip on a Screen", "Move Screen");
-    Row(g, "Hold Grip + Stick Up or Down", std::string("Distance or ") + ImNames::kWorldScale);
+    Row(g, "Hold Grip + Stick Up or Down",
+        b.has.immersive ? std::string("Distance or ") + ImNames::kWorldScale : "Distance");
     Row(g, "Hold Grip + Stick Sideways", "Screen Size");
-    Row(g, "Hold Grip + Other Stick Sideways", "Nudge Screen or Offset");
+    Row(g, "Hold Grip + Other Stick Sideways",
+        b.has.immersive ? "Nudge Screen or Offset" : "Nudge Screen");
     Row(g, "Hold Grip + Other Stick Up or Down", "Screen Curve");
-    Row(g, "Same in Field of View", ImNames::kDepth3d);
-    Row(g, "Same in Stretch", ImNames::kRenderMargin);
-    Row(g, "Both Grips + Other Stick Sideways", ImNames::kHorizontalScale);
-    Row(g, "Both Grips + Other Stick Up or Down", ImNames::kVerticalScale);
+    if (b.has.immersive) {
+        Row(g, "Same in Field of View", ImNames::kDepth3d);
+        Row(g, "Same in Stretch", ImNames::kRenderMargin);
+        Row(g, "Both Grips + Other Stick Sideways", ImNames::kHorizontalScale);
+        Row(g, "Both Grips + Other Stick Up or Down", ImNames::kVerticalScale);
+    }
     Row(g, n.Face("B") + " or " + n.MenuPress(), "Finish");
 
     // ---- Azahar's window (the home panel), the in-game menu ----
@@ -491,13 +555,15 @@ HelpDiagram BuildPcHelpDiagram(const HelpBindings& given, const HelpContext& ctx
     // ---- In Game ----
     DiagramPage& g = d.pages[static_cast<std::size_t>(DiagramPageId::Game)];
     g.name = "In Game";
-    // AzaharVR trigswap: the triggers send the bumpers' controls, the grips the triggers'.
-    const Control grip_l = t.triggers_are_lr ? Control::TriggerL : Control::BumperL;
-    const Control grip_r = t.triggers_are_lr ? Control::TriggerR : Control::BumperR;
-    const Control trig_l = t.triggers_are_lr ? Control::BumperL : Control::TriggerL;
-    const Control trig_r = t.triggers_are_lr ? Control::BumperR : Control::TriggerR;
-    Label(g, kLeft, {CtrlPart::Trigger}, TriggerLines("Left Trigger", ThreeDs(b, trig_l)));
-    Label(g, kRight, {CtrlPart::Trigger}, TriggerLines("Right Trigger", ThreeDs(b, trig_r)));
+    // AzaharVR trigswap: the triggers send the bumpers' controls, the grips the triggers'; not in
+    // a light gun game (InputBridge).
+    const bool swapped = t.triggers_are_lr && !b.has.light_gun;
+    const Control grip_l = swapped ? Control::TriggerL : Control::BumperL;
+    const Control grip_r = swapped ? Control::TriggerR : Control::BumperR;
+    const Control trig_l = swapped ? Control::BumperL : Control::TriggerL;
+    const Control trig_r = swapped ? Control::BumperR : Control::TriggerR;
+    Label(g, kLeft, {CtrlPart::Trigger}, TriggerLines(b, "Left Trigger", ThreeDs(b, trig_l)));
+    Label(g, kRight, {CtrlPart::Trigger}, TriggerLines(b, "Right Trigger", ThreeDs(b, trig_r)));
     if (t.grips_are_lr) {
         Label(g, kLeft, {CtrlPart::Grip}, {Title("Left Grip", OrNothing(ThreeDs(b, grip_l)))});
         Label(g, kRight, {CtrlPart::Grip}, {Title("Right Grip", OrNothing(ThreeDs(b, grip_r)))});
@@ -535,12 +601,14 @@ HelpDiagram BuildPcHelpDiagram(const HelpBindings& given, const HelpContext& ctx
             Title("Left Stick", OrNothing(StickTo(b, AnalogControl::StickL)))};
         if (t.dpad == DpadSource::LeftStickToggle) {
             if (t.stick_clicks_for_game) {
-                stick.push_back(Line("Click", "Hide or Show Secondary Screen"));
+                if (b.has.second_screen) {
+                    stick.push_back(Line("Click", "Hide or Show Secondary Screen"));
+                }
                 stick.push_back(Line("Hold Click (" + Secs(n.config.stick_click_hold_ns) + ")",
                                      "Switch Circle Pad / D-Pad"));
             }
             dpad_lines(stick, "D-Pad Mode", false);
-        } else if (t.stick_clicks_for_game) {
+        } else if (t.stick_clicks_for_game && b.has.second_screen) {
             stick.push_back(Line("Click", "Hide or Show Secondary Screen")); // AzaharVR: Index
             stick.push_back(Line("Hold Click (" + Secs(n.config.stick_click_hold_ns) + ")",
                                  "Screen Layout"));
@@ -567,11 +635,15 @@ HelpDiagram BuildPcHelpDiagram(const HelpBindings& given, const HelpContext& ctx
         std::vector<DiagramLine> stick{
             Title("Right Stick", OrNothing(StickTo(b, AnalogControl::StickR)))};
         if (t.stick_clicks_for_game) {
-            stick.push_back(Line("Click", "Swap Screens"));
+            if (b.has.second_screen) {
+                stick.push_back(Line("Click", "Swap Screens"));
+            }
             stick.push_back(Line("Hold Click (" + Secs(n.config.stick_click_hold_ns) + ")",
                                  OrNothing(ThreeDs(b, Control::View))));
             if (t.both_clicks) {
-                stick.push_back(Line("Both Clicks", "Screen Layout"));
+                if (b.has.second_screen) {
+                    stick.push_back(Line("Both Clicks", "Screen Layout"));
+                }
                 stick.push_back(Line("Hold Both Clicks (" + Secs(n.config.menu_hold_ns) + ")",
                                      "In-Game Menu"));
             }
@@ -611,7 +683,7 @@ HelpDiagram BuildPcHelpDiagram(const HelpBindings& given, const HelpContext& ctx
     Label(w, kBoth, {CtrlPart::Grip},
           {Title("Grip", "Move Window"), SubHeading("Move Screens"),
            Sub("Grip on a Screen", "Move Screen"),
-           Sub("Stick Up or Down", std::string("Nearer / ") + ImNames::kWorldScale),
+           Sub("Stick Up or Down", b.has.immersive ? std::string("Nearer / ") + ImNames::kWorldScale : "Nearer or Farther"),
            // Six lines, as the Frame's: more do not fit under the drawings.
            Sub("Stick Sideways", "Screen Size"), Sub("Other Stick", "Nudge / Curve")});
     return d;
@@ -661,37 +733,50 @@ HelpPage BuildHelp(const HelpBindings& given, const HelpContext& ctx) {
     Row(g, "Left Bumper", OrNothing(ThreeDs(b, Control::BumperL)));
     Row(g, "Right Bumper", OrNothing(ThreeDs(b, Control::BumperR)));
     // The triggers touch when aimed at the shown bottom screen, whatever the profile says.
-    Row(g, "Left Trigger", With("Touch on Secondary Screen", ThreeDs(b, Control::TriggerL)));
-    Row(g, "Right Trigger", With("Touch on Secondary Screen", ThreeDs(b, Control::TriggerR)));
+    Row(g, "Left Trigger", TriggerAction(b, ThreeDs(b, Control::TriggerL)));
+    Row(g, "Right Trigger", TriggerAction(b, ThreeDs(b, Control::TriggerR)));
+    ReloadRow(g, b);
     Row(g, "Menu", OrNothing(ThreeDs(b, Control::Menu)));
     Row(g, "View", OrNothing(ThreeDs(b, Control::View)));
     // AzaharFrame screenswap: the stick clicks are taps (on release) and 1 s holds (mapper.cpp).
-    Row(g, "Left Stick Click", "Hide or Show Secondary Screen");
-    Row(g, "Hold Left Stick Click (1 s)", "Screen Layout"); // AzaharFrame layout
-    Row(g, "Right Stick Click", With("Swap Screens", ThreeDs(b, Control::StickClickR)));
+    if (b.has.second_screen) {
+        Row(g, "Left Stick Click", "Hide or Show Secondary Screen");
+        Row(g, "Hold Left Stick Click (1 s)", "Screen Layout"); // AzaharFrame layout
+        Row(g, "Right Stick Click", With("Swap Screens", ThreeDs(b, Control::StickClickR)));
+    } else if (const std::string click = ThreeDs(b, Control::StickClickR); !click.empty()) {
+        Row(g, "Right Stick Click", click);
+    }
     Row(g, "Hold Right Stick Click (1 s)", "Reset Screens and View");
     Row(g, "Grip on a Screen", With("Move Screens", Grips(b)));
-    Row(g, "Grip (Immersive)", "Move Immersive Screen");
+    if (b.has.immersive) {
+        Row(g, "Grip (Immersive)", "Move Immersive Screen");
+    }
     // AzaharFrame natural: in the Full modes the distance is World Scale.
-    Row(g, "Hold Grip + Stick Up or Down", std::string("Distance or ") + ImNames::kWorldScale);
+    Row(g, "Hold Grip + Stick Up or Down",
+        b.has.immersive ? std::string("Distance or ") + ImNames::kWorldScale : "Distance");
     Row(g, "Hold Grip + Stick Sideways", "Screen Size");
     // AzaharFrame vrsize; rel120: on the immersive screen it is the Immersive Offset
     // (Immersive::NudgeOffset), as the grip hint says.
-    Row(g, "Hold Grip + D-Pad Left or Right", "Nudge Screen or Offset");
+    Row(g, "Hold Grip + D-Pad Left or Right",
+        b.has.immersive ? "Nudge Screen or Offset" : "Nudge Screen");
     // AzaharFrame curve; kiu: Render Margin (was Wider View), and both grips' two scales.
     // AzaharFrame fovaxis: on the immersive screen it follows Scale Mode (Full modes only):
     // 3D Depth with Field of View, Render Margin with Stretch (Layout::GripUpDownFor).
     Row(g, "Hold Grip + D-Pad Up or Down", "Screen Curve");
-    Row(g, "Same in Field of View", ImNames::kDepth3d);
-    Row(g, "Same in Stretch", ImNames::kRenderMargin);
-    Row(g, "Both Grips + D-Pad Left or Right", ImNames::kHorizontalScale);
-    Row(g, "Both Grips + D-Pad Up or Down", ImNames::kVerticalScale);
+    if (b.has.immersive) {
+        Row(g, "Same in Field of View", ImNames::kDepth3d);
+        Row(g, "Same in Stretch", ImNames::kRenderMargin);
+        Row(g, "Both Grips + D-Pad Left or Right", ImNames::kHorizontalScale);
+        Row(g, "Both Grips + D-Pad Up or Down", ImNames::kVerticalScale);
+    }
     Row(g, "Hold Menu (1 s)", "In-Game Menu");
     Row(g, "Hold View (1.5 s)", "Stop Game");
     Row(g, "Hold View + Left Bumper (0.5 s)", "Quick Load");
     Row(g, "Hold View + Right Bumper", "Quick Save");
     Row(g, "Hold View + Right Trigger", "Fast Forward On / Off");
-    Row(g, "Both Bumpers + View", "Show or Hide Secondary Screen");
+    if (b.has.second_screen) {
+        Row(g, "Both Bumpers + View", "Show or Hide Secondary Screen");
+    }
 
     // ---- Azahar's window (the home panel), the in-game menu, everywhere ----
     auto& w = page.window;
@@ -730,7 +815,7 @@ HelpDiagram BuildHelpDiagram(const HelpBindings& given, const HelpContext& ctx) 
     DiagramPage& g = d.pages[static_cast<std::size_t>(DiagramPageId::Game)];
     g.name = "In Game";
     Label(g, kLeft, {CtrlPart::Bumper}, {Title("Left Bumper", OrNothing(ThreeDs(b, Control::BumperL)))});
-    Label(g, kLeft, {CtrlPart::Trigger}, TriggerLines("Left Trigger", ThreeDs(b, Control::TriggerL)));
+    Label(g, kLeft, {CtrlPart::Trigger}, TriggerLines(b, "Left Trigger", ThreeDs(b, Control::TriggerL)));
     {
         // The 3DS's D-pad, and a line for each direction the profile changed (all four when
         // none is left).
@@ -754,37 +839,48 @@ HelpDiagram BuildHelpDiagram(const HelpBindings& given, const HelpContext& ctx) 
         lines.insert(lines.begin(), any_plain ? Title("D-Pad", b.Console() + "D-Pad") : SubHeading("D-Pad"));
         Label(g, kLeft, {CtrlPart::Dpad}, std::move(lines));
     }
-    Label(g, kLeft, {CtrlPart::View},
-          {Title("View", OrNothing(ThreeDs(b, Control::View))), Line("Hold (1.5 s)", "Stop Game"),
-           SubHeading("Hold View +"), Sub("Hold Left Bumper (0.5 s)", "Quick Load"),
-           Sub("Right Bumper", "Quick Save"), Sub("Right Trigger", "Fast Forward On / Off"),
-           SubHeading("Both Bumpers +"), Sub("View", "Show or Hide Secondary Screen"),
-           Sub("View + Menu", "Switch VR / Flat")});
+    std::vector<DiagramLine> view{
+        Title("View", OrNothing(ThreeDs(b, Control::View))), Line("Hold (1.5 s)", "Stop Game"),
+        SubHeading("Hold View +"), Sub("Hold Left Bumper (0.5 s)", "Quick Load"),
+        Sub("Right Bumper", "Quick Save"), Sub("Right Trigger", "Fast Forward On / Off"),
+        SubHeading("Both Bumpers +")};
+    if (b.has.second_screen) {
+        view.push_back(Sub("View", "Show or Hide Secondary Screen"));
+    }
+    view.push_back(Sub("View + Menu", "Switch VR / Flat"));
+    Label(g, kLeft, {CtrlPart::View}, std::move(view));
     // AzaharFrame screenswap: the stick clicks are taps (on release) and 1 s holds (mapper.cpp).
-    Label(g, kLeft, {CtrlPart::Stick},
-          {Title("Left Stick", OrNothing(StickTo(b, AnalogControl::StickL))),
-           Line("Click", "Hide or Show Secondary Screen"),
-           Line("Hold Click (1 s)", "Screen Layout")}); // AzaharFrame layout
+    std::vector<DiagramLine> left_stick{
+        Title("Left Stick", OrNothing(StickTo(b, AnalogControl::StickL)))};
+    if (b.has.second_screen) {
+        left_stick.push_back(Line("Click", "Hide or Show Secondary Screen"));
+        left_stick.push_back(Line("Hold Click (1 s)", "Screen Layout")); // AzaharFrame layout
+    }
+    Label(g, kLeft, {CtrlPart::Stick}, std::move(left_stick));
     std::vector<DiagramLine> faces;
     for (const Face& f : Faces(pos)) {
         faces.push_back(Title(f.frame, OrNothing(ThreeDs(b, f.pad))));
     }
     Label(g, kRight, {CtrlPart::A, CtrlPart::B, CtrlPart::X, CtrlPart::Y}, std::move(faces));
     Label(g, kRight, {CtrlPart::Bumper}, {Title("Right Bumper", OrNothing(ThreeDs(b, Control::BumperR)))});
-    Label(g, kRight, {CtrlPart::Trigger}, TriggerLines("Right Trigger", ThreeDs(b, Control::TriggerR)));
+    Label(g, kRight, {CtrlPart::Trigger}, TriggerLines(b, "Right Trigger", ThreeDs(b, Control::TriggerR)));
     Label(g, kRight, {CtrlPart::Menu},
           {Title("Menu", OrNothing(ThreeDs(b, Control::Menu))), Line("Hold (1 s)", "In-Game Menu")});
-    Label(g, kRight, {CtrlPart::Stick},
-          {Title("Right Stick", OrNothing(StickTo(b, AnalogControl::StickR))),
-           Line("Click", With("Swap Screens", ThreeDs(b, Control::StickClickR))),
-           Line("Hold Click (1 s)", "Reset Screens and View")});
+    std::vector<DiagramLine> right_stick{
+        Title("Right Stick", OrNothing(StickTo(b, AnalogControl::StickR)))};
+    const std::string click = ThreeDs(b, Control::StickClickR);
+    if (b.has.second_screen || !click.empty()) {
+        right_stick.push_back(Line("Click", b.has.second_screen ? With("Swap Screens", click) : click));
+    }
+    right_stick.push_back(Line("Hold Click (1 s)", "Reset Screens and View"));
+    Label(g, kRight, {CtrlPart::Stick}, std::move(right_stick));
     Label(g, kBoth, {CtrlPart::Grip},
           {Title("Grip on a Screen", With("Move Screens", Grips(b))), SubHeading("Hold Grip +"),
            // AzaharFrame natural: in the Full modes, World Scale. "Distance / World Scale" is a
            // pixel too wide beside the right stick's label (vis test "the diagram's labels fit").
-           Sub("Stick Up or Down", std::string("Nearer / ") + ImNames::kWorldScale),
+           Sub("Stick Up or Down", b.has.immersive ? std::string("Nearer / ") + ImNames::kWorldScale : "Nearer or Farther"),
            Sub("Stick Sideways", "Screen Size"),
-           Sub("D-Pad Left or Right", "Nudge / Offset"), // AzaharFrame vrsize; rel120: Offset
+           Sub("D-Pad Left or Right", b.has.immersive ? "Nudge / Offset" : "Nudge"), // AzaharFrame vrsize; rel120: Offset
            // AzaharFrame fovaxis: the normal screens' Curve; the immersive screen's is in the
            // right grip's label (under the drawings there is no room for more lines).
            Sub("D-Pad Up or Down", "Curve")}); // AzaharFrame curve
@@ -792,11 +888,14 @@ HelpDiagram BuildHelpDiagram(const HelpBindings& given, const HelpContext& ctx) 
     // room left for it).
     // AzaharFrame fovaxis: and one grip's D-pad up or down on the immersive screen (Full modes),
     // which Scale Mode decides: 3D Depth with Field of View, Render Margin with Stretch.
-    Label(g, kRight, {CtrlPart::Grip},
-          {SubHeading("Hold Both Grips +"), Sub("D-Pad Left or Right", ImNames::kHorizontalScale),
-           Sub("D-Pad Up or Down", ImNames::kVerticalScale),
-           SubHeading("Full Modes, Grip + D-Pad Up or Down"),
-           Sub("Field of View", ImNames::kDepth3d), Sub("Stretch", ImNames::kRenderMargin)});
+    if (b.has.immersive) {
+        Label(g, kRight, {CtrlPart::Grip},
+              {SubHeading("Hold Both Grips +"),
+               Sub("D-Pad Left or Right", ImNames::kHorizontalScale),
+               Sub("D-Pad Up or Down", ImNames::kVerticalScale),
+               SubHeading("Full Modes, Grip + D-Pad Up or Down"),
+               Sub("Field of View", ImNames::kDepth3d), Sub("Stretch", ImNames::kRenderMargin)});
+    }
 
     // ---- Azahar's window (the home panel), the in-game menu, everywhere ----
     DiagramPage& w = d.pages[static_cast<std::size_t>(DiagramPageId::Window)];

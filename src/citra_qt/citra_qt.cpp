@@ -4569,8 +4569,9 @@ bool GMainWindow::BootAltGame(const QString& filename) {
     const FrameCores::RomInfo& info = *info_opt;
     const std::string name = FrameCores::DisplayTitle(info, path); // AzaharVR: not the header's
     // this console's own Internal Resolution, Texture Filter and Layer Depth from here on
-    Settings::SetActiveConsole(
-        Common::AltCore::GroupOf(FrameCores::DetectCoreKind(path)));
+    const auto console_kind = FrameCores::DetectCoreKind(path);
+    Settings::SetActiveConsole(Common::AltCore::GroupOf(console_kind),
+                               Common::AltCore::IsTelevision(console_kind));
 
     StoreRecentFile(filename);
     const std::string config_file_name = fmt::format("{:016X}", info.title_id);

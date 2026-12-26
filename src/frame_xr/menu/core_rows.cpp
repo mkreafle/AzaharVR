@@ -50,7 +50,7 @@ enum class Need {
     PdCompanionFlat, ///< DS only so far: the Companion over the window's Secondary Screen
     GbOnly,     ///< Game Boy / Game Boy Color only (GB Palette)
     GbaOnly,    ///< Game Boy Advance only (Map Layer Split)
-    ColorCorr,  ///< GB, GBA, or DS (LCD Colour Correction)
+    ColorCorr,  ///< GB, GBA, or DS (LCD Colour Correction): no console made for a television
 };
 
 struct Rule {
@@ -153,6 +153,7 @@ constexpr Rule kRules[] = {
     {Id::CoversGridKey, Need::Any},
     {Id::MoreSettings, Need::Any},
     {Id::SwitchToFlat, Need::Flat}, // Main's
+    {Id::LightGunOptions, Need::LightGun}, // AzaharVR lightgun: Main's
     {Id::HelpHeader, Need::Any},
     {Id::ReportProblem, Need::Any},
     {Id::AboutApp, Need::Any},
@@ -265,7 +266,7 @@ bool Has(Need need, const CoreCaps& core) {
     case Need::GbaOnly:
         return core.kind == Common::AltCore::CoreKind::GBA;
     case Need::ColorCorr:
-        return !Is3ds(core);
+        return !Is3ds(core) && !Common::AltCore::IsTelevision(core.kind);
     case Need::PdCompanion: // 3DS handled via !ForOthersOnly above
     case Need::PdCompanionFlat:
         return Common::AltCore::IsDs(core.kind);

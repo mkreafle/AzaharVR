@@ -30,13 +30,35 @@ struct HelpBindings {
     bool valid = false; ///< false: the default profile is shown
 };
 
+/// AzaharVR lightgun: the running game's console, and what of the help applies to it. A kind alone
+/// has everything a 3DS has.
+struct HelpConsole {
+    Common::AltCore::CoreKind kind = Common::AltCore::CoreKind::N3DS;
+    bool second_screen = true; ///< to hide, swap and lay out
+    bool touch = true;         ///< on it
+    bool immersive = true;     ///< the Full modes, which the grips change too
+    bool light_gun = false;    ///< the triggers fire it
+
+    constexpr HelpConsole() = default;
+    constexpr HelpConsole(Common::AltCore::CoreKind kind_) : kind{kind_} {}
+    static constexpr HelpConsole Of(const Common::AltCore::Capabilities& core) {
+        HelpConsole c{core.kind};
+        c.second_screen = core.screens.has_bottom;
+        c.touch = core.has_touch && core.screens.has_bottom;
+        c.immersive = core.has_immersive_modes;
+        c.light_gun = core.has_light_gun;
+        return c;
+    }
+    bool operator==(const HelpConsole&) const = default;
+};
+
 /// Where the player is, for the rows and the "Now" mark.
 struct HelpContext {
     bool face_by_position = true; ///< Face Buttons: By Position (Nintendo)
     int pc_faces = 0; ///< AzaharVR: Quest, XR Elite, Index: 0 By Label, 1 By Position, 2 Alternate
     bool in_menu = false;         ///< the in-game menu is open
     bool game_running = false;
-    Common::AltCore::CoreKind console = Common::AltCore::CoreKind::N3DS; ///< the game's
+    HelpConsole console; ///< the game's
     /// AzaharVR pchelp: the controllers the help is for (controller_choice.h ChosenScheme). The
     /// Frame's is the Frame's help as before; Touch, Index and Focus 3 have their own rows, made
     /// from kControllerSchemes and PcSchemeConfig (pc_scheme.h). Their Face Buttons is `pc_faces`.

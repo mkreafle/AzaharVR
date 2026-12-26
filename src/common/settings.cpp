@@ -482,6 +482,7 @@ void RestoreGlobalState(bool is_powered_on) {
 
 namespace {
 std::atomic<ConsoleGroup> active_console{ConsoleGroup::N3DS};
+std::atomic<bool> active_console_television{false}; // AzaharVR lightgun
 } // namespace
 
 ConsoleGraphics Graphics(ConsoleGroup group) {
@@ -528,8 +529,13 @@ ConsoleGroup ActiveConsole() {
     return active_console.load(std::memory_order_relaxed);
 }
 
-void SetActiveConsole(ConsoleGroup group) {
+void SetActiveConsole(ConsoleGroup group, bool television) {
     active_console.store(group, std::memory_order_relaxed);
+    active_console_television.store(television, std::memory_order_relaxed);
+}
+
+bool ActiveConsoleOnTelevision() {
+    return active_console_television.load(std::memory_order_relaxed);
 }
 
 /// Gets the graphics API that should be used; not necessarily one set in settings

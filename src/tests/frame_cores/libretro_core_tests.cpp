@@ -251,6 +251,9 @@ TEST_CASE("Arcade games: known by their zip's name, with the gun as the first pl
     CHECK(info->kind == CoreKind::Arcade);
     CHECK(SystemOf(*info) == GameSystem::Arcade);
     CHECK(DisplayTitle(*info, rom) == "Point Blank");
+    CHECK(ArcadeCoverName("lethalen") == "Lethal Enforcers");
+    CHECK(ArcadeCoverName("gunbulet") == "Point Blank"); // its name elsewhere
+    CHECK(ArcadeCoverName("nosuch").empty());
     CHECK(info->light_gun);
     CHECK(IsAltKey(info->title_id));
     // Others only in a folder of arcade games

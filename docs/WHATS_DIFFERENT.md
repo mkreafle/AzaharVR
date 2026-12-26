@@ -60,7 +60,7 @@ Light gun games can have a scene around the screen: a 3D place you stand in, or 
 | Zombie island | Corpse Killer, Zombie Raid |
 | Fairground | Point Blank, Barker Bill's Trick Shooting, Shooting Range |
 
-These settings are in the VR menu's **Controls** tab, under **Light Gun**, and in the VR settings of the app's window. They can be set for all games or for one.
+These settings are behind **Light Gun** on the VR menu's **Main** tab, and in the VR settings of the app's window. They can be set for all games or for one.
 
 ## Discord status
 
@@ -72,10 +72,16 @@ It is off at first, and nothing is sent to Discord until you turn it on. Open th
 
 **Full View in PC Window** shows the game, the play space, the laser and your shots in the app's window on a PC, with a steadied camera, so OBS or Discord can capture it. It is off at first. Turn it on in **Emulation > Configure > Graphics**, in the **VR** group. It works for every console but the 3DS.
 
+## Menus that fit the console
+
+- In a light gun game the controls help says what the trigger does, and names the Super Scope's buttons on the SNES.
+- Settings and controls for a second screen, a touch screen or the 3DS's Immersive Mode are left out for consoles without them.
+
 ## Games list
 
 - One **System** menu, with a count for each console, replaces the row of filter buttons.
 - A **Light Gun** switch shows only your light gun games.
+- Arcade light gun games find their covers by title.
 
 ## Fixes
 

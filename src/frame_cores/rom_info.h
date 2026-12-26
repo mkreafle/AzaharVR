@@ -53,6 +53,8 @@ std::vector<const char*> RegionsOfName(const std::string& name);
 std::string DisplayTitle(const RomInfo& info, const std::string& path);
 /// A file's name without its extension (and a .zip's ROM extension) and tags (CleanName).
 std::string NameOfFile(const std::string& path);
+/// What a cover of the arcade game in `stem`.zip is called; empty for a zip not known by name.
+std::string ArcadeCoverName(const std::string& stem);
 /// A name for showing: no "(USA)" or "[!]" tags; "Legend of Zelda, The - Minish Cap" as "The
 /// Legend of Zelda - Minish Cap".
 std::string CleanName(std::string name);

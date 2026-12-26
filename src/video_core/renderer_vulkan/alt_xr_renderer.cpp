@@ -675,7 +675,7 @@ struct AltXrRenderer::Impl {
 
     ColorCorrectionMode ActiveColorCorrection(const ScreenTexture& tex) const {
         const u32 cc = Settings::RunningGraphics().color_correction.GetValue();
-        if (cc == 0) {
+        if (cc == 0 || Settings::ActiveConsoleOnTelevision()) { // AzaharVR lightgun: a GBA's value
             return ColorCorrectionMode::Off;
         }
         const auto console = Settings::ActiveConsole();

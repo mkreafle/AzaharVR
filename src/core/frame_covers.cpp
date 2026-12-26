@@ -217,7 +217,8 @@ std::optional<std::string> BestMatch(const std::vector<std::string>& names,
         }
         // the plainer copy: no "(Rev 2)" or "(Virtual Console)" unless the file says so
         score -= static_cast<int>(std::count(tags.begin(), tags.end(), '('));
-        if (score > best_score || (score == best_score && best && name < *best)) {
+        // (the first that fits, whatever its score: an arcade game's name has no region)
+        if (!best || score > best_score || (score == best_score && name < *best)) {
             best_score = score;
             best = name;
         }
@@ -393,10 +394,10 @@ constexpr std::array<std::pair<Choice, const char*>, 4> kChoiceNames{{
 }};
 
 std::string MissingKey(const Game& game, Art art) {
-    if (const auto source = SourceFor(game.system, game.stem, art)) {
+    if (const auto source = SourceFor(game.system, game.Name(), art)) {
         return source->path;
     }
-    const auto named = SourceForName(game.system, ThumbnailName(game.stem), art);
+    const auto named = SourceForName(game.system, ThumbnailName(game.Name()), art);
     return named ? named->path : std::string{};
 }
 
@@ -575,7 +576,7 @@ Sites Library::Asked(const Game& game, Art art, std::time_t now) const {
     if (game.key == 0) {
         return sites;
     }
-    sites.libretro = Askable(game.system, game.stem) && !KnownMissing(game, art, now);
+    sites.libretro = Askable(game.system, game.Name()) && !KnownMissing(game, art, now);
     if (art != Art::Box || RepositoryOf(game.system).empty()) {
         return sites;
     }
@@ -585,9 +586,9 @@ Sites Library::Asked(const Game& game, Art art, std::time_t now) const {
         const auto it = list.find(game.Id());
         return it == list.end() || now - it->second >= kRetryMissing;
     };
-    sites.romm = romm && !game.stem.empty() && there(Site::RomM);
+    sites.romm = romm && !game.Name().empty() && there(Site::RomM);
     sites.steamgriddb =
-        steamgriddb && TitleKey(game.stem).size() >= 2 && there(Site::SteamGridDB);
+        steamgriddb && TitleKey(game.Name()).size() >= 2 && there(Site::SteamGridDB);
     return sites;
 }
 
@@ -744,14 +745,14 @@ void Library::SaveBoxMissing(Site site) const {
 
 Outcome Download(const Get& get, Library& library, const Game& game, Art art, std::time_t now,
                  const std::function<bool(const std::string& bytes)>& is_image) {
-    if (!Askable(game.system, game.stem) || game.key == 0 ||
+    if (!Askable(game.system, game.Name()) || game.key == 0 ||
         library.KnownMissing(game, art, now)) {
         return Outcome::NotThere; // not asked for
     }
     if (library.Has(game, art)) {
         return Outcome::Got;
     }
-    const auto source = SourceFor(game.system, game.stem, art);
+    const auto source = SourceFor(game.system, game.Name(), art);
     Fetched fetched;
     if (source) {
         fetched = Fetch(get, *source);
@@ -761,15 +762,15 @@ Outcome Download(const Get& get, Library& library, const Game& game, Art art, st
     // Not under the file's own name (no tags, or other tags than the source's): the source's
     // name list, by title
     if (fetched.result == Fetched::Result::NotThere) {
-        const auto match = BestMatch(library.Names(get, game.system, now), game.stem);
+        const auto match = BestMatch(library.Names(get, game.system, now), game.Name());
         const auto named = match ? SourceForName(game.system, *match, art) : std::nullopt;
         if (named && (!source || named->path != source->path)) {
-            LOG_INFO(Frontend, "Covers: {}: as {}", game.stem, *match);
+            LOG_INFO(Frontend, "Covers: {}: as {}", game.Name(), *match);
             fetched = Fetch(get, *named);
         }
     }
     if (fetched.result == Fetched::Result::Failed) {
-        LOG_INFO(Frontend, "Covers: {}: {}", game.stem, fetched.why);
+        LOG_INFO(Frontend, "Covers: {}: {}", game.Name(), fetched.why);
         return fetched.stop ? Outcome::Stop : Outcome::Failed;
     }
     // A PNG's or JPEG's signature, but no image: as if not there
