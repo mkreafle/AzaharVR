@@ -2665,6 +2665,7 @@ void Runtime::FrameLoop() {
         // AzaharFrame vrvis: the controller models' projection layer over all that, and the
         // beams and pointer dots over the models (frame_xr/vis/visuals.h).
         const XrCompositionLayerBaseHeader* models_layer = nullptr;
+        const XrCompositionLayerBaseHeader* scene_layer = nullptr;
         std::size_t models_at = quad_layers.size();
         top_quads.clear();
         if (ui) {
@@ -2685,8 +2686,10 @@ void Runtime::FrameLoop() {
             const std::size_t before_top = htc_pt_on
                                                ? layer_slots.EssentialBefore(LayerSlots::Group::Top)
                                                : layer_slots.SizeBefore(LayerSlots::Group::Top);
+            // AzaharVR lightgun: the 3D Play Space, never beside another projection layer.
+            scene_layer = passthrough || proj_mode ? nullptr : ui->SceneLayer();
             models_layer = ui->TopLayers(
-                top_quads, screen_layers + before_top + (passthrough ? 1 : 0) +
+                top_quads, screen_layers + before_top + (passthrough || scene_layer ? 1 : 0) +
                                (proj_counted ? 1 : 0) + (ext_passthrough ? 1 : 0) + cap_reserve);
             for (const Quad& q : top_quads) {
                 slot_add(LayerSlots::Group::Top, local_space, q);
@@ -2720,7 +2723,7 @@ void Runtime::FrameLoop() {
             // (their own swapchain and rect, size ~0: the compositor draws nothing of them). The
             // models' layer goes before the first Top slot. Within the runtime's limit, less the
             // screens and the one projection layer.
-            const std::size_t projection = models_layer || passthrough ? 1 : 0;
+            const std::size_t projection = models_layer || passthrough || scene_layer ? 1 : 0;
             const std::size_t taken =
                 screen_layers + projection + (key_shown ? 1 : 0) + (ext_passthrough ? 1 : 0);
             const std::size_t room = frame_limit > taken ? frame_limit - taken : 0;
@@ -2749,7 +2752,7 @@ void Runtime::FrameLoop() {
         Vis::AssembleLayers(
             layer_ptrs,
             passthrough ? reinterpret_cast<const XrCompositionLayerBaseHeader*>(&passthrough_layer)
-                        : nullptr,
+                        : scene_layer,
             models_layer, models_at, quad_layers.size(),
             [&](std::size_t i) { return quad_layers[i].Header(); });
         XrCompositionLayerPassthroughFB fb_pt_layer{XR_TYPE_COMPOSITION_LAYER_PASSTHROUGH_FB};

@@ -730,6 +730,8 @@ struct FrameKeepControls {
           gun_shot_style{Settings::values.vr_gun_shot_style}, // AzaharVR lightgun
           gun_laser_line{Settings::values.vr_gun_laser_line},
           gun_play_space{Settings::values.vr_gun_play_space},
+          gun_play_space_3d{Settings::values.vr_gun_play_space_3d},
+          gun_play_space_fog{Settings::values.vr_gun_play_space_fog},
           gun_chimes{Settings::values.vr_gun_chimes},
           flash{Settings::values.vr_light_gun_flash}, // AzaharFrame kiuflash
           projectile{Settings::values.vr_light_gun_projectile},
@@ -770,6 +772,8 @@ struct FrameKeepControls {
         gun_shot_style.Restore(); // AzaharVR lightgun
         gun_laser_line.Restore();
         gun_play_space.Restore();
+        gun_play_space_3d.Restore();
+        gun_play_space_fog.Restore();
         gun_chimes.Restore();
         flash.Restore();
         projectile.Restore();
@@ -809,7 +813,9 @@ struct FrameKeepControls {
     FrameKeepSetting<bool, false> laser;
     FrameKeepSetting<u32, true> gun_shot_style; // AzaharVR lightgun
     FrameKeepSetting<bool, false> gun_laser_line;
-    FrameKeepSetting<bool, false> gun_play_space;
+    FrameKeepSetting<u32, true> gun_play_space;
+    FrameKeepSetting<bool, false> gun_play_space_3d;
+    FrameKeepSetting<bool, false> gun_play_space_fog;
     FrameKeepSetting<bool, false> gun_chimes;
     FrameKeepSetting<bool, false> flash; // AzaharFrame kiuflash
     FrameKeepSetting<bool, false> projectile;
@@ -7307,7 +7313,13 @@ void GMainWindow::FrameMenuRequest(const FrameXr::MenuRequest& r) {
         set(v.vr_gun_laser_line, r.value != 0);
         break;
     case S::GunPlaySpace:
-        set(v.vr_gun_play_space, r.value != 0);
+        set(v.vr_gun_play_space, u);
+        break;
+    case S::GunPlaySpace3d:
+        set(v.vr_gun_play_space_3d, r.value != 0);
+        break;
+    case S::GunPlaySpaceFog:
+        set(v.vr_gun_play_space_fog, r.value != 0);
         break;
     case S::GunChimes:
         set(v.vr_gun_chimes, r.value != 0);

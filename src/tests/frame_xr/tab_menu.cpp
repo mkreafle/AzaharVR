@@ -3411,6 +3411,7 @@ TEST_CASE("Tab menu: the Per-Game count and Use Global Values for All, per tab",
                           Id::GyroSensitivity, Id::Recoil, Id::RecoilCharged, Id::RecoilRapid,
                           Id::LaserSight, Id::KeepOnScreen, Id::GripFreesAim,
                           Id::GunShotStyle, Id::GunLaserLine, Id::GunPlaySpace,
+                          Id::GunPlaySpace3d, Id::GunPlaySpaceFog,
                           Id::GunChimes});
     MenuModel m = Sample();
     m.scope = 1;

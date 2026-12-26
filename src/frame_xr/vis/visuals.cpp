@@ -28,6 +28,7 @@
 #include "frame_xr/vis/controls_picture.h"
 #include "frame_xr/vis/async_overlay.h"
 #include "frame_xr/vis/controller_models.h"
+#include "frame_xr/vis/town_renderer.h" // AzaharVR lightgun
 #include "frame_xr/vis/frame_gen_logic.h"
 #include "frame_xr/vis/gun_shots.h" // AzaharVR lightgun
 #include "frame_xr/vis/help_content.h"
@@ -485,6 +486,7 @@ struct Visuals::Impl {
     std::vector<Quad> top_shots;
     PlaySpace space = PlaySpace::None; ///< this frame, around `space_screen`
     PlaySpace space_art = PlaySpace::None;
+    TownRenderer town; ///< the 3D one, in place of the flat one's quads
     bool space_art_shown = false;
     Input::PanelQuad space_screen{};
     std::vector<Quad> top_space;
@@ -650,6 +652,7 @@ void Visuals::DestroyXr() {
     Impl& m = *impl;
     m.sys_stats.Stop();
     m.models.DestroyXr();
+    m.town.DestroyXr();
     m.steam_pad.Stop(); // AzaharVR padmodel
     m.atlas.Destroy();
     m.stats_chain.Destroy();
@@ -1350,7 +1353,7 @@ void Visuals::Frame(Runtime& rt, const FrameInfo& info, Where where, const Windo
         }
         // AzaharVR lightgun: Play Space's scenery, under everything of ours.
         if (where == Where::Game && m.space != PlaySpace::None && m.space_art == m.space &&
-            m.space_art_shown) {
+            m.space_art_shown && !m.town.Layer()) {
             for (const SceneQuad& q : PlaySpaceScene(
                      m.space, m.space_screen, static_cast<double>(in.time_ns) * 1e-9)) {
                 m.top_space.push_back(AtlasQuad(
@@ -1475,6 +1478,11 @@ void Visuals::Frame(Runtime& rt, const FrameInfo& info, Where where, const Windo
     m.models.Frame(rt, view, hands, choice, m.occluders);
     m.models_layer = m.models.Layer();
     m.model_quads_ready = m.models.EyeQuads(m.model_quads);
+    // AzaharVR lightgun: the 3D Play Space, where it is the only projection layer (layer_plan.h).
+    m.town.Frame(rt, view,
+                 TownRenderer::Wanted() > 0 && where == Where::Game && info.should_render &&
+                     Has3dPlaySpace(m.space) && !passthrough_shown && !m.models_layer,
+                 m.space_screen, in.time_ns);
 }
 
 void Visuals::SetOccluders(std::vector<Occluder>&& occluders) {
@@ -1632,6 +1640,10 @@ const XrCompositionLayerBaseHeader* Visuals::TopLayers(std::vector<Quad>& top,
     top.insert(top.end(), m.top_beams.begin(), m.top_beams.begin() + beams);
     top.insert(top.end(), m.top_dots.begin(), m.top_dots.begin() + dots);
     return models;
+}
+
+const XrCompositionLayerBaseHeader* Visuals::SceneLayer() const {
+    return impl->town.Layer();
 }
 
 std::size_t Visuals::MaxLayers() const {

@@ -125,6 +125,8 @@ public:
     void SetOccluders(std::vector<Occluder>&& occluders);
     /// The runtime's limit of layers a frame (maxLayerCount, LayerLimitFor).
     std::size_t MaxLayers() const;
+    /// AzaharVR lightgun: the 3D Play Space (town_renderer.h), for under every quad, or null.
+    const XrCompositionLayerBaseHeader* SceneLayer() const;
     /// AzaharFrame projscreen (proj_screen.h): before Frame, AZAHARFRAME_XR_SCREENS_IN_PROJECTION
     /// and the eye buffer's scale; then, once the screens are placed, the layer with the top screen
     /// drawn into it (ControllerModels::FrameScreens). XR thread.

@@ -36,6 +36,7 @@ const std::set<Id> kOthersOnly{
     Id::DsPrimaryScreen, Id::StereoDebugTint,  Id::DioramaShader, Id::ColorCorrection,
     Id::GbPalette,       Id::GbaMapSplit,
     Id::GunShotStyle,    Id::GunLaserLine,     Id::GunPlaySpace, // AzaharVR lightgun
+    Id::GunPlaySpace3d,  Id::GunPlaySpaceFog,
     Id::GunChimes,
     Id::CustomLayers,    Id::LayerBackground1, Id::LayerBackground2,
     Id::LayerBackground3, Id::LayerBackground4, Id::LayerSprites,
@@ -637,12 +638,27 @@ TEST_CASE("Sections: Light Gun only with a console's light gun", "[frame_xr][tab
     MenuModel m = Game(core);
     CHECK(ControlsRows(m, ControlsSection::LightGun) ==
           std::set<Id>{Id::GunShotStyle, Id::GunLaserLine, Id::GunPlaySpace});
-    m.core.play_space = Common::AltCore::PlaySpace::None;
+    // a Play Space in 3D: its rows while what they belong to is on
+    m.core.play_space = Common::AltCore::PlaySpace::OldWest;
     CHECK(ControlsRows(m, ControlsSection::LightGun) ==
-          std::set<Id>{Id::GunShotStyle, Id::GunLaserLine});
+          std::set<Id>{Id::GunShotStyle, Id::GunLaserLine, Id::GunPlaySpace, Id::GunPlaySpace3d,
+                       Id::GunPlaySpaceFog});
+    m.gun_play_space_3d = false;
+    CHECK(!ControlsRows(m, ControlsSection::LightGun).contains(Id::GunPlaySpaceFog));
+    m.gun_play_space = 1; // Off
+    CHECK(ControlsRows(m, ControlsSection::LightGun) ==
+          std::set<Id>{Id::GunShotStyle, Id::GunLaserLine, Id::GunPlaySpace});
+    // a game without its own has the list too, and the 3D rows with the town chosen
+    m.core.play_space = Common::AltCore::PlaySpace::None;
+    m.gun_play_space = 0; // Automatic
+    CHECK(ControlsRows(m, ControlsSection::LightGun) ==
+          std::set<Id>{Id::GunShotStyle, Id::GunLaserLine, Id::GunPlaySpace});
+    m.gun_play_space = 3; // Old West Town
+    CHECK(ControlsRows(m, ControlsSection::LightGun).contains(Id::GunPlaySpace3d));
+    m.gun_play_space = 1;
     m.gun_shot_style = static_cast<int>(OptionsFor(Id::GunShotStyle).size()) - 1; // Music Notes
     CHECK(ControlsRows(m, ControlsSection::LightGun) ==
-          std::set<Id>{Id::GunShotStyle, Id::GunLaserLine, Id::GunChimes});
+          std::set<Id>{Id::GunShotStyle, Id::GunLaserLine, Id::GunPlaySpace, Id::GunChimes});
 }
 
 TEST_CASE("Sections: what links to a row goes to it", "[frame_xr][tabmenu]") {

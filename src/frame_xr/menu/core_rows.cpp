@@ -30,7 +30,6 @@ enum class Need {
     // Rows a 3DS game never has
     ConsoleGroup, ///< any of the Console section's rows
     LightGun,     ///< AzaharVR lightgun
-    PlaySpace,    ///< a light gun game with scenery around the screen
     SolarSensor,
     ConsoleMode,
     DsTouch,
@@ -186,7 +185,9 @@ constexpr Rule kRules[] = {
     {Id::GyroSensitivity, Need::Gyro},
     {Id::GunShotStyle, Need::LightGun}, // AzaharVR lightgun
     {Id::GunLaserLine, Need::LightGun},
-    {Id::GunPlaySpace, Need::PlaySpace},
+    {Id::GunPlaySpace, Need::LightGun},
+    {Id::GunPlaySpace3d, Need::LightGun},
+    {Id::GunPlaySpaceFog, Need::LightGun},
     {Id::GunChimes, Need::LightGun},
 };
 
@@ -229,8 +230,6 @@ bool Has(Need need, const CoreCaps& core) {
                core.driver_options != 0;
     case Need::LightGun:
         return core.has_light_gun;
-    case Need::PlaySpace:
-        return core.has_light_gun && core.play_space != Common::AltCore::PlaySpace::None;
     case Need::SolarSensor:
         return core.has_solar_sensor;
     case Need::ConsoleMode:

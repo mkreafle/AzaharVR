@@ -414,6 +414,10 @@ MenuSetting SettingOf(Id id) {
         return MenuSetting::GunLaserLine;
     case Id::GunPlaySpace:
         return MenuSetting::GunPlaySpace;
+    case Id::GunPlaySpace3d:
+        return MenuSetting::GunPlaySpace3d;
+    case Id::GunPlaySpaceFog:
+        return MenuSetting::GunPlaySpaceFog;
     case Id::GunChimes:
         return MenuSetting::GunChimes;
     case Id::MuzzleFlash: // AzaharFrame kiuflash
@@ -1537,7 +1541,9 @@ void MenuPanel::BuildModel(const Host& host) {
     m.gun_shot_style = static_cast<int>( // AzaharVR lightgun
         Vis::ShotStyleFrom(v.vr_gun_shot_style.GetValue()));
     m.gun_laser_line = v.vr_gun_laser_line.GetValue();
-    m.gun_play_space = v.vr_gun_play_space.GetValue();
+    m.gun_play_space = static_cast<int>(v.vr_gun_play_space.GetValue());
+    m.gun_play_space_3d = v.vr_gun_play_space_3d.GetValue();
+    m.gun_play_space_fog = v.vr_gun_play_space_fog.GetValue();
     m.gun_chimes = v.vr_gun_chimes.GetValue();
     m.muzzle_flash = v.vr_light_gun_flash.GetValue(); // AzaharFrame kiuflash
     m.projectiles = v.vr_light_gun_projectile.GetValue();
@@ -2301,8 +2307,17 @@ void MenuPanel::SetSetting(Id id, int value, Host& host) {
         r.setting = MenuSetting::GunLaserLine;
         break;
     case Id::GunPlaySpace:
-        Apply(v.vr_gun_play_space, value != 0, per_game);
+        r.value = u < Vis::kPlaySpaceNames.size() ? static_cast<int>(u) : 0;
+        Apply(v.vr_gun_play_space, static_cast<u32>(r.value), per_game);
         r.setting = MenuSetting::GunPlaySpace;
+        break;
+    case Id::GunPlaySpace3d:
+        Apply(v.vr_gun_play_space_3d, value != 0, per_game);
+        r.setting = MenuSetting::GunPlaySpace3d;
+        break;
+    case Id::GunPlaySpaceFog:
+        Apply(v.vr_gun_play_space_fog, value != 0, per_game);
+        r.setting = MenuSetting::GunPlaySpaceFog;
         break;
     case Id::GunChimes:
         Apply(v.vr_gun_chimes, value != 0, per_game);
@@ -4034,8 +4049,11 @@ void MenuPanel::Click(Target t, Host& host) {
     case Id::GunLaserLine: // AzaharVR lightgun
         SetSetting(t.id, model.gun_laser_line ? 0 : 1, host);
         break;
-    case Id::GunPlaySpace:
-        SetSetting(t.id, model.gun_play_space ? 0 : 1, host);
+    case Id::GunPlaySpace3d:
+        SetSetting(t.id, model.gun_play_space_3d ? 0 : 1, host);
+        break;
+    case Id::GunPlaySpaceFog:
+        SetSetting(t.id, model.gun_play_space_fog ? 0 : 1, host);
         break;
     case Id::GunChimes:
         SetSetting(t.id, model.gun_chimes ? 0 : 1, host);
@@ -4139,6 +4157,7 @@ void MenuPanel::Click(Target t, Host& host) {
     case Id::GbPalette:
     case Id::FastForwardAudio:   // AzaharFrame kiu2
     case Id::GunShotStyle:       // AzaharVR lightgun
+    case Id::GunPlaySpace:
     case Id::ControllerType:     // AzaharVR pchelp
         view.open_menu = t.id; // a menu button: its menu
         break;

@@ -95,6 +95,9 @@ public:
     const XrCompositionLayerBaseHeader* TopLayers(std::vector<Quad>& top, std::size_t used) const {
         return visuals.TopLayers(top, used);
     }
+    const XrCompositionLayerBaseHeader* SceneLayer() const { // AzaharVR lightgun
+        return visuals.SceneLayer();
+    }
     std::size_t MaxLayers() const {
         return visuals.MaxLayers();
     }

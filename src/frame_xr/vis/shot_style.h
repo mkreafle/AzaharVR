@@ -46,7 +46,12 @@ inline constexpr const char* kGunChimesTip =
     "Each Music Notes shot plays the next note of a tune. It starts over after a pause.";
 inline constexpr const char* kPlaySpaceLabel = "Play Space";
 inline constexpr const char* kPlaySpaceTip =
-    "Scenery around the screen in the light gun games that have it, such as Duck Hunt, Wild Gunman, T2 and X Zone.";
+    "Scenery around the screen in light gun games. Automatic shows the scene made for the game, if it has one.";
+inline constexpr const char* kPlaySpace3dLabel = "3D Play Space";
+inline constexpr const char* kPlaySpace3dTip =
+    "Stand inside the Old West Town in 3D. Off shows the flat scenery.";
+inline constexpr const char* kPlaySpaceFogLabel = "Ground Fog";
+inline constexpr const char* kPlaySpaceFogTip = "Low fog that drifts through a 3D Play Space.";
 
 constexpr ShotStyle ShotStyleFrom(uint32_t setting) {
     return setting < static_cast<uint32_t>(ShotStyle::Count) ? static_cast<ShotStyle>(setting)

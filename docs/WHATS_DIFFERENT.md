@@ -48,7 +48,7 @@ With **Chimes** on, each Music Notes shot plays the next note of Ode to Joy.
 
 ## Play spaces
 
-Some games have 8-bit scenery around the screen. **Play Space** is on by default and can be turned off. [Play spaces](PLAY_SPACES.md) has a picture of each.
+Light gun games can have 8-bit scenery around the screen. **Play Space** starts with a scene for the games that have their own, and you can pick any scene, or none, for each game. The Old West town is a 3D street you stand in, with ground fog; **3D Play Space** and **Ground Fog** switch back to the flat scenery or clear the fog. [Play spaces](PLAY_SPACES.md) has a picture of each.
 
 | Scenery | Games |
 |---|---|

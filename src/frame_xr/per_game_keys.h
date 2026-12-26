@@ -135,6 +135,8 @@ void ForEachMenuKey(F&& f) {
     f(v.vr_gun_shot_style); // AzaharVR lightgun
     f(v.vr_gun_laser_line);
     f(v.vr_gun_play_space);
+    f(v.vr_gun_play_space_3d);
+    f(v.vr_gun_play_space_fog);
     f(v.vr_gun_chimes);
     f(v.vr_light_gun_flash); // AzaharFrame kiuflash
     f(v.vr_light_gun_projectile);

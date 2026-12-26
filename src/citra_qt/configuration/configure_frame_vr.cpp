@@ -26,7 +26,8 @@
 #include "common/frame_product.h" // AzaharVR pchelp
 #include "common/settings.h"
 #include "common/stall_telemetry.h"    // AzaharFrame bfidr: the display's rate
-#include "frame_xr/vis/shot_style.h" // AzaharVR lightgun
+#include "frame_xr/vis/play_space.h" // AzaharVR lightgun
+#include "frame_xr/vis/shot_style.h"
 #include "frame_xr/bfi_helpers.h"      // AzaharFrame bfidr
 #include "frame_xr/immersive_layout.h" // AzaharFrame fov100: the scales' range
 #include "frame_xr/immersive_names.h"  // AzaharFrame kiu
@@ -242,10 +243,22 @@ ConfigureFrameVr::ConfigureFrameVr(QWidget* parent, u64 title_id) : QGroupBox(pa
     gun_laser_check->setObjectName(QStringLiteral("frame_vr_gun_laser_check"));
     gun_laser_check->setToolTip(tr(FrameXr::Vis::kGunLaserTip));
     layout->addWidget(gun_laser_check);
-    play_space_check = new QCheckBox(tr("Light Gun Play Space"), this);
-    play_space_check->setObjectName(QStringLiteral("frame_vr_play_space_check"));
-    play_space_check->setToolTip(tr(FrameXr::Vis::kPlaySpaceTip));
-    layout->addWidget(play_space_check);
+    play_space_combo = new QComboBox(this);
+    for (const char* name : FrameXr::Vis::kPlaySpaceNames) {
+        play_space_combo->addItem(tr(name));
+    }
+    play_space_row = MakeRow(this, QStringLiteral("frame_vr_play_space_row"),
+                             tr("Light Gun Play Space"), tr(FrameXr::Vis::kPlaySpaceTip),
+                             {play_space_combo});
+    layout->addWidget(play_space_row);
+    play_space_3d_check = new QCheckBox(tr("Light Gun 3D Play Space"), this);
+    play_space_3d_check->setObjectName(QStringLiteral("frame_vr_play_space_3d_check"));
+    play_space_3d_check->setToolTip(tr(FrameXr::Vis::kPlaySpace3dTip));
+    layout->addWidget(play_space_3d_check);
+    play_space_fog_check = new QCheckBox(tr("Light Gun Ground Fog"), this);
+    play_space_fog_check->setObjectName(QStringLiteral("frame_vr_play_space_fog_check"));
+    play_space_fog_check->setToolTip(tr(FrameXr::Vis::kPlaySpaceFogTip));
+    layout->addWidget(play_space_fog_check);
 
     // AzaharFrame vrvis: global only (Settings::values.vr_show_controllers, vr_show_stats).
     show_controllers_check = new QCheckBox(tr("Show Controllers"), this);
@@ -667,7 +680,9 @@ void ConfigureFrameVr::SetupPerGameUI() {
         hint(motion_combo, Settings::values.vr_motion_controls.UsingGlobal());
         hint(shot_style_combo, Settings::values.vr_gun_shot_style.UsingGlobal()); // lightgun
         hint(gun_laser_check, Settings::values.vr_gun_laser_line.UsingGlobal());
-        hint(play_space_check, Settings::values.vr_gun_play_space.UsingGlobal());
+        hint(play_space_combo, Settings::values.vr_gun_play_space.UsingGlobal());
+        hint(play_space_3d_check, Settings::values.vr_gun_play_space_3d.UsingGlobal());
+        hint(play_space_fog_check, Settings::values.vr_gun_play_space_fog.UsingGlobal());
         hint(gun_chimes_check, Settings::values.vr_gun_chimes.UsingGlobal());
         hint(world_slider, Settings::values.vr_immersive_world_scale.UsingGlobal()); // natural
         hint(follow_check, Settings::values.vr_immersive_follow_screen.UsingGlobal());
@@ -726,8 +741,13 @@ void ConfigureFrameVr::SetupPerGameUI() {
         static_cast<int>(Settings::values.vr_gun_shot_style.GetValue(true)));
     ConfigurationShared::SetColoredTristate(gun_laser_check, Settings::values.vr_gun_laser_line,
                                             gun_laser_state);
-    ConfigurationShared::SetColoredTristate(play_space_check, Settings::values.vr_gun_play_space,
-                                            play_space_state);
+    ConfigurationShared::SetColoredComboBox(
+        play_space_combo, play_space_row,
+        static_cast<int>(Settings::values.vr_gun_play_space.GetValue(true)));
+    ConfigurationShared::SetColoredTristate(play_space_3d_check, Settings::values.vr_gun_play_space_3d,
+                                            play_space_3d_state);
+    ConfigurationShared::SetColoredTristate(play_space_fog_check, Settings::values.vr_gun_play_space_fog,
+                                            play_space_fog_state);
     ConfigurationShared::SetColoredTristate(gun_chimes_check, Settings::values.vr_gun_chimes,
                                             gun_chimes_state);
     ConfigurationShared::SetColoredTristate(
@@ -783,7 +803,8 @@ void ConfigureFrameVr::SetConfiguration() {
     follow_check->setChecked(Settings::values.vr_immersive_follow_screen.GetValue(global));
     gun_laser_check->setChecked( // AzaharVR lightgun
         Settings::values.vr_gun_laser_line.GetValue(global));
-    play_space_check->setChecked(Settings::values.vr_gun_play_space.GetValue(global));
+    play_space_3d_check->setChecked(Settings::values.vr_gun_play_space_3d.GetValue(global));
+    play_space_fog_check->setChecked(Settings::values.vr_gun_play_space_fog.GetValue(global));
     gun_chimes_check->setChecked(Settings::values.vr_gun_chimes.GetValue(global));
     clarity_immersive_check->setChecked( // AzaharFrame projdef
         Settings::values.vr_motion_clarity_immersive.GetValue(global));
@@ -841,6 +862,8 @@ void ConfigureFrameVr::SetConfiguration() {
         }
         shot_style_combo->setCurrentIndex( // AzaharVR lightgun
             static_cast<int>(Settings::values.vr_gun_shot_style.GetValue(true)));
+        play_space_combo->setCurrentIndex(
+            static_cast<int>(Settings::values.vr_gun_play_space.GetValue(true)));
         motion_combo->setCurrentIndex( // AzaharFrame kiu: the global value, not a game's
             static_cast<int>(Settings::values.vr_motion_controls.GetValue(true)));
         background_combo->setCurrentIndex(
@@ -950,6 +973,9 @@ void ConfigureFrameVr::SetConfiguration() {
                                            &Settings::values.vr_gun_shot_style);
     ConfigurationShared::SetHighlight(shot_style_row,
                                       !Settings::values.vr_gun_shot_style.UsingGlobal());
+    ConfigurationShared::SetPerGameSetting(play_space_combo, &Settings::values.vr_gun_play_space);
+    ConfigurationShared::SetHighlight(play_space_row,
+                                      !Settings::values.vr_gun_play_space.UsingGlobal());
 
     register_scope->setCurrentIndex(reg.UsingGlobal() ? 0 : 1);
     register_spin->setEnabled(!reg.UsingGlobal());
@@ -1112,6 +1138,8 @@ void ConfigureFrameVr::ApplyConfiguration() {
     as_global(Settings::values.vr_gun_shot_style); // AzaharVR lightgun
     as_global(Settings::values.vr_gun_laser_line);
     as_global(Settings::values.vr_gun_play_space);
+    as_global(Settings::values.vr_gun_play_space_3d);
+    as_global(Settings::values.vr_gun_play_space_fog);
     as_global(Settings::values.vr_gun_chimes);
     as_global(Settings::values.vr_immersive_game_fov);
     as_global(Settings::values.vr_immersive_scale_x);
@@ -1163,8 +1191,11 @@ void ConfigureFrameVr::ApplyConfiguration() {
                                              shot_style_combo); // AzaharVR lightgun
     ConfigurationShared::ApplyPerGameSetting(&Settings::values.vr_gun_laser_line, gun_laser_check,
                                              gun_laser_state);
-    ConfigurationShared::ApplyPerGameSetting(&Settings::values.vr_gun_play_space, play_space_check,
-                                             play_space_state);
+    ConfigurationShared::ApplyPerGameSetting(&Settings::values.vr_gun_play_space, play_space_combo);
+    ConfigurationShared::ApplyPerGameSetting(&Settings::values.vr_gun_play_space_3d, play_space_3d_check,
+                                             play_space_3d_state);
+    ConfigurationShared::ApplyPerGameSetting(&Settings::values.vr_gun_play_space_fog, play_space_fog_check,
+                                             play_space_fog_state);
     ConfigurationShared::ApplyPerGameSetting(&Settings::values.vr_gun_chimes, gun_chimes_check,
                                              gun_chimes_state);
     ConfigurationShared::ApplyPerGameSetting(&Settings::values.vr_immersive_game_fov, fov_scope,

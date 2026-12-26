@@ -1,19 +1,28 @@
 # Play spaces
 
-A **Play Space** is 8-bit scenery around the screen in some [light gun games](LIGHT_GUN_GAMES.md). It stands to the left and right of the screen and runs along under it, never in front of the picture. It moves and grows with the screen when you place it.
+A **Play Space** is 8-bit scenery around the screen in [light gun games](LIGHT_GUN_GAMES.md). It stands to the left and right of the screen and runs along under it, never in front of the picture. It moves and grows with the screen when you place it.
 
-There are four, and the game decides which one you see.
+There are four. Some games have one made for them, and you can pick any of them in every light gun game.
 
-| Play space | Games |
+| Play space | Games that start with it |
 |---|---|
-| [Duck Hunt](#duck-hunt) | Duck Hunt, also with Super Mario Bros. |
+| [Meadow](#meadow) | Duck Hunt, also with Super Mario Bros. |
 | [Old West town](#old-west-town) | Wild Gunman, Mad Dog McCree, Mad Dog II, Lethal Enforcers II, Tin Star |
 | [Future war](#future-war) | T2 - The Arcade Game |
 | [Deep space](#deep-space) | X Zone, To the Earth, Space Gun |
 
-## Turning it on or off
+## Choosing one
 
-**Play Space** is on at first. To turn it off, open the VR menu in one of these games, go to the **Controls** tab and find **Light Gun**. In the app's window it is **Light Gun Play Space**, in the VR settings. You can set it for every game, or for one game only.
+**Play Space** starts on **Automatic**: the game's own scenery, or none if it has none. To pick another, or **Off**, open the VR menu in a light gun game, go to the **Controls** tab and find **Light Gun**. In the app's window it is **Light Gun Play Space**, in the VR settings. You can set it for every game, or for one game only.
+
+The Old West town has two more switches there:
+
+| Switch | At first | What it does |
+|---|---|---|
+| **3D Play Space** | On | On, you stand in a 3D town. Off, you see the flat scenery |
+| **Ground Fog** | On | Low fog that drifts through the 3D town |
+
+In the app's window they are **Light Gun 3D Play Space** and **Light Gun Ground Fog**.
 
 It is only for looks: the game and your aim are the same with it on or off. It works with every [shot style](SHOT_STYLES.md).
 
@@ -21,7 +30,7 @@ It is only for looks: the game and your aim are the same with it on or off. It w
 
 The pictures show the app's own scenery, with an empty screen where the game goes.
 
-### Duck Hunt
+### Meadow
 
 ![A tree, bushes, flowers and tall grass around the screen, with clouds above](images/spaces/space-duck-hunt.png)
 
@@ -30,6 +39,14 @@ A tree, bushes, flowers and clouds, with tall grass along the bottom of the scre
 **Games:** Duck Hunt on the NES, on its own or with Super Mario Bros., and the arcade's Vs. Duck Hunt.
 
 ### Old West town
+
+In 3D:
+
+![A street at sunset with a saloon on the left, a jail on the right and low fog](images/spaces/space-old-west-3d.jpg)
+
+You stand in the main street at sunset, with a saloon, a jail, a store, a hotel, a bank, a stable and a church around you. Look behind you for the way out to the desert.
+
+With **3D Play Space** off:
 
 ![A saloon and cactus on the left, a jail and water tower on the right, and a fence under the screen](images/spaces/space-old-west.png)
 
@@ -55,5 +72,6 @@ A ringed planet, a rocket, a moon and a space station. Rocks and stars drift by 
 
 ## If a game's play space does not show
 
-- Check that **Play Space** is on, for that game too.
-- The app knows these games by their file names. Keep the game's title in the name, as in `Duck Hunt (World).nes`. Arcade games keep the short names they came with, such as `term2.zip`.
+- Check that **Play Space** is not **Off**, for that game too.
+- The 3D town does not show together with the passthrough **Background**. You see the flat scenery then.
+- **Automatic** knows the games by their file names. Keep the game's title in the name, as in `Duck Hunt (World).nes`. Arcade games keep the short names they came with, such as `term2.zip`.

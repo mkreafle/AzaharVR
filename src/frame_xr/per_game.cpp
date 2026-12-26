@@ -375,6 +375,12 @@ bool WithSetting(Menu::Id id, F&& f) {
     case Id::GunPlaySpace:
         f(v.vr_gun_play_space);
         return true;
+    case Id::GunPlaySpace3d:
+        f(v.vr_gun_play_space_3d);
+        return true;
+    case Id::GunPlaySpaceFog:
+        f(v.vr_gun_play_space_fog);
+        return true;
     case Id::GunChimes:
         f(v.vr_gun_chimes);
         return true;

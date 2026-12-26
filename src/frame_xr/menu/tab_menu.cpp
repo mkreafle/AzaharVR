@@ -19,7 +19,8 @@
 #include "frame_xr/menu/ds_drawing.h"
 #include "frame_xr/menu/md3_fonts.h"
 #include "frame_xr/immersive_layout.h" // AzaharFrame natural: World Scale's stops
-#include "frame_xr/vis/shot_style.h" // AzaharVR lightgun
+#include "frame_xr/vis/play_space.h" // AzaharVR lightgun
+#include "frame_xr/vis/shot_style.h"
 #include "video_core/vr_hud_spacing.h"   // AzaharFrame hudmove: HUD Spacing's range
 
 namespace FrameXr::Menu {
@@ -1463,6 +1464,8 @@ bool PerGameSetting(Id id) {
     case Id::GunShotStyle: // AzaharVR lightgun
     case Id::GunLaserLine:
     case Id::GunPlaySpace:
+    case Id::GunPlaySpace3d:
+    case Id::GunPlaySpaceFog:
     case Id::GunChimes:
     case Id::MuzzleFlash: // AzaharFrame kiuflash
     case Id::Projectiles:
@@ -1614,7 +1617,7 @@ const std::vector<Id>& ControlsScopeRows() {
         Id::ReticleCenter, Id::ReticleStick,        Id::GyroAim,      Id::GyroSensitivity,
         Id::Recoil,        Id::RecoilCharged,       Id::RecoilRapid,  Id::LaserSight,
         Id::KeepOnScreen,  Id::GripFreesAim,        Id::GunShotStyle, Id::GunLaserLine,
-        Id::GunPlaySpace,  Id::GunChimes};
+        Id::GunPlaySpace,  Id::GunPlaySpace3d,      Id::GunPlaySpaceFog, Id::GunChimes};
     return kRows;
 }
 
@@ -1967,6 +1970,11 @@ const std::vector<std::string>& OptionsFor(Id id) {
         static const std::vector<std::string> kStyles(Vis::kShotStyleNames.begin(),
                                                       Vis::kShotStyleNames.end());
         return kStyles;
+    }
+    case Id::GunPlaySpace: {
+        static const std::vector<std::string> kSpaces(Vis::kPlaySpaceNames.begin(),
+                                                      Vis::kPlaySpaceNames.end());
+        return kSpaces;
     }
     case Id::MotionControls:
         return kMotion;
@@ -2500,6 +2508,10 @@ std::string LabelFor(Id id) {
         return Vis::kGunLaserLabel;
     case Id::GunPlaySpace:
         return Vis::kPlaySpaceLabel;
+    case Id::GunPlaySpace3d:
+        return Vis::kPlaySpace3dLabel;
+    case Id::GunPlaySpaceFog:
+        return Vis::kPlaySpaceFogLabel;
     case Id::GunChimes:
         return Vis::kGunChimesLabel;
     case Id::MuzzleFlash: // AzaharFrame kiuflash
@@ -3429,6 +3441,10 @@ std::string ExplainFor(Id id) {
         return Vis::kGunLaserTip;
     case Id::GunPlaySpace:
         return Vis::kPlaySpaceTip;
+    case Id::GunPlaySpace3d:
+        return Vis::kPlaySpace3dTip;
+    case Id::GunPlaySpaceFog:
+        return Vis::kPlaySpaceFogTip;
     case Id::GunChimes:
         return Vis::kGunChimesTip;
     case Id::MuzzleFlash: // AzaharFrame kiuflash
@@ -5064,10 +5080,16 @@ void TabMenu::DrawControls(Kit& kit, const MenuModel& model, const MenuView& vie
     const float aim_block_h = kChoiceH * static_cast<float>(aim_rows.size());
     const bool gun_rows = section == ControlsSection::LightGun; // AzaharVR lightgun
     const bool space_row = gun_rows && RowApplies(Id::GunPlaySpace, model.core);
+    const bool space_3d_row =
+        space_row && Vis::Has3dPlaySpace(Vis::PlaySpaceFor(
+                         static_cast<uint32_t>(model.gun_play_space), model.core.play_space));
+    const bool fog_row = space_3d_row && model.gun_play_space_3d;
     const bool chimes_row = gun_rows && Vis::ShotStyleFrom(static_cast<uint32_t>(
                                             model.gun_shot_style)) == Vis::ShotStyle::MusicNotes;
     const float gun_h =
-        gun_rows ? kChoiceH * (2.0f + (space_row ? 1.0f : 0.0f) + (chimes_row ? 1.0f : 0.0f)) : 0.0f;
+        gun_rows ? kChoiceH * (2.0f + (space_row ? 1.0f : 0.0f) + (space_3d_row ? 1.0f : 0.0f) +
+                               (fog_row ? 1.0f : 0.0f) + (chimes_row ? 1.0f : 0.0f))
+                 : 0.0f;
     const float content_h =
         pages_h + picture_h + 4.0f + button_rows_h + rows_h + motion_h + aim_block_h + gun_h + 8.0f;
     const float max_scroll = std::max(0.0f, std::ceil(content_h - list.H()));
@@ -5279,7 +5301,13 @@ void TabMenu::DrawControls(Kit& kit, const MenuModel& model, const MenuView& vie
         }
         gun_switch(Id::GunLaserLine, model.gun_laser_line);
         if (space_row) {
-            gun_switch(Id::GunPlaySpace, model.gun_play_space);
+            gy = menu_row(Id::GunPlaySpace, gy, model.gun_play_space).y1;
+        }
+        if (space_3d_row) {
+            gun_switch(Id::GunPlaySpace3d, model.gun_play_space_3d);
+        }
+        if (fog_row) {
+            gun_switch(Id::GunPlaySpaceFog, model.gun_play_space_fog);
         }
     }
     if (show_touch_rows) {

@@ -1248,10 +1248,14 @@ struct Values {
     SwitchableSetting<bool> vr_light_gun_laser{false, "vr_light_gun_laser"};
     // AzaharVR lightgun: a console game's light gun in VR: how its shots look (frame_xr/vis/
     // shot_style.h, 0 Off), the red line from the hand to the screen, and the scenery around the
-    // screen in a game that has one (frame_xr/vis/play_space.h). Per game too.
+    // screen (frame_xr/vis/play_space.h, kPlaySpaceNames: 0 the game's own). Per game too.
     SwitchableSetting<u32, true> vr_gun_shot_style{0, 0, 14, "vr_gun_shot_style"};
     SwitchableSetting<bool> vr_gun_laser_line{true, "vr_gun_laser_line"};
-    SwitchableSetting<bool> vr_gun_play_space{true, "vr_gun_play_space"};
+    SwitchableSetting<u32, true> vr_gun_play_space{0, 0, 5, "vr_gun_play_space_scene"};
+    // The play spaces that are a place of their own (frame_xr/vis/town_scene.h): shown so, or as
+    // the flat scenery; and with low fog
+    SwitchableSetting<bool> vr_gun_play_space_3d{true, "vr_gun_play_space_3d"};
+    SwitchableSetting<bool> vr_gun_play_space_fog{true, "vr_gun_play_space_fog"};
     // A note of a tune with each of Music Notes' shots (frame_xr/vis/shot_tune.h)
     SwitchableSetting<bool> vr_gun_chimes{true, "vr_gun_chimes"};
     // AzaharFrame kiuflash: Muzzle Flash: with the weapon in hand, a short flash at its muzzle on

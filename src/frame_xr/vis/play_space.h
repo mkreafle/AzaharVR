@@ -3,12 +3,13 @@
 // Refer to the license.txt file included.
 
 // Play Space (Settings::values.vr_gun_play_space): scenery in the room around the Primary Screen in
-// a light gun game that has one (Common::AltCore::PlaySpace). Drawn here in the look of an 8-bit
+// a light gun game: its own (Common::AltCore::PlaySpace), or the one the player chose. Drawn here in the look of an 8-bit
 // game, not taken from one. Pure: the art is made once, and the scene is a few layers of it that
 // follow the screen. Unit tested.
 
 #pragma once
 
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <vector>
@@ -19,6 +20,33 @@
 namespace FrameXr::Vis {
 
 using Common::AltCore::PlaySpace;
+
+/// The setting's values, by the names both menus show: new ones go at the end.
+inline constexpr std::array<const char*, 6> kPlaySpaceNames{
+    "Automatic", "Off", "Meadow", "Old West Town", "Future War", "Deep Space"};
+
+/// What the setting shows in a game whose own play space is `own`.
+constexpr PlaySpace PlaySpaceFor(uint32_t setting, PlaySpace own) {
+    switch (setting) {
+    case 1:
+        return PlaySpace::None;
+    case 2:
+        return PlaySpace::DuckHunt;
+    case 3:
+        return PlaySpace::OldWest;
+    case 4:
+        return PlaySpace::FutureWar;
+    case 5:
+        return PlaySpace::Space;
+    default:
+        return own;
+    }
+}
+
+/// It is also a place of its own, in 3D (town_scene.h; Settings::values.vr_gun_play_space_3d).
+constexpr bool Has3dPlaySpace(PlaySpace space) {
+    return space == PlaySpace::OldWest;
+}
 
 constexpr int kSpaceArtW = 768;
 constexpr int kSpaceArtH = 468;

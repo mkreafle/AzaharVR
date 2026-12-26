@@ -745,6 +745,8 @@ void QtConfig::ReadVrValues() {
     ReadGlobalSetting(Settings::values.vr_gun_shot_style); // AzaharVR lightgun
     ReadGlobalSetting(Settings::values.vr_gun_laser_line);
     ReadGlobalSetting(Settings::values.vr_gun_play_space);
+    ReadGlobalSetting(Settings::values.vr_gun_play_space_3d);
+    ReadGlobalSetting(Settings::values.vr_gun_play_space_fog);
     ReadGlobalSetting(Settings::values.vr_gun_chimes);
     ReadGlobalSetting(Settings::values.vr_light_gun_flash); // AzaharFrame kiuflash
     ReadGlobalSetting(Settings::values.vr_light_gun_projectile);
@@ -1627,6 +1629,8 @@ void QtConfig::SaveVrValues() {
     WriteGlobalSetting(Settings::values.vr_gun_shot_style); // AzaharVR lightgun
     WriteGlobalSetting(Settings::values.vr_gun_laser_line);
     WriteGlobalSetting(Settings::values.vr_gun_play_space);
+    WriteGlobalSetting(Settings::values.vr_gun_play_space_3d);
+    WriteGlobalSetting(Settings::values.vr_gun_play_space_fog);
     WriteGlobalSetting(Settings::values.vr_gun_chimes);
     WriteGlobalSetting(Settings::values.vr_light_gun_flash); // AzaharFrame kiuflash
     WriteGlobalSetting(Settings::values.vr_light_gun_projectile);

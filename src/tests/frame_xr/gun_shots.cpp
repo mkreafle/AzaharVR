@@ -118,6 +118,13 @@ TEST_CASE("Play Space: the scenery is around the picture, not over it",
     const auto art = PlaySpaceArt(space);
     REQUIRE(art.size() == static_cast<std::size_t>(kSpaceArtW * kSpaceArtH) * 4);
     CHECK(PlaySpaceScene(PlaySpace::None, {}).empty());
+    // the setting: Automatic, Off, then one name for each scene
+    CHECK(PlaySpaceFor(0, space) == space);
+    CHECK(PlaySpaceFor(0, PlaySpace::None) == PlaySpace::None);
+    CHECK(PlaySpaceFor(1, space) == PlaySpace::None);
+    CHECK(PlaySpaceFor(static_cast<uint32_t>(space) + 1, PlaySpace::None) == space);
+    CHECK(PlaySpaceFor(99, space) == space);
+    CHECK(kPlaySpaceNames.size() == static_cast<std::size_t>(PlaySpace::Space) + 2);
     CHECK(PlaySpaceScene(space, {}).empty());
     for (const float curve : {0.0f, 1.2f, 3.0f}) {
         Input::PanelQuad screen{{{0, 0, 0, 1}, {0, 1.5f, -2.0f}}, 1.6f, 1.2f, true, curve};

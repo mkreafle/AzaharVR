@@ -145,6 +145,8 @@ enum class Id : int {
     GunShotStyle,
     GunLaserLine,
     GunPlaySpace,
+    GunPlaySpace3d,  ///< switches, in a game whose Play Space has a 3D one
+    GunPlaySpaceFog, ///< with 3D Play Space on
     GunChimes, ///< a switch, with Shot Style on Music Notes
     MuzzleFlash,     ///< AzaharFrame kiuflash: a switch, with Weapon in Hand on
     Projectiles,     ///< AzaharFrame kiuflash: a switch, with Weapon in Hand on
@@ -694,7 +696,9 @@ struct MenuModel {
     bool laser_sight = false;   ///< AzaharFrame kiuguns: vr_light_gun_laser
     int gun_shot_style = 0;     ///< AzaharVR lightgun: vr_gun_shot_style
     bool gun_laser_line = true; ///< vr_gun_laser_line
-    bool gun_play_space = true; ///< vr_gun_play_space
+    int gun_play_space = 0;     ///< vr_gun_play_space
+    bool gun_play_space_3d = true;  ///< vr_gun_play_space_3d
+    bool gun_play_space_fog = true; ///< vr_gun_play_space_fog
     bool gun_chimes = true;     ///< vr_gun_chimes
     bool muzzle_flash = true;   ///< AzaharFrame kiuflash: vr_light_gun_flash
     bool projectiles = true;    ///< AzaharFrame kiuflash: vr_light_gun_projectile

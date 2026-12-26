@@ -70,8 +70,12 @@ private:
     QComboBox* shot_style_combo;
     QCheckBox* gun_laser_check;
     ConfigurationShared::CheckState gun_laser_state = ConfigurationShared::CheckState::Global;
-    QCheckBox* play_space_check;
-    ConfigurationShared::CheckState play_space_state = ConfigurationShared::CheckState::Global;
+    QWidget* play_space_row; ///< per game too
+    QComboBox* play_space_combo;
+    QCheckBox* play_space_3d_check;
+    ConfigurationShared::CheckState play_space_3d_state = ConfigurationShared::CheckState::Global;
+    QCheckBox* play_space_fog_check;
+    ConfigurationShared::CheckState play_space_fog_state = ConfigurationShared::CheckState::Global;
     QCheckBox* gun_chimes_check;
     ConfigurationShared::CheckState gun_chimes_state = ConfigurationShared::CheckState::Global;
     QCheckBox* show_controllers_check; ///< AzaharFrame vrvis, global only

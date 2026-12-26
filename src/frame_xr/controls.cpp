@@ -3092,8 +3092,10 @@ void VrUi::GameFrame(Runtime& rt, const FrameInfo& info, const Input::InputFrame
         if (gun.aims && Settings::values.vr_gun_laser_line.GetValue()) {
             visuals.SetLaser(gun.hand, gun_hits[aiming].point);
         }
-        if (Settings::values.vr_gun_play_space.GetValue() && panels.top.visible) {
-            visuals.SetPlaySpace(GetCoreCapabilities().play_space, panels.top);
+        if (panels.top.visible) {
+            visuals.SetPlaySpace(Vis::PlaySpaceFor(Settings::values.vr_gun_play_space.GetValue(),
+                                                   GetCoreCapabilities().play_space),
+                                 panels.top);
         }
         visuals.SetShotStyle(Vis::ShotStyleFrom(Settings::values.vr_gun_shot_style.GetValue()));
         if (gun.shot && gun.state.on_screen) { // not a reload, past the screen

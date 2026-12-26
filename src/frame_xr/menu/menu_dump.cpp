@@ -1374,8 +1374,12 @@ int main(int argc, char** argv) {
         MenuView gv = at(0.0f);
         gv.controls_section = ControlsSection::LightGun;
         ok &= shot("lightgun-1-section", gun, gv);
+        gun.core.play_space = Common::AltCore::PlaySpace::OldWest;
+        ok &= shot("lightgun-1b-section-3d", gun, gv);
         gv.open_menu = Id::GunShotStyle;
         ok &= shot("lightgun-2-styles", gun, gv);
+        gv.open_menu = Id::GunPlaySpace;
+        ok &= shot("lightgun-3-play-spaces", gun, gv);
         // AzaharFrame kiuflash: Muzzle Flash and Projectiles (with its Size and Speed) under
         // Weapon in Hand's rows: their tooltips, Projectiles off, one held.
         MenuModel fx = go;
