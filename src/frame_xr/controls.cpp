@@ -46,6 +46,7 @@
 #include "frame_xr/session.h"
 #include "frame_xr/watchdog.h" // AzaharFrame flatfix
 #include "frame_xr/vis/beam.h" // AzaharFrame kiuaim2: Check Aim's target size
+#include "frame_xr/ui_sound.h" // AzaharVR lightgun: the chimes
 #include "input_common/frame_xr.h" // AzaharFrame padsui
 #include "common/frame_crash.h" // AzaharFrame crashreport
 #include "common/frame_product.h" // AzaharVR
@@ -3087,8 +3088,28 @@ void VrUi::GameFrame(Runtime& rt, const FrameInfo& info, const Input::InputFrame
         bridge.Process(game_in, panels, &in, &mouse_frame, &reticle_sample, &gyro_aim_frame);
     if (console_gun) {
         const Input::LightGun::Out& gun = bridge.light_gun();
-        if (gun.aims) {
-            visuals.SetLaser(gun.hand, gun_hits[static_cast<std::size_t>(gun.hand)].point);
+        const auto aiming = static_cast<std::size_t>(gun.hand);
+        if (gun.aims && Settings::values.vr_gun_laser_line.GetValue()) {
+            visuals.SetLaser(gun.hand, gun_hits[aiming].point);
+        }
+        if (Settings::values.vr_gun_play_space.GetValue() && panels.top.visible) {
+            visuals.SetPlaySpace(GetCoreCapabilities().play_space, panels.top);
+        }
+        visuals.SetShotStyle(Vis::ShotStyleFrom(Settings::values.vr_gun_shot_style.GetValue()));
+        if (gun.shot && gun.state.on_screen) { // not a reload, past the screen
+            visuals.FireShot(in.hand[aiming].aim.position, gun_hits[aiming].point, in.time_ns);
+        }
+        if (Vis::ShotStyleFrom(Settings::values.vr_gun_shot_style.GetValue()) ==
+                Vis::ShotStyle::MusicNotes &&
+            Settings::values.vr_gun_chimes.GetValue() && Settings::Volume() > 0.0f) {
+            if (gun.shot && gun.state.on_screen) {
+                const float volume = std::min(Settings::Volume(), 1.0f); // as the game's sound
+                UiSound::PlayChime(shot_tune.Next(in.time_ns), volume * volume * volume);
+                chimes_ready_ns = in.time_ns;
+            } else if (in.time_ns - chimes_ready_ns > 5'000'000'000) {
+                UiSound::PrepareChimes(); // the device open, so that a note is not late
+                chimes_ready_ns = in.time_ns;
+            }
         }
         if (gun.shot && Settings::values.vr_light_gun_recoil.GetValue()) {
             constexpr int64_t kShotNs = 40'000'000;

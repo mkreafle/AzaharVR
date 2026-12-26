@@ -366,6 +366,18 @@ bool WithSetting(Menu::Id id, F&& f) {
     case Id::LaserSight: // AzaharFrame kiuguns
         f(v.vr_light_gun_laser);
         return true;
+    case Id::GunShotStyle: // AzaharVR lightgun
+        f(v.vr_gun_shot_style);
+        return true;
+    case Id::GunLaserLine:
+        f(v.vr_gun_laser_line);
+        return true;
+    case Id::GunPlaySpace:
+        f(v.vr_gun_play_space);
+        return true;
+    case Id::GunChimes:
+        f(v.vr_gun_chimes);
+        return true;
     case Id::MuzzleFlash: // AzaharFrame kiuflash
         f(v.vr_light_gun_flash);
         return true;

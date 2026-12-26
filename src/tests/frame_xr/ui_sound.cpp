@@ -5,12 +5,15 @@
 // AzaharFrame menuux: the click's file read and shaped (frame_xr/ui_sound.h). Made-up files only:
 // nothing of Steam's is in the tree.
 
+#include <algorithm>
+#include <cmath>
 #include <cstdint>
 #include <cstdlib>
 #include <string>
 #include <vector>
 #include <catch2/catch_test_macros.hpp>
 #include "frame_xr/ui_sound.h"
+#include "frame_xr/vis/shot_tune.h"
 
 using namespace FrameXr::UiSound;
 
@@ -94,4 +97,51 @@ TEST_CASE("UI sound: Steam's sound is looked for in Steam's folders only", "[fra
     REQUIRE(xdg.size() == 3);
     CHECK(xdg[0] == "/data/Steam/steamui/sounds/deck_ui_navigation.wav");
     CHECK(ClickPaths("", "relative").empty());
+}
+
+// AzaharVR lightgun: Music Notes' chimes
+TEST_CASE("Chimes: in tune, at the volume asked for, and over what still rings",
+          "[frame_xr][lightgun]") {
+    const auto peak = [](const std::vector<int16_t>& s) {
+        int p = 0;
+        for (const int16_t v : s) {
+            p = std::max(p, std::abs(static_cast<int>(v)));
+        }
+        return p;
+    };
+    for (const int step : {-5, 0, 12}) {
+        const Clip c = SynthesizeChime(step, 1.0f);
+        REQUIRE(c.samples.size() > 48000u);
+        CHECK((peak(c.samples) > 3000 && peak(c.samples) < 12000));
+        CHECK(c.samples[0] == 0);
+        CHECK(std::abs(c.samples.back()) < 20);
+        // Late in it only the note itself is left: count its waves
+        int waves = 0;
+        for (std::size_t i = 24000; i < 36000; i++) {
+            waves += c.samples[i * 2] < 0 && c.samples[i * 2 + 2] >= 0;
+        }
+        CHECK(std::abs(waves * 4.0 - 523.25 * std::exp2(step / 12.0)) < 8.0);
+    }
+    CHECK(peak(SynthesizeChime(0, 0.0f).samples) == 0);
+    CHECK(peak(SynthesizeChime(0, 0.5f).samples) < peak(SynthesizeChime(0, 1.0f).samples));
+    Clip note;
+    note.samples = {10, 20, 32000, -32000};
+    const std::vector<int16_t> ringing{1, 2, 32000, -32000, 5, 6};
+    CHECK(MixOver(ringing.data(), ringing.size(), note) ==
+          std::vector<int16_t>{11, 22, 32767, -32768, 5, 6});
+    CHECK(MixOver(nullptr, 0, note) == note.samples);
+}
+
+TEST_CASE("Chimes: the tune goes on with each shot and begins again after a pause",
+          "[frame_xr][lightgun]") {
+    using FrameXr::Vis::ChimeTune;
+    constexpr int64_t kS = 1'000'000'000;
+    ChimeTune tune;
+    int64_t t = 100 * kS;
+    for (std::size_t i = 0; i < ChimeTune::kNotes.size() + 3; i++, t += kS / 2) {
+        CHECK(tune.Next(t) == ChimeTune::kNotes[i % ChimeTune::kNotes.size()]);
+    }
+    t += 10 * kS;
+    CHECK(tune.Next(t) == ChimeTune::kNotes[0]);
+    CHECK(tune.Next(t + kS) == ChimeTune::kNotes[1]);
 }

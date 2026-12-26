@@ -7,6 +7,7 @@
 // present) over SDL2 audio on Linux/PC or dynamically loaded Android AAudio on Quest. The OpenXR
 // render thread only signals this worker and never blocks on file or audio I/O.
 
+#include <algorithm>
 #include <array>
 #include <chrono>
 #include <condition_variable>
@@ -16,6 +17,7 @@
 #include <mutex>
 #include <thread>
 #include <utility>
+#include <vector>
 
 #include "common/logging/log.h"
 #include "common/settings.h"
@@ -48,6 +50,7 @@ struct Player {
     bool has_cue = false;
     Cue pending_cue = Cue::Click;
     bool prepare = false;
+    std::vector<std::pair<int, float>> chimes; ///< AzaharVR lightgun: half steps, gain
 };
 
 // Never destroyed: a thread still running at exit must not meet a destroyed std::thread.
@@ -176,6 +179,7 @@ void Run() {
     bool audio_init = false;
     bool audio_failed = false;
     SDL_AudioDeviceID device = 0;
+    std::vector<int16_t> mix; ///< AzaharVR lightgun: the chimes last queued
 #elif defined(__ANDROID__)
     AAudioApi aa;
     AAudioStream* stream = nullptr;
@@ -193,16 +197,18 @@ void Run() {
 #endif
         if (open) {
             p.cv.wait_until(lock, last + kIdle,
-                            [&p] { return p.quit || p.has_cue || p.prepare; });
+                            [&p] { return p.quit || p.has_cue || p.prepare || !p.chimes.empty(); });
         } else {
-            p.cv.wait(lock, [&p] { return p.quit || p.has_cue || p.prepare; });
+            p.cv.wait(lock, [&p] { return p.quit || p.has_cue || p.prepare || !p.chimes.empty(); });
         }
         if (p.quit) {
             break;
         }
         const bool play = std::exchange(p.has_cue, false);
         const Cue cue = p.pending_cue;
-        const bool wanted = play || std::exchange(p.prepare, false);
+        const auto chimes = std::exchange(p.chimes, {});
+        const bool prepare = std::exchange(p.prepare, false);
+        const bool wanted = play || prepare || !chimes.empty();
         lock.unlock();
         if (wanted) {
             last = std::chrono::steady_clock::now();
@@ -237,9 +243,24 @@ void Run() {
             }
         }
         if (play && device != 0 && !cues[idx].samples.empty()) {
+            mix.clear(); // AzaharVR lightgun
             SDL_ClearQueuedAudio(device);
             SDL_QueueAudio(device, cues[idx].samples.data(),
                            static_cast<Uint32>(cues[idx].samples.size() * sizeof(int16_t)));
+        }
+        // AzaharVR lightgun: the note over what is still ringing, which goes on where it is.
+        for (const auto& [half_steps, gain] : chimes) {
+            if (device == 0) {
+                break;
+            }
+            const Clip note = SynthesizeChime(half_steps, gain, rate);
+            SDL_LockAudioDevice(device);
+            const std::size_t left =
+                std::min<std::size_t>(SDL_GetQueuedAudioSize(device) / sizeof(int16_t), mix.size());
+            mix = MixOver(mix.data() + (mix.size() - left), left, note);
+            SDL_ClearQueuedAudio(device);
+            SDL_QueueAudio(device, mix.data(), static_cast<Uint32>(mix.size() * sizeof(int16_t)));
+            SDL_UnlockAudioDevice(device);
         }
         if (!wanted && device != 0 && std::chrono::steady_clock::now() - last >= kIdle) {
             SDL_CloseAudioDevice(device);
@@ -263,6 +284,7 @@ void Run() {
         }
 #else
         (void)play;
+        (void)chimes;
         (void)idx;
 #endif
         lock.lock();
@@ -318,6 +340,21 @@ void Play(Cue cue) {
 
 void PlayClick() {
     Play(Cue::Click);
+}
+
+void PlayChime(int half_steps, float gain) { // AzaharVR lightgun
+    Player& p = P();
+    {
+        std::scoped_lock lock{p.mutex};
+        if (p.chimes.size() < 4) {
+            p.chimes.emplace_back(half_steps, gain);
+        }
+    }
+    Signal(false, Cue::Click);
+}
+
+void PrepareChimes() {
+    Signal(false, Cue::Click);
 }
 
 void Shutdown() {

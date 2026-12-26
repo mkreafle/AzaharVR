@@ -66,6 +66,14 @@ private:
     QComboBox* screen_layout_combo;
     QWidget* motion_row;
     QComboBox* motion_combo;
+    QWidget* shot_style_row; ///< AzaharVR lightgun, per game too
+    QComboBox* shot_style_combo;
+    QCheckBox* gun_laser_check;
+    ConfigurationShared::CheckState gun_laser_state = ConfigurationShared::CheckState::Global;
+    QCheckBox* play_space_check;
+    ConfigurationShared::CheckState play_space_state = ConfigurationShared::CheckState::Global;
+    QCheckBox* gun_chimes_check;
+    ConfigurationShared::CheckState gun_chimes_state = ConfigurationShared::CheckState::Global;
     QCheckBox* show_controllers_check; ///< AzaharFrame vrvis, global only
     QWidget* controllers_in_front_row;     ///< AzaharFrame ctrlfront, global only
     QComboBox* controllers_in_front_combo;

@@ -1366,6 +1366,16 @@ int main(int argc, char** argv) {
         MenuView wv = at(0.0f);
         wv.controls_section = ControlsSection::Buttons;
         ok &= shot("kiu-controls-14-window-page", win, wv);
+        // AzaharVR lightgun: a console game's Light Gun section, and Shot Style's list
+        MenuModel gun = go;
+        gun.core = Common::AltCore::Capabilities::ForGBA();
+        gun.core.has_light_gun = true;
+        gun.core.play_space = Common::AltCore::PlaySpace::DuckHunt;
+        MenuView gv = at(0.0f);
+        gv.controls_section = ControlsSection::LightGun;
+        ok &= shot("lightgun-1-section", gun, gv);
+        gv.open_menu = Id::GunShotStyle;
+        ok &= shot("lightgun-2-styles", gun, gv);
         // AzaharFrame kiuflash: Muzzle Flash and Projectiles (with its Size and Speed) under
         // Weapon in Hand's rows: their tooltips, Projectiles off, one held.
         MenuModel fx = go;

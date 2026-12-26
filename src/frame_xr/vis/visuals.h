@@ -38,6 +38,8 @@
 #include "frame_xr/input/input_frame.h"
 #include "frame_xr/input/mouse_pointer.h" // AzaharFrame padsui
 #include "frame_xr/vis/beam.h"
+#include "frame_xr/vis/play_space.h" // AzaharVR lightgun
+#include "frame_xr/vis/shot_style.h"
 #include "frame_xr/vis/model_plane.h" // AzaharFrame ctrlfront
 #include "frame_xr/vis/proj_screen_layer.h" // AzaharFrame projscreen
 
@@ -147,6 +149,13 @@ public:
     /// is drawn red to `point` (LOCAL, on the top screen) with a small red dot there, at full
     /// strength however still the hand is. Cleared by TakeInput; GameFrame sets it.
     void SetLaser(int hand, const Input::Vec3f& point);
+    /// AzaharVR lightgun: a console's light gun is in use with this Shot Style (each frame; not
+    /// called, no shots show), and a shot of it from `hand` to `at` (LOCAL).
+    void SetShotStyle(ShotStyle style);
+    /// AzaharVR lightgun: the game's scenery around `screen` this frame (Play Space); not called,
+    /// none shows.
+    void SetPlaySpace(PlaySpace space, const Input::PanelQuad& screen);
+    void FireShot(const Input::Vec3f& hand, const Input::Vec3f& at, int64_t now_ns);
     /// AzaharFrame kiuaim2: Check Aim's target this frame: drawn at `point` (LOCAL, on the top
     /// screen), `size_m` across, over the beams. Cleared by TakeInput; GameFrame sets it.
     void SetAimTarget(const Input::Vec3f& point, float size_m);

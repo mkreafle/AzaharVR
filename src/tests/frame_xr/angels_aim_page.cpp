@@ -12,6 +12,7 @@
 #include <vector>
 #include <catch2/catch_test_macros.hpp>
 #include "frame_xr/immersive_names.h"
+#include "frame_xr/menu/core_rows.h"
 #include "frame_xr/menu/angels_aim_tab.h"
 #include "frame_xr/menu/tab_menu.h"
 
@@ -912,7 +913,9 @@ TEST_CASE("Angel's Aim page: its scope counts what the general tabs did",
                     }
                     // The general tabs: none of the page's own.
                     auto general = GameValueRows(m, Tab::Controls);
-                    CHECK(general == ControlsScopeRows());
+                    auto in_3ds = ControlsScopeRows(); // AzaharVR: without a console's Light Gun
+                    std::erase_if(in_3ds, [&m](Id id) { return !RowApplies(id, m.core); });
+                    CHECK(general == in_3ds);
                     const auto immersive =
                         GameValueRows(m, Tab::Settings, SettingsSection::Immersive);
                     general.insert(general.end(), immersive.begin(), immersive.end());

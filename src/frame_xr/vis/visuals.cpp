@@ -10,6 +10,7 @@
 #include <cstdio>
 #include <filesystem>
 #include <fstream>
+#include <future>
 #include <optional>
 #include <span>
 #include <string>
@@ -28,6 +29,7 @@
 #include "frame_xr/vis/async_overlay.h"
 #include "frame_xr/vis/controller_models.h"
 #include "frame_xr/vis/frame_gen_logic.h"
+#include "frame_xr/vis/gun_shots.h" // AzaharVR lightgun
 #include "frame_xr/vis/help_content.h"
 #include "frame_xr/vis/layer_plan.h" // AzaharFrame vis
 #include "frame_xr/vis/panels.h"
@@ -472,6 +474,23 @@ struct Visuals::Impl {
     Input::PanelQuad hide_over;
     int laser_hand = -1;       ///< AzaharFrame kiugyro: Light Gun's laser sight, this frame
     Vec3f laser_point{};
+    // AzaharVR lightgun: Shot Style. Its art is made off the XR thread when it is chosen, then
+    // copied into the atlas once; the shots themselves are only layers.
+    ShotStyle shot_style = ShotStyle::None; ///< this frame
+    ShotStyle shot_art = ShotStyle::None;   ///< what atlas_art holds
+    bool shot_art_shown = false;            ///< and the atlas on view too
+    std::future<std::vector<uint8_t>> shot_job;
+    ShotStyle shot_job_style = ShotStyle::None;
+    GunShots gun_shots;
+    std::vector<Quad> top_shots;
+    PlaySpace space = PlaySpace::None; ///< this frame, around `space_screen`
+    PlaySpace space_art = PlaySpace::None;
+    bool space_art_shown = false;
+    Input::PanelQuad space_screen{};
+    std::vector<Quad> top_space;
+    std::size_t space_quads = 0; ///< of it, those there is room for
+    int space_waits = 0;         ///< frames there was room for more
+    void UpdateShotArt();
     bool aim_target = false;   ///< AzaharFrame kiuaim2: Check Aim's target, this frame
     Vec3f aim_target_point{};
     float aim_target_size = 0.0f;
@@ -497,6 +516,34 @@ Visuals::~Visuals() {
 void Visuals::SetStatsChanged(std::function<void(bool)> callback) {
     std::scoped_lock lock{impl->hook_mutex};
     impl->stats_changed = std::move(callback);
+}
+
+void Visuals::Impl::UpdateShotArt() {
+    if (shot_job.valid() &&
+        shot_job.wait_for(std::chrono::seconds(0)) == std::future_status::ready) {
+        const std::vector<uint8_t> art = shot_job.get();
+        atlas_art.Put(kShotRect.x, kShotRect.y, art.data(), kShotRect.w, kShotRect.h);
+        shot_art = shot_job_style;
+        shot_art_shown = false;
+        atlas_dirty = true;
+    } else if (shot_art != ShotStyle::None && !shot_art_shown && !atlas_dirty && !atlas.Busy()) {
+        shot_art_shown = true;
+    }
+    // The scenery is drawn in a few milliseconds, once a game.
+    if (space_art != PlaySpace::None && !space_art_shown && !atlas_dirty && !atlas.Busy()) {
+        space_art_shown = true;
+    }
+    if (space != PlaySpace::None && space != space_art) {
+        const std::vector<uint8_t> art = PlaySpaceArt(space);
+        atlas_art.Put(kSpaceRect.x, kSpaceRect.y, art.data(), kSpaceRect.w, kSpaceRect.h);
+        space_art = space;
+        space_art_shown = false;
+        atlas_dirty = true;
+    }
+    if (shot_style != ShotStyle::None && shot_style != shot_art && !shot_job.valid()) {
+        shot_job_style = shot_style;
+        shot_job = std::async(std::launch::async, [style = shot_style] { return ShotArt(style); });
+    }
 }
 
 void Visuals::Impl::LoadSeen() {
@@ -565,6 +612,11 @@ void Visuals::Create(Runtime& rt) {
     m.atlas_art.Resize(kAtlasWidth, kAtlasHeight);
     m.stats_art.Resize(kStatsWidth, kStatsHeight);
     DrawBeam(m.atlas_art);
+    m.shot_art = ShotStyle::None; // AzaharVR lightgun: the art is new, without a style's
+    m.shot_art_shown = false;
+    m.space_art = PlaySpace::None;
+    m.space_art_shown = false;
+    m.gun_shots.Clear();
     m.help_drawn = m.strip_drawn = false;
     m.atlas_dirty = true;
     m.stats_xr_seq = 0;
@@ -604,6 +656,8 @@ void Visuals::DestroyXr() {
     m.models_layer = nullptr;
     m.top_beams.clear();
     m.top_dots.clear();
+    m.top_shots.clear();
+    m.top_space.clear();
     m.help_shown = m.strip_shown = false;
     m.front_shown = false;
     m.grab_hand = -1;
@@ -643,6 +697,8 @@ void Visuals::TakeInput(const FrameInfo& info, Where where, Input::InputFrame& i
     Impl& m = *impl;
     static_cast<void>(info);
     m.laser_hand = -1; // AzaharFrame kiugyro: GameFrame sets it again for this frame
+    m.shot_style = ShotStyle::None; // AzaharVR lightgun: the same
+    m.space = PlaySpace::None;
     m.aim_target = false; // AzaharFrame kiuaim2: the same
     m.weapon_hand = -1; // AzaharFrame kiuguns: the same
     m.pit_hand = -1;    // AzaharFrame kiu140: the same
@@ -833,9 +889,12 @@ void Visuals::Frame(Runtime& rt, const FrameInfo& info, Where where, const Windo
     Impl& m = *impl;
     m.top_beams.clear();
     m.top_dots.clear();
+    m.top_shots.clear();
+    m.top_space.clear();
     m.models_layer = nullptr;
     m.model_quads_ready = false; // AzaharFrame ctrlfront
     m.atlas.Poll();
+    m.UpdateShotArt(); // AzaharVR lightgun
     m.stats_chain.Poll();
 
     // ---- Requests from other threads, the settings ----
@@ -1289,6 +1348,29 @@ void Visuals::Frame(Runtime& rt, const FrameInfo& info, Where where, const Windo
                     AtlasQuad(m.atlas.Handle(), kLaserDotRect, dot_pose, size, size));
             }
         }
+        // AzaharVR lightgun: Play Space's scenery, under everything of ours.
+        if (where == Where::Game && m.space != PlaySpace::None && m.space_art == m.space &&
+            m.space_art_shown) {
+            for (const SceneQuad& q : PlaySpaceScene(m.space, m.space_screen)) {
+                m.top_space.push_back(AtlasQuad(
+                    m.atlas.Handle(), {kSpaceRect.x + q.x, kSpaceRect.y + q.y, q.w, q.h}, q.pose,
+                    q.width, q.height));
+            }
+        }
+        if (m.top_space.empty()) {
+            m.space_quads = kSceneQuads;
+        }
+        m.gun_shots.SetFew(!m.top_space.empty());
+        // AzaharVR lightgun: the shots, under the beams.
+        if (where != Where::Game || m.shot_style == ShotStyle::None) {
+            m.gun_shots.Clear();
+        } else if (m.shot_art == m.shot_style && m.shot_art_shown) {
+            for (const ShotQuad& q : m.gun_shots.Current(head, in.time_ns)) {
+                m.top_shots.push_back(AtlasQuad(
+                    m.atlas.Handle(), {kShotRect.x + q.x, kShotRect.y + q.y, q.w, q.h}, q.pose,
+                    q.width, q.height));
+            }
+        }
         // AzaharFrame kiuaim2: Check Aim's target, on the top screen, over the beams.
         if (m.aim_target && m.aim_target_size > 0.0f) {
             const Input::Posef pose{
@@ -1440,6 +1522,21 @@ void Visuals::SetLaser(int hand, const Input::Vec3f& point) {
     impl->laser_point = point;
 }
 
+void Visuals::SetShotStyle(ShotStyle style) { // AzaharVR lightgun
+    impl->shot_style = style;
+}
+
+void Visuals::SetPlaySpace(PlaySpace space, const Input::PanelQuad& screen) {
+    impl->space = space;
+    impl->space_screen = screen;
+}
+
+void Visuals::FireShot(const Input::Vec3f& hand, const Input::Vec3f& at, int64_t now_ns) {
+    if (impl->shot_art == impl->shot_style && impl->shot_art_shown) {
+        impl->gun_shots.Fire(hand, at, impl->shot_style, now_ns);
+    }
+}
+
 void Visuals::SetAimTarget(const Input::Vec3f& point, float size_m) {
     impl->aim_target = true;
     impl->aim_target_point = point;
@@ -1498,6 +1595,21 @@ const XrCompositionLayerBaseHeader* Visuals::TopLayers(std::vector<Quad>& top,
     const XrCompositionLayerBaseHeader* models = room > 0 ? m.models_layer : nullptr;
     room -= models ? 1 : 0;
     const std::size_t beams = std::min(room, m.top_beams.size());
+    room -= beams;
+    const std::size_t shots = std::min(room, m.top_shots.size()); // AzaharVR lightgun
+    room -= shots;
+    // The scenery keeps out of the shots' room, also while there are none; what there is no room
+    // for comes back only after a few seconds with room, not between two shots.
+    const std::size_t for_shots = m.shot_style != ShotStyle::None && shots < 2 ? 2 - shots : 0;
+    if (!m.top_space.empty()) {
+        const std::size_t fit =
+            std::min(m.top_space.size(), room > for_shots ? room - for_shots : 0);
+        impl->space_waits = fit > m.space_quads ? m.space_waits + 1 : 0;
+        if (fit < m.space_quads || m.space_waits > 360) {
+            impl->space_quads = fit;
+        }
+    }
+    const std::size_t scene = std::min(m.space_quads, m.top_space.size());
     // AzaharFrame fixc: counted with the refreshes without the controllers' layer.
     impl->models.NoteNoRoom(m.model_quads_ready && !model_quads, m.models_layer && !models,
                             model_quads && model_n < mq.count);
@@ -1510,10 +1622,12 @@ const XrCompositionLayerBaseHeader* Visuals::TopLayers(std::vector<Quad>& top,
                         models || model_quads ? "on" : "off");
         }
     }
+    top.insert(top.end(), m.top_space.begin(), m.top_space.begin() + scene);
     if (model_quads) {
         top.insert(top.end(), mq.quad.begin() + static_cast<std::ptrdiff_t>(model_from),
                    mq.quad.begin() + static_cast<std::ptrdiff_t>(model_from + model_n));
     }
+    top.insert(top.end(), m.top_shots.begin(), m.top_shots.begin() + shots);
     top.insert(top.end(), m.top_beams.begin(), m.top_beams.begin() + beams);
     top.insert(top.end(), m.top_dots.begin(), m.top_dots.begin() + dots);
     return models;

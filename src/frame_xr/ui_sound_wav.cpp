@@ -177,4 +177,40 @@ Clip SynthesizeCue(Cue cue, int rate) {
     return clip;
 }
 
+Clip SynthesizeChime(int half_steps, float gain, int rate) {
+    rate = std::clamp(rate, 8000, 192000);
+    constexpr float kTwoPi = 6.2831853f, kSeconds = 0.9f, kAmp = 0.16f;
+    const float f = 523.25f * std::exp2(static_cast<float>(half_steps) / 12.0f);
+    // A struck bar's overtones, the higher the sooner gone: ratio, loudness, decay a second
+    constexpr float kPartials[][3]{{1.0f, 1.0f, 5.0f}, {2.0f, 0.25f, 7.0f}, {2.76f, 0.3f, 14.0f},
+                                   {5.4f, 0.12f, 28.0f}};
+    const auto frames = static_cast<std::size_t>(static_cast<float>(rate) * kSeconds);
+    Clip clip;
+    clip.rate = rate;
+    clip.samples.resize(frames * 2);
+    for (std::size_t i = 0; i < frames; ++i) {
+        const float t = static_cast<float>(i) / static_cast<float>(rate);
+        float v = 0.0f;
+        for (const auto& [ratio, loud, decay] : kPartials) {
+            if (f * ratio < static_cast<float>(rate) * 0.45f) {
+                v += loud * std::exp(-decay * t) * std::sin(kTwoPi * std::fmod(f * ratio * t, 1.0f));
+            }
+        }
+        v *= std::min(t / 0.002f, 1.0f) * std::min((kSeconds - t) / 0.1f, 1.0f);
+        const auto s = static_cast<int16_t>(
+            std::clamp(v * kAmp * std::clamp(gain, 0.0f, 1.0f), -1.0f, 1.0f) * 32767.0f);
+        clip.samples[i * 2] = clip.samples[i * 2 + 1] = s;
+    }
+    return clip;
+}
+
+std::vector<int16_t> MixOver(const int16_t* ringing, std::size_t samples, const Clip& note) {
+    std::vector<int16_t> out = note.samples;
+    out.resize(std::max(out.size(), samples), 0);
+    for (std::size_t i = 0; i < samples; ++i) {
+        out[i] = static_cast<int16_t>(std::clamp(out[i] + ringing[i], -32768, 32767));
+    }
+    return out;
+}
+
 } // namespace FrameXr::UiSound

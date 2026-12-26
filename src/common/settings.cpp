@@ -388,6 +388,10 @@ void RestoreGlobalState(bool is_powered_on) {
     values.vr_light_gun_recoil.SetGlobal(true);
     values.vr_light_gun_weapon.SetGlobal(true); // AzaharFrame kiuguns
     values.vr_light_gun_laser.SetGlobal(true);
+    values.vr_gun_shot_style.SetGlobal(true); // AzaharVR lightgun
+    values.vr_gun_laser_line.SetGlobal(true);
+    values.vr_gun_play_space.SetGlobal(true);
+    values.vr_gun_chimes.SetGlobal(true);
     values.vr_light_gun_flash.SetGlobal(true); // AzaharFrame kiuflash
     values.vr_light_gun_projectile.SetGlobal(true);
     values.vr_light_gun_projectile_size.SetGlobal(true);

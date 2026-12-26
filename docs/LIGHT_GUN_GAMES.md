@@ -41,8 +41,8 @@ These use the Super Scope, and need no extra files. The trigger is Fire, A or B 
 | Battle Clash | **Checked** | |
 | Operation Thunderbolt | **Checked** | |
 | Super Scope 6 | **Checked** | |
-| T2 - The Arcade Game | **Checked** | |
-| X Zone | **Checked** | |
+| T2 - The Arcade Game | **Played** | |
+| X Zone | **Played** | |
 | Yoshi's Safari | **Checked** | |
 | Metal Combat - Falcon's Revenge | **Checked** | |
 | Bazooka Blitzkrieg | Untried | |

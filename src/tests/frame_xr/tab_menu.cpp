@@ -3409,7 +3409,9 @@ TEST_CASE("Tab menu: the Per-Game count and Use Global Values for All, per tab",
                           Id::PointerDot, Id::BottomScreenReticle, Id::ReticleSpeed,
                           Id::ReticleAtEdge, Id::ReticleCenter, Id::ReticleStick, Id::GyroAim,
                           Id::GyroSensitivity, Id::Recoil, Id::RecoilCharged, Id::RecoilRapid,
-                          Id::LaserSight, Id::KeepOnScreen, Id::GripFreesAim});
+                          Id::LaserSight, Id::KeepOnScreen, Id::GripFreesAim,
+                          Id::GunShotStyle, Id::GunLaserLine, Id::GunPlaySpace,
+                          Id::GunChimes});
     MenuModel m = Sample();
     m.scope = 1;
     for (const Tab t : {Tab::Settings, Tab::Controls, Tab::Position}) {
@@ -3567,6 +3569,30 @@ TEST_CASE("Tab menu: Controls, Buttons has the picture on top, the rows under it
                 CHECK(!HasHit(d, Id::FaceButtons, 0));
             }
         }
+    }
+}
+
+// AzaharVR lightgun: Shot Style's list is longer than the panel at the usual item height.
+TEST_CASE("Tab menu: Controls, Light Gun, every shot style can be picked", "[tabmenu][lightgun]") {
+    MenuModel m = Sample();
+    m.core = CoreCaps::ForGBA();
+    m.core.has_light_gun = true;
+    MenuView v;
+    v.tab = Tab::Controls;
+    v.controls_section = ControlsSection::LightGun;
+    v.open_menu = Id::GunShotStyle;
+    Drawn d;
+    d.Draw(m, v);
+    const int n = static_cast<int>(OptionsFor(Id::GunShotStyle).size());
+    CHECK(n == 15);
+    float last = 0.0f;
+    for (int i = 0; i < n; i++) {
+        const auto* item = FindHit(d, Id::GunShotStyle, i);
+        REQUIRE(item != nullptr);
+        CHECK(item->r.y0 >= last - 0.01f);
+        CHECK(item->r.y1 <= kPanelH);
+        CHECK(item->r.H() >= 30.0f);
+        last = item->r.y1;
     }
 }
 

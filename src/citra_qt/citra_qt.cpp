@@ -725,6 +725,10 @@ struct FrameKeepControls {
           recoil{Settings::values.vr_light_gun_recoil},
           weapon{Settings::values.vr_light_gun_weapon}, // AzaharFrame kiuguns
           laser{Settings::values.vr_light_gun_laser},
+          gun_shot_style{Settings::values.vr_gun_shot_style}, // AzaharVR lightgun
+          gun_laser_line{Settings::values.vr_gun_laser_line},
+          gun_play_space{Settings::values.vr_gun_play_space},
+          gun_chimes{Settings::values.vr_gun_chimes},
           flash{Settings::values.vr_light_gun_flash}, // AzaharFrame kiuflash
           projectile{Settings::values.vr_light_gun_projectile},
           projectile_size{Settings::values.vr_light_gun_projectile_size},
@@ -761,6 +765,10 @@ struct FrameKeepControls {
         recoil.Restore();
         weapon.Restore();
         laser.Restore();
+        gun_shot_style.Restore(); // AzaharVR lightgun
+        gun_laser_line.Restore();
+        gun_play_space.Restore();
+        gun_chimes.Restore();
         flash.Restore();
         projectile.Restore();
         projectile_size.Restore();
@@ -797,6 +805,10 @@ struct FrameKeepControls {
     FrameKeepSetting<bool, false> recoil;
     FrameKeepSetting<bool, false> weapon; // AzaharFrame kiuguns
     FrameKeepSetting<bool, false> laser;
+    FrameKeepSetting<u32, true> gun_shot_style; // AzaharVR lightgun
+    FrameKeepSetting<bool, false> gun_laser_line;
+    FrameKeepSetting<bool, false> gun_play_space;
+    FrameKeepSetting<bool, false> gun_chimes;
     FrameKeepSetting<bool, false> flash; // AzaharFrame kiuflash
     FrameKeepSetting<bool, false> projectile;
     FrameKeepSetting<u32, true> projectile_size;
@@ -7277,6 +7289,18 @@ void GMainWindow::FrameMenuRequest(const FrameXr::MenuRequest& r) {
         break;
     case S::LaserSight: // AzaharFrame kiuguns
         set(v.vr_light_gun_laser, r.value != 0);
+        break;
+    case S::GunShotStyle: // AzaharVR lightgun
+        set(v.vr_gun_shot_style, u);
+        break;
+    case S::GunLaserLine:
+        set(v.vr_gun_laser_line, r.value != 0);
+        break;
+    case S::GunPlaySpace:
+        set(v.vr_gun_play_space, r.value != 0);
+        break;
+    case S::GunChimes:
+        set(v.vr_gun_chimes, r.value != 0);
         break;
     case S::MuzzleFlash: // AzaharFrame kiuflash
         set(v.vr_light_gun_flash, r.value != 0);

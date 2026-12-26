@@ -140,6 +140,12 @@ enum class Id : int {
     Recoil,          ///< AzaharFrame kiugyro: a switch, while Aiming is not Off
     WeaponInHand,    ///< AzaharFrame kiuguns: a switch, while Aiming is not Off
     LaserSight,      ///< AzaharFrame kiuguns: a switch, with Direct Aim
+    /// AzaharVR lightgun: the Light Gun section of a console game with one: Shot Style, a menu
+    /// button (index: Vis::ShotStyle), Laser Line and (in a game that has one) Play Space, switches
+    GunShotStyle,
+    GunLaserLine,
+    GunPlaySpace,
+    GunChimes, ///< a switch, with Shot Style on Music Notes
     MuzzleFlash,     ///< AzaharFrame kiuflash: a switch, with Weapon in Hand on
     Projectiles,     ///< AzaharFrame kiuflash: a switch, with Weapon in Hand on
     ProjectileSize,  ///< a slider, 50 to 200 (percent), with Projectiles on
@@ -686,6 +692,10 @@ struct MenuModel {
     bool recoil = true;        ///< AzaharFrame kiugyro: vr_light_gun_recoil
     bool weapon_in_hand = true; ///< AzaharFrame kiuguns: vr_light_gun_weapon
     bool laser_sight = false;   ///< AzaharFrame kiuguns: vr_light_gun_laser
+    int gun_shot_style = 0;     ///< AzaharVR lightgun: vr_gun_shot_style
+    bool gun_laser_line = true; ///< vr_gun_laser_line
+    bool gun_play_space = true; ///< vr_gun_play_space
+    bool gun_chimes = true;     ///< vr_gun_chimes
     bool muzzle_flash = true;   ///< AzaharFrame kiuflash: vr_light_gun_flash
     bool projectiles = true;    ///< AzaharFrame kiuflash: vr_light_gun_projectile
     int projectile_size = 100;  ///< percent (50 to 200)
@@ -916,8 +926,8 @@ constexpr int OpeningScope(bool per_game_ok) {
 /// The section a Settings row is in (General for the rest).
 SettingsSection SectionOf(Id id);
 /// AzaharVR: the Controls tab's sections: Buttons always, Pointing with a touch screen, Motion with
-/// a gyro.
-enum class ControlsSection { Buttons, Pointing, Motion, Count };
+/// a gyro, Light Gun with a console's light gun.
+enum class ControlsSection { Buttons, Pointing, Motion, LightGun, Count };
 bool ControlsSectionShown(ControlsSection section, const CoreCaps& core);
 /// Whether the section has any row for the running game's console.
 bool SectionShown(SettingsSection section, const MenuModel& model);

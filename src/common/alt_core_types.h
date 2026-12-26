@@ -72,6 +72,10 @@ constexpr bool OptionEditsGame(DriverOption option) {
 /// Settings::values.gba_map_refresh: frames from one capture of a map to the next.
 inline constexpr uint32_t kMapRefreshFrames[] = {30, 60, 90, 180};
 
+/// AzaharVR lightgun: a light gun game with scenery of its own around the Primary Screen in VR
+/// (frame_xr/vis/play_space.h).
+enum class PlaySpace : uint8_t { None, DuckHunt };
+
 struct Capabilities {
     CoreKind kind = CoreKind::N3DS;
     bool has_stereo_3d = true;
@@ -100,6 +104,7 @@ struct Capabilities {
     uint32_t second_screen_choices = 0;
     bool can_edit_game = false; ///< Allow Game Editing means something for this game
     bool has_light_gun = false; ///< the game has a light gun: InputState::gun aims at the Primary
+    PlaySpace play_space = PlaySpace::None; ///< the scenery it has around the screen
     bool has_quick_menu = false; ///< BtnQuickMenu opens PokeDaisy's quick menu
     /// Layer Depth: the Primary Screen can have a right eye's picture of its own.
     bool layer_depth = false;

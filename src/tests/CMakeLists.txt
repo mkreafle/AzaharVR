@@ -57,6 +57,10 @@ add_executable(tests
     frame_xr/pit_arm_data.cpp # AzaharFrame kiuhand
     ../frame_xr/vis/muzzle_flash.cpp # AzaharFrame kiuflash
     ../frame_xr/vis/projectile.cpp # AzaharFrame kiuflash
+    ../frame_xr/vis/gun_shots.cpp # AzaharVR lightgun
+    ../frame_xr/vis/play_space.cpp
+    ../frame_xr/vis/shot_art.cpp
+    frame_xr/gun_shots.cpp
     frame_xr/kiu_flash.cpp # AzaharFrame kiuflash
     ../frame_xr/vis/see_through.cpp # AzaharFrame kiuopacity
     frame_xr/kiu_opacity.cpp # AzaharFrame kiuopacity

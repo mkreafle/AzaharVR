@@ -448,7 +448,12 @@ void Kit::MenuButton(const Rect& r, const std::string& value, bool open, State s
 
 Rect Kit::Menu(const Rect& r, const std::vector<std::string>& options, int selected, int hover,
                int recommended) {
-    const float item = MenuItemHeight(), pad = 8.0f;
+    const float pad = 8.0f;
+    // AzaharVR lightgun: items lower than usual when `r` has no room for them (its height, if given)
+    const float item =
+        r.H() > pad * 2.0f ? std::min(MenuItemHeight(),
+                                      (r.H() - pad * 2.0f) / static_cast<float>(options.size()))
+                           : MenuItemHeight();
     const Rect box{r.x0, r.y0, r.x1, r.y0 + pad * 2.0f + item * static_cast<float>(options.size())};
     Fill(box, 16.0f, Tok::kSurfaceContainerHigh);
     for (std::size_t i = 0; i < options.size(); i++) {

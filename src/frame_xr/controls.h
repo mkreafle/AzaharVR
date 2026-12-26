@@ -43,6 +43,7 @@
 #include "frame_xr/qt_mirror/mirror_panel.h"
 #include "frame_xr/side_panel_place.h" // AzaharVR sidepanel
 #include "frame_xr/startup_escape.h" // AzaharFrame memguard
+#include "frame_xr/vis/shot_tune.h"
 #include "frame_xr/vis/visuals.h" // AzaharFrame vrvis
 #include "frame_xr/vis/panel_hold.h" // AzaharFrame kiu140
 #include "frame_xr/vis/wrist_screen.h" // AzaharFrame kiuwrist
@@ -307,6 +308,8 @@ private:
     MirrorPanel mirror; ///< the home panel when the Qt side set one, instead of the picker
     KeyboardPanel keyboard; ///< AzaharFrame keyboard: shown only with the home panel (Y)
     Vis::Visuals visuals;   ///< AzaharFrame vrvis: help, stats, beams, controller models
+    Vis::ChimeTune shot_tune;     ///< AzaharVR lightgun: Music Notes' chimes
+    int64_t chimes_ready_ns = 0; ///< the audio device last asked for
     /// AzaharFrame statspos: the screens as drawn this frame (GameFrame), for the stats.
     std::vector<Input::PanelQuad> stats_screens;
 

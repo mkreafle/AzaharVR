@@ -18,6 +18,7 @@
 #include "frame_xr/menu/ds_drawing.h"
 #include "frame_xr/menu/md3_fonts.h"
 #include "frame_xr/immersive_layout.h" // AzaharFrame natural: World Scale's stops
+#include "frame_xr/vis/shot_style.h" // AzaharVR lightgun
 #include "video_core/vr_hud_spacing.h"   // AzaharFrame hudmove: HUD Spacing's range
 
 namespace FrameXr::Menu {
@@ -1156,6 +1157,8 @@ bool ControlsSectionShown(ControlsSection section, const CoreCaps& core) {
         return RowApplies(Id::TouchpadTouch, core);
     case ControlsSection::Motion:
         return RowApplies(Id::MotionControls, core) || RowApplies(Id::GyroAim, core);
+    case ControlsSection::LightGun: // AzaharVR lightgun
+        return RowApplies(Id::GunShotStyle, core);
     default:
         return section == ControlsSection::Buttons;
     }
@@ -1456,6 +1459,10 @@ bool PerGameSetting(Id id) {
     case Id::Recoil:
     case Id::WeaponInHand: // AzaharFrame kiuguns
     case Id::LaserSight:
+    case Id::GunShotStyle: // AzaharVR lightgun
+    case Id::GunLaserLine:
+    case Id::GunPlaySpace:
+    case Id::GunChimes:
     case Id::MuzzleFlash: // AzaharFrame kiuflash
     case Id::Projectiles:
     case Id::ProjectileSize:
@@ -1605,7 +1612,8 @@ const std::vector<Id>& ControlsScopeRows() {
         Id::BottomScreenReticle, Id::ReticleSpeed, Id::ReticleAtEdge,
         Id::ReticleCenter, Id::ReticleStick,        Id::GyroAim,      Id::GyroSensitivity,
         Id::Recoil,        Id::RecoilCharged,       Id::RecoilRapid,  Id::LaserSight,
-        Id::KeepOnScreen,  Id::GripFreesAim};
+        Id::KeepOnScreen,  Id::GripFreesAim,        Id::GunShotStyle, Id::GunLaserLine,
+        Id::GunPlaySpace,  Id::GunChimes};
     return kRows;
 }
 
@@ -1855,7 +1863,8 @@ const std::vector<std::string>& OptionsFor(Id id) {
     static const std::vector<std::string> kMouseMode{"Secondary Screen", "Pointer"}; // padsui
     static const std::vector<std::string> kStatsAt{"In Front", "On Wrist"}; // statspos
     static const std::vector<std::string> kPage{"In Game", "Azahar's Window"};
-    static const std::vector<std::string> kControlsSections{"Buttons", "Pointing", "Motion"};
+    static const std::vector<std::string> kControlsSections{"Buttons", "Pointing", "Motion",
+                                                            "Light Gun"};
     static const std::vector<std::string> kModsSegments{"Cheats", "Mods", "Textures"}; // cheatstab
     static const std::vector<std::string> kScope{"Global", "Per-Game"};
     static const std::vector<std::string> kSections{"General", "Graphics", "Immersive", // autosave
@@ -1952,6 +1961,11 @@ const std::vector<std::string>& OptionsFor(Id id) {
         static const std::vector<std::string> kControllers(Input::kControllerTypeNames.begin(),
                                                            Input::kControllerTypeNames.end());
         return kControllers;
+    }
+    case Id::GunShotStyle: { // AzaharVR lightgun
+        static const std::vector<std::string> kStyles(Vis::kShotStyleNames.begin(),
+                                                      Vis::kShotStyleNames.end());
+        return kStyles;
     }
     case Id::MotionControls:
         return kMotion;
@@ -2479,6 +2493,14 @@ std::string LabelFor(Id id) {
         return "Weapon in Hand";
     case Id::LaserSight:
         return "Laser Sight";
+    case Id::GunShotStyle: // AzaharVR lightgun
+        return Vis::kShotStyleLabel;
+    case Id::GunLaserLine:
+        return Vis::kGunLaserLabel;
+    case Id::GunPlaySpace:
+        return Vis::kPlaySpaceLabel;
+    case Id::GunChimes:
+        return Vis::kGunChimesLabel;
     case Id::MuzzleFlash: // AzaharFrame kiuflash
         return "Muzzle Flash";
     case Id::Projectiles:
@@ -3397,6 +3419,14 @@ std::string ExplainFor(Id id) {
         return "Shows the weapon Pit holds in place of the aiming controller.";
     case Id::LaserSight:
         return "A red beam from your weapon to where you aim.";
+    case Id::GunShotStyle: // AzaharVR lightgun
+        return Vis::kShotStyleTip;
+    case Id::GunLaserLine:
+        return Vis::kGunLaserTip;
+    case Id::GunPlaySpace:
+        return Vis::kPlaySpaceTip;
+    case Id::GunChimes:
+        return Vis::kGunChimesTip;
     case Id::MuzzleFlash: // AzaharFrame kiuflash
         return "A flash at your weapon's tip on each shot.";
     case Id::Projectiles:
@@ -5028,8 +5058,14 @@ void TabMenu::DrawControls(Kit& kit, const MenuModel& model, const MenuView& vie
         show_aim_rows ? ControlsAimingRows(model) : std::vector<Id>{};
     const float motion_h = show_motion_rows ? kChoiceH : 0.0f;
     const float aim_block_h = kChoiceH * static_cast<float>(aim_rows.size());
+    const bool gun_rows = section == ControlsSection::LightGun; // AzaharVR lightgun
+    const bool space_row = gun_rows && RowApplies(Id::GunPlaySpace, model.core);
+    const bool chimes_row = gun_rows && Vis::ShotStyleFrom(static_cast<uint32_t>(
+                                            model.gun_shot_style)) == Vis::ShotStyle::MusicNotes;
+    const float gun_h =
+        gun_rows ? kChoiceH * (2.0f + (space_row ? 1.0f : 0.0f) + (chimes_row ? 1.0f : 0.0f)) : 0.0f;
     const float content_h =
-        pages_h + picture_h + 4.0f + button_rows_h + rows_h + motion_h + aim_block_h + 8.0f;
+        pages_h + picture_h + 4.0f + button_rows_h + rows_h + motion_h + aim_block_h + gun_h + 8.0f;
     const float max_scroll = std::max(0.0f, std::ceil(content_h - list.H()));
     layout.max_scroll = max_scroll;
     layout.scroll_step = kChoiceH;
@@ -5226,6 +5262,21 @@ void TabMenu::DrawControls(Kit& kit, const MenuModel& model, const MenuView& vie
     }
     if (show_motion_rows) {
         choice_row(Id::MotionControls, rows_y0, model.motion_controls);
+    }
+    if (gun_rows) { // AzaharVR lightgun
+        const Rect style = menu_row(Id::GunShotStyle, rows_y0, model.gun_shot_style);
+        float gy = style.y1;
+        const auto gun_switch = [&](Id id, bool on) {
+            switch_half(id, {style.x0, gy, style.x1, gy + kChoiceH}, on);
+            gy += kChoiceH;
+        };
+        if (chimes_row) {
+            gun_switch(Id::GunChimes, model.gun_chimes);
+        }
+        gun_switch(Id::GunLaserLine, model.gun_laser_line);
+        if (space_row) {
+            gun_switch(Id::GunPlaySpace, model.gun_play_space);
+        }
     }
     if (show_touch_rows) {
         const Rect tp_row = choice_row(Id::TouchpadTouch, rows_y0, model.touchpad_touch);
@@ -5766,7 +5817,9 @@ void TabMenu::DrawOpenMenu(Kit& kit, const MenuModel& model, const MenuView& vie
                           : std::vector<std::string>();
         const std::vector<std::string>& opts =
             (resolution || shader_menu) ? own_opts : OptionsFor(view.open_menu);
-        const float item = Kit::MenuItemHeight();
+        // AzaharVR lightgun: lower items where a long list (Shot Style) would not fit
+        const float item = std::min(Kit::MenuItemHeight(),
+                                    (pane.H() - 16.0f) / static_cast<float>(opts.size()));
         const float h = item * static_cast<float>(opts.size()) + 16.0f;
         float y0 = open_anchor.y1 + 4.0f;
         if (y0 + h > pane.y1) {

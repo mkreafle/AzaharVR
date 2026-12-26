@@ -35,6 +35,8 @@ const std::set<Id> kOthersOnly{
     // GB, GBA and DS: the Diorama's debug view, its shader, colour correction, the DS's screens
     Id::DsPrimaryScreen, Id::StereoDebugTint,  Id::DioramaShader, Id::ColorCorrection,
     Id::GbPalette,       Id::GbaMapSplit,
+    Id::GunShotStyle,    Id::GunLaserLine,     Id::GunPlaySpace, // AzaharVR lightgun
+    Id::GunChimes,
     Id::CustomLayers,    Id::LayerBackground1, Id::LayerBackground2,
     Id::LayerBackground3, Id::LayerBackground4, Id::LayerSprites,
     // PokeDaisy's Companion in the window, DS games only so far
@@ -621,6 +623,26 @@ TEST_CASE("Sections: a DS, a Game Boy Advance and a Game Boy game's rows, in ord
     reticle.bottom_screen_reticle = 1;
     CHECK(ControlsRows(reticle, ControlsSection::Pointing) == kPointing);
     CHECK(!ControlsSectionShown(ControlsSection::Count, CoreCaps::ForN3DS()));
+}
+
+// AzaharVR lightgun
+TEST_CASE("Sections: Light Gun only with a console's light gun", "[frame_xr][tabmenu][lightgun]") {
+    CoreCaps core = CoreCaps::ForGBA();
+    CHECK(!ControlsSectionShown(ControlsSection::LightGun, CoreCaps::ForN3DS()));
+    CHECK(!ControlsSectionShown(ControlsSection::LightGun, core));
+    core.play_space = Common::AltCore::PlaySpace::DuckHunt;
+    CHECK(!RowApplies(Id::GunPlaySpace, core)); // no gun
+    core.has_light_gun = true;
+    CHECK(ControlsSectionShown(ControlsSection::LightGun, core));
+    MenuModel m = Game(core);
+    CHECK(ControlsRows(m, ControlsSection::LightGun) ==
+          std::set<Id>{Id::GunShotStyle, Id::GunLaserLine, Id::GunPlaySpace});
+    m.core.play_space = Common::AltCore::PlaySpace::None;
+    CHECK(ControlsRows(m, ControlsSection::LightGun) ==
+          std::set<Id>{Id::GunShotStyle, Id::GunLaserLine});
+    m.gun_shot_style = static_cast<int>(OptionsFor(Id::GunShotStyle).size()) - 1; // Music Notes
+    CHECK(ControlsRows(m, ControlsSection::LightGun) ==
+          std::set<Id>{Id::GunShotStyle, Id::GunLaserLine, Id::GunChimes});
 }
 
 TEST_CASE("Sections: what links to a row goes to it", "[frame_xr][tabmenu]") {

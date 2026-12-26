@@ -219,6 +219,14 @@ add_library(frame_xr STATIC EXCLUDE_FROM_ALL
     vis/muzzle_flash.h
     vis/projectile.cpp # AzaharFrame kiuflash
     vis/projectile.h
+    vis/gun_shots.cpp # AzaharVR lightgun
+    vis/gun_shots.h
+    vis/play_space.cpp
+    vis/play_space.h
+    vis/shot_art.cpp
+    vis/shot_art.h
+    vis/shot_style.h
+    vis/shot_tune.h
     vis/see_through.cpp # AzaharFrame kiuopacity
     vis/see_through.h
     vis/panel_art.cpp

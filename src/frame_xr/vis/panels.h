@@ -36,7 +36,10 @@ constexpr AtlasRect kLaserDotRect{1240, 512, 32, 32}; // kLaserDotPixels
 // AzaharFrame kiuaim2: Check Aim's target, beside the dot.
 constexpr AtlasRect kAimTargetRect{1280, 512, 48, 48}; // kAimTargetPixels
 constexpr AtlasRect kStripRect{0, 900, 512, 80};
-constexpr int kAtlasWidth = 1368;
+// AzaharVR lightgun: the chosen Shot Style's pictures (shot_art.h), right of all that.
+constexpr AtlasRect kShotRect{1368, 0, 768, 512}; // kShotArtW x kShotArtH
+constexpr AtlasRect kSpaceRect{1368, 512, 768, 468}; // Play Space's (play_space.h), under them
+constexpr int kAtlasWidth = 2136;
 constexpr int kAtlasHeight = 980;
 
 // In the help panel: the close button (centre and radius, panel pixels).

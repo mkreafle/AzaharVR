@@ -38,6 +38,11 @@ void Prepare();
 void Play(Cue cue);
 /// Plays the click cue (shortcut for Play(Cue::Click)). Any thread; returns at once.
 void PlayClick();
+/// AzaharVR lightgun: a chime `half_steps` over C5 at `gain` (0 to 1), over those still ringing.
+/// Not a menu sound: `vr_menu_sounds` does not matter. Any thread; returns at once.
+void PlayChime(int half_steps, float gain);
+/// Opens the audio device ahead of a chime and keeps it open for the next 10 seconds.
+void PrepareChimes();
 /// Stops the thread and closes the device (at shutdown).
 void Shutdown();
 
@@ -49,6 +54,11 @@ struct Clip {
 
 /// Generates a soft, short stereo 16-bit PCM UI cue at `rate` Hz (pure, unit-tested).
 Clip SynthesizeCue(Cue cue, int rate = 48000);
+
+/// AzaharVR lightgun: a chime (pure, unit-tested), and `note` mixed over `ringing` (what of it is
+/// still to play, interleaved stereo).
+Clip SynthesizeChime(int half_steps, float gain, int rate = 48000);
+std::vector<int16_t> MixOver(const int16_t* ringing, std::size_t samples, const Clip& note);
 
 /// A RIFF/WAVE file of 16-bit PCM (mono or stereo) as a Clip: cut to `max_ms` with a linear fade
 /// over its last `fade_ms`, every sample times `gain`. Nothing for any other file.
