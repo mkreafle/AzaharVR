@@ -42,6 +42,8 @@ They were added for their light gun games. Other games for these consoles can be
 
 Tracer, Ray Gun, 8-Bit, Comic Dots, Synthwave, Color Split, Speed Lines, Lightning, Dragon's Breath, Plasma, Hard Light, Paintball, Confetti and Music Notes.
 
+[Shot styles](SHOT_STYLES.md) shows each one in motion.
+
 With **Chimes** on, each Music Notes shot plays the next note of Ode to Joy.
 
 ## Play spaces

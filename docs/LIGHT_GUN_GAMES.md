@@ -9,6 +9,8 @@ Which light gun games work with the VR controllers, as of 25 December 2026.
 | **Starts** | Starts on a PC and reads the gun; its aim was not checked |
 | **Untried** | Its system and gun are supported, but nobody has tried this game yet |
 
+To change how your shots look, see [Shot styles](SHOT_STYLES.md).
+
 Point at the screen and pull the trigger. In games that reload by shooting off the screen, point past the edge and pull; the other controller can do that while the first one keeps aiming.
 
 ## NES

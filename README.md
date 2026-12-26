@@ -6,7 +6,7 @@ It is an unofficial fork of [Azahar for Frame (Azahar VR)](https://github.com/si
 ![Azahar Lightgun](steam-frame/art/wide.png)
 
 - **Point and shoot**: aim either controller at the big screen and pull the trigger. Shoot off the screen to reload in games that ask for it.
-- **Shot Style**: 14 looks for your shots, with or without a **Laser Line**. Music Notes can play **Chimes**.
+- **Shot Style**: [14 looks for your shots](docs/SHOT_STYLES.md), with or without a **Laser Line**. Music Notes can play **Chimes**.
 - **Play Space**: scenery around the screen for some games, such as bushes for Duck Hunt, an Old West town, a future war and deep space. It is on by default.
 - **Light Gun** in the games list's filter menu shows only your light gun games.
 
