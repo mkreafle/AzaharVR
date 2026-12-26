@@ -300,12 +300,16 @@ unique_ptr<MesenGame> Start(const void* rom, size_t size, const char* name, cons
 /// about the television, measured as the distance of their crosshairs from the aim.
 struct ScopeOffset {
     std::string_view name;
-    int x, y;
+    int x = 0, y = 0;
+    int fire_reads = 1; ///< frames a shot is reported for
 };
 constexpr ScopeOffset kScopeOffsets[] = {
     {"T2 ARCADE", 27, -8},
     {"X ZONE", 30, 0},
     {"OPERATION THUNDERBOLT", -10, 1},
+    // These two take a shot in the fifth frame in a row that has one
+    {"BAZOOKA BLITZKRIEG", 0, 0, 5},
+    {"SFC DESTRUCTIVE", 0, 0, 5},
 };
 
 ScopeOffset ScopeOffsetOf(const void* rom, size_t size) {
@@ -408,6 +412,7 @@ MesenGame* mesen_load_snes(const void* rom, size_t size, const char* name, const
             const ScopeOffset offset = ScopeOffsetOf(rom, size);
             game->scope_x = offset.x;
             game->scope_y = offset.y;
+            KeyManager::ScopeFireReads = offset.fire_reads;
         }
         return game.release();
     } catch (const std::exception&) {

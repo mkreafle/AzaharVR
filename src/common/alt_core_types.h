@@ -74,7 +74,7 @@ inline constexpr uint32_t kMapRefreshFrames[] = {30, 60, 90, 180};
 
 /// AzaharVR lightgun: a light gun game with scenery of its own around the Primary Screen in VR
 /// (frame_xr/vis/play_space.h).
-enum class PlaySpace : uint8_t { None, DuckHunt, OldWest };
+enum class PlaySpace : uint8_t { None, DuckHunt, OldWest, FutureWar };
 
 struct Capabilities {
     CoreKind kind = CoreKind::N3DS;

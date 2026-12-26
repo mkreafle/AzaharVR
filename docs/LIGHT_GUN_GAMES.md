@@ -41,13 +41,13 @@ These use the Super Scope, and need no extra files. The trigger is Fire, A or B 
 | Battle Clash | **Checked** | |
 | Operation Thunderbolt | **Checked** | |
 | Super Scope 6 | **Checked** | |
-| T2 - The Arcade Game | **Played** | |
+| T2 - The Arcade Game | **Played** | Has a Play Space |
 | X Zone | **Played** | |
 | Yoshi's Safari | **Checked** | |
 | Metal Combat - Falcon's Revenge | **Checked** | |
-| Bazooka Blitzkrieg | Untried | Its Japanese version, Destructive, stays on its Adjust Aim screen |
+| Bazooka Blitzkrieg | **Played** | Also as Destructive (Japan). Shoot the bull's eye, then press Menu (Start) to close Test Aim |
 | Hunt for Red October, The | Starts | Gun in bonus stages only; those are untried |
-| Tin Star | Starts | The aim is right on its Test Aim screen; the game itself is untried |
+| Tin Star | **Played** | Shoot the bull's eye at least twice, then press Menu (Start) to go on |
 
 Revolution X runs, but it does not read the Super Scope: play it with the buttons, or play the arcade version with the gun. Games for the Justifier (Lethal Enforcers) have no gun here.
 
@@ -59,6 +59,7 @@ Needs the Genesis Plus GX core.
 |---|---|---|
 | Lethal Enforcers | **Played** | Aim also measured on a PC |
 | Body Count | **Checked** | Choose the gun on the "Player 1" screen: press right, then Start |
+| T2 - The Arcade Game | **Checked** | Leave the menu on Use Menacer. Has a Play Space |
 | Lethal Enforcers II - Gun Fighters | Starts | |
 | Menacer 6-Game Cartridge | Starts | |
 
@@ -93,10 +94,11 @@ Needs the MAME 2003-Plus core and zips of the set that goes with it, with the na
 | Game | Status | Notes |
 |---|---|---|
 | Area 51 | **Played** | Two coins a game |
+| Operation Bear | **Played** | A copy of Operation Wolf, in `opwolfb.zip` |
 | Point Blank | **Played** | No sound: MAME 2003-Plus does not have this game's sound chip. Aim also measured on a PC |
 
 These load on a PC, many of them as far as the game itself. Their aim was not checked, so all of them are **Starts** at best:
 
-Alien3: The Gun, Bang!, Beast Busters, CarnEvil, Cheyenne, Chiller, Clay Pigeon, Combat, Crossbow, Crypt Killer (after a long self-test), Cycle Shooting, Dragon Gun, Golgo 13, Great Guns, Gunbuster, Hit 'n Miss, Jurassic Park, Lethal Enforcers, Lethal Enforcers II, Lethal Justice, Locked 'n Loaded, Lucky & Wild, Maximum Force, Mechanized Attack, Mobile Suit Gundam: Final Shooting, N.Y. Captor, Night Stocker, One Shot One Kill, Operation Bear (a copy of Operation Wolf), Operation Thunderbolt, Police Trainer, Revolution X, Sharpshooter, Showdown, Space Gun, Steel Gunner, Steel Gunner 2, Target Hits, Terminator 2: Judgment Day, Tickee Tickats, Turkey Shoot, Under Fire, Vs. Duck Hunt, Vs. Gumshoe, Vs. Hogan's Alley, Who Dunit, Zero Point, Zero Point 2, Zombie Raid, and the PlayChoice-10 versions of Duck Hunt, Hogan's Alley and Wild Gunman.
+Alien3: The Gun, Bang!, Beast Busters, CarnEvil, Cheyenne, Chiller, Clay Pigeon, Combat, Crossbow, Crypt Killer (after a long self-test), Cycle Shooting, Dragon Gun, Golgo 13, Great Guns, Gunbuster, Hit 'n Miss, Jurassic Park, Lethal Enforcers, Lethal Enforcers II, Lethal Justice, Locked 'n Loaded, Lucky & Wild, Maximum Force, Mechanized Attack, Mobile Suit Gundam: Final Shooting, N.Y. Captor, Night Stocker, One Shot One Kill, Operation Thunderbolt, Police Trainer, Revolution X, Sharpshooter, Showdown, Space Gun, Steel Gunner, Steel Gunner 2, Target Hits, Terminator 2: Judgment Day, Tickee Tickats, Turkey Shoot, Under Fire, Vs. Duck Hunt, Vs. Gumshoe, Vs. Hogan's Alley, Who Dunit, Zero Point, Zero Point 2, Zombie Raid, and the PlayChoice-10 versions of Duck Hunt, Hogan's Alley and Wild Gunman.
 
 These did not load from the files tried: Laser Ghost, Line of Fire and Operation Wolf (another version of the game than the core expects) and Time Crisis (not in this core). Operation Wolf 3 loads but stays on a black screen.

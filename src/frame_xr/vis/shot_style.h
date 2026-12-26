@@ -46,7 +46,7 @@ inline constexpr const char* kGunChimesTip =
     "Each Music Notes shot plays the next note of a tune. It starts over after a pause.";
 inline constexpr const char* kPlaySpaceLabel = "Play Space";
 inline constexpr const char* kPlaySpaceTip =
-    "Scenery around the screen in the light gun games that have it, such as Duck Hunt and Wild Gunman.";
+    "Scenery around the screen in the light gun games that have it, such as Duck Hunt, Wild Gunman and T2.";
 
 constexpr ShotStyle ShotStyleFrom(uint32_t setting) {
     return setting < static_cast<uint32_t>(ShotStyle::Count) ? static_cast<ShotStyle>(setting)

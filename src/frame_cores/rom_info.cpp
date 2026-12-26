@@ -281,11 +281,12 @@ bool IsArcadeZip(const std::string& path) {
 
 /// The games a Super Scope is plugged in for, by a game's header or file name.
 bool NamesSuperScopeGame(std::string_view name) {
-    static constexpr std::array<std::string_view, 15> kNames{
+    static constexpr std::array<std::string_view, 16> kNames{
         "battle clash",  "metal combat",    "operation thunderbolt", "super scope",
         "t2 arcade",     "t2 - the arcade", "t2 the arcade",         "x zone",
         "x-zone",        "yoshi's safari",  "yoshi no road hunting", "bazooka blitzkrieg",
-        "tin star",      "red october",     "space bazooka"};
+        "tin star",      "red october",     "space bazooka",
+        "destructive"};
     const std::string lower = ToLowerAscii(name);
     return std::any_of(kNames.begin(), kNames.end(), [&lower](std::string_view n) {
         return lower.find(n) != std::string::npos;

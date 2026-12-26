@@ -36,6 +36,12 @@ constexpr Cell kLeft{0, 0, 86, 95}, kRight{87, 0, 86, 95}, kFront{0, 96, 86, 20}
 constexpr Cell In(const Cell& panel, int x, int y, int w, int h) {
     return {panel.x + x, panel.y + y, w, h};
 }
+/// The drifting smoke's picture, as long as the sheet: it repeats after kDrift of the drawing's
+/// pixels, so a window as wide as kFront slides over it without an end.
+constexpr Cell kSmoke{0, 96, kW, 20};
+constexpr int kDrift = 96;
+static_assert(1 + kDrift + kFront.w <= kSmoke.w - 1);
+constexpr double kDriftSpeed = 10.0; ///< art pixels a second
 constexpr int kGrassH = 20;
 constexpr int kTreeH = 76;
 
@@ -45,7 +51,7 @@ struct Blob {
 
 class Sheet {
 public:
-    Sheet() : px(static_cast<std::size_t>(kW * kH)), on(px.size()) {}
+    Sheet() : px(static_cast<std::size_t>(kW * kH)), alpha(px.size()) {}
 
     void Dot(const Cell& c, int x, int y, Rgb col) {
         if (x < 1 || y < 1 || x >= c.w - 1 || y >= c.h - 1) {
@@ -53,7 +59,20 @@ public:
         }
         const auto i = static_cast<std::size_t>((c.y + y) * kW + c.x + x);
         px[i] = col;
-        on[i] = true;
+        alpha[i] = 1.0f;
+    }
+    /// Smoke or light, `a` of 1 thick, over what is there.
+    void Haze(const Cell& c, int x, int y, Rgb col, float a) {
+        if (x < 1 || y < 1 || x >= c.w - 1 || y >= c.h - 1 || a <= 0.0f) {
+            return;
+        }
+        const auto i = static_cast<std::size_t>((c.y + y) * kW + c.x + x);
+        const float under = alpha[i] * (1.0f - a), sum = a + under;
+        const auto mix = [&](uint8_t top, uint8_t below) {
+            return static_cast<uint8_t>((top * a + below * under) / sum + 0.5f);
+        };
+        px[i] = {mix(col.r, px[i].r), mix(col.g, px[i].g), mix(col.b, px[i].b)};
+        alpha[i] = sum;
     }
     void Box(const Cell& c, int x, int y, int w, int h, Rgb col) {
         for (int j = y; j < y + h; j++) {
@@ -106,12 +125,13 @@ public:
         for (int y = 0; y < kSpaceArtH; y++) {
             for (int x = 0; x < kSpaceArtW; x++) {
                 const auto i = static_cast<std::size_t>(y / kPixel * kW + x / kPixel);
-                if (on[i]) {
+                if (const float a = alpha[i]; a > 0.0f) {
                     uint8_t* const o = &out[static_cast<std::size_t>(y * kSpaceArtW + x) * 4];
-                    o[0] = px[i].r;
-                    o[1] = px[i].g;
-                    o[2] = px[i].b;
-                    o[3] = 255;
+                    const auto part = [a](uint8_t v) { return static_cast<uint8_t>(v * a + 0.5f); };
+                    o[0] = part(px[i].r);
+                    o[1] = part(px[i].g);
+                    o[2] = part(px[i].b);
+                    o[3] = part(255);
                 }
             }
         }
@@ -120,7 +140,7 @@ public:
 
 private:
     std::vector<Rgb> px;
-    std::vector<bool> on;
+    std::vector<float> alpha;
 };
 
 void DrawTree(Sheet& s, const Cell& c) {
@@ -383,6 +403,158 @@ void DrawFence(Sheet& s, const Cell& c) {
     }
 }
 
+// ---- The future war: a city in ruins at night, lit by its fires ----
+
+constexpr Rgb kNight{24, 26, 52}, kSteel{76, 88, 132}, kSteelDark{46, 54, 90},
+    kSteelLight{136, 152, 200}, kFire{252, 120, 32}, kFireDark{208, 48, 24},
+    kFireLight{252, 220, 104}, kBone{220, 220, 204}, kBoneDark{140, 140, 148},
+    kSmokeCol{150, 156, 184}, kBeamCol{128, 196, 252}, kEye{252, 40, 40},
+    kRust{156, 80, 56}, kRustDark{104, 48, 40}, kRustLight{212, 132, 88};
+
+/// Flames on row `foot`, `w` wide and about `h` high.
+void DrawFire(Sheet& s, const Cell& c, int x, int foot, int w, int h) {
+    static constexpr std::array<int, 8> kTongues{5, 8, 6, 10, 7, 9, 4, 6}; // tenths
+    for (int i = 0; i < w; i++) {
+        const float side = 1.0f - std::abs(2.0f * (static_cast<float>(i) + 0.5f) / static_cast<float>(w) - 1.0f);
+        const int up = static_cast<int>(static_cast<float>(h * kTongues[static_cast<std::size_t>(i % 8)]) *
+                                        0.1f * std::min(1.0f, 0.35f + side));
+        for (int j = 0; j < up; j++) {
+            s.Dot(c, x + i, foot - j,
+                  j >= up - 2 || side < 0.2f ? kFireDark : j > up / 2 || side < 0.45f ? kFire : kFireLight);
+        }
+    }
+}
+
+/// What is left of a tower: `tops`, how far down its top is broken off, four pixels to each.
+template <std::size_t N>
+void DrawRuin(Sheet& s, const Cell& c, const std::array<int, N>& tops) {
+    const auto top = [&](int x) {
+        const auto n = static_cast<std::size_t>(std::clamp(x / 4, 0, static_cast<int>(N) - 1));
+        return tops[n] + (x * 5 % 3);
+    };
+    // Bent bars of its frame, over the broken edge
+    for (int x = 4; x < c.w - 3; x += 9) {
+        const int from = top(x), lean = x % 2 ? 1 : -1;
+        for (int j = 0; j < 9; j++) {
+            s.Dot(c, x + (j > 4 ? lean * (j - 4) / 2 : 0), from - j, kSteelDark);
+        }
+    }
+    for (int x = 1; x < c.w - 1; x++) {
+        for (int y = std::max(1, top(x)); y < c.h; y++) {
+            const bool edge = x == 1 || x == c.w - 2 || y <= top(x) + 1;
+            const bool rim = x == 2 || (y == top(x) + 2);
+            const int wx = (x - 4) % 8, wy = (y + 2) % 11, n = (x - 4) / 8, floor = (y + 2) / 11;
+            const bool window = x >= 4 && x < c.w - 4 && wx < 5 && wy >= 2 && wy < 8 && y > top(x) + 3;
+            Rgb col = (x * 7 + y * 11) % 29 == 0 || wy == 10 ? kSteelDark : kSteel;
+            if (window) {
+                const int kind = (n * 5 + floor * 3) % 9;
+                col = kind == 0 ? (wy > 5 ? kFireLight : wy > 3 ? kFire : kFireDark)
+                      : wx == 0 || wy == 2 ? kSteelDark
+                                           : kNight;
+            }
+            s.Dot(c, x, y, edge ? kNight : rim && !window ? kSteelLight : col);
+        }
+    }
+}
+
+/// A burnt out car on its rims.
+void DrawWreck(Sheet& s, const Cell& c) {
+    DrawFire(s, c, 9, 15, 17, 15);
+    s.Framed(c, 8, 11, 17, 8, kNight, kRustDark);
+    s.Box(c, 10, 13, 5, 4, kFire);
+    s.Box(c, 17, 13, 6, 4, kFireDark);
+    s.Framed(c, 1, 17, c.w - 2, 9, kNight, kRust);
+    s.Box(c, 2, 18, c.w - 4, 1, kRustLight);
+    s.Box(c, 16, 19, 1, 6, kRustDark);
+    for (const int x : {6, c.w - 13}) {
+        s.Framed(c, x, 22, 7, 7, kNight, kBoneDark);
+        s.Box(c, x + 2, 24, 3, 3, kNight);
+    }
+}
+
+/// A war machine in the air, with its searchlight on the ruins.
+void DrawFlyer(Sheet& s, const Cell& c, int light) {
+    for (int j = 0; j < light; j++) {
+        const int half = 2 + j / 5;
+        for (int i = -half; i <= half; i++) {
+            const float fade = 1.0f - static_cast<float>(j) / static_cast<float>(light);
+            s.Haze(c, c.w / 2 - j / 4 + i, 17 + j, kBeamCol,
+                   std::floor((0.12f + 0.4f * fade) * (std::abs(i) == half ? 0.5f : 1.0f) * 10.0f) * 0.1f);
+        }
+    }
+    const int mid = c.w / 2;
+    s.Framed(c, 4, 7, c.w - 8, 4, kNight, kSteelDark); // the wing
+    for (const int x : {1, c.w - 11}) {
+        s.Framed(c, x, 3, 10, 11, kNight, kSteel); // an engine to each side
+        s.Box(c, x + 1, 4, 8, 1, kSteelLight);
+        for (int j = 7; j < 12; j += 2) {
+            s.Box(c, x + 2, j, 6, 1, kNight);
+        }
+        s.Box(c, x + 2, 14, 6, 1, kFire);
+        s.Box(c, x + 3, 15, 4, 1, kFireLight);
+    }
+    s.Framed(c, mid - 6, 2, 12, 14, kNight, kSteel);
+    s.Framed(c, mid - 4, 1, 8, 4, kNight, kSteelLight);
+    s.Box(c, mid - 4, 7, 8, 3, kNight);
+    s.Box(c, mid - 3, 8, 2, 1, kEye);
+    s.Box(c, mid + 1, 8, 2, 1, kEye);
+    s.Framed(c, mid - 3, 14, 6, 4, kNight, kBeamCol);
+}
+
+void DrawSkull(Sheet& s, const Cell& c, int x, int y) {
+    static constexpr std::array<std::string_view, 8> kRows{" ##### ", "#######", "#######", "#oo#oo#",
+                                                           "#oo#oo#", "###o###", " ##### ", " #o#o# "};
+    for (std::size_t j = 0; j < kRows.size(); j++) {
+        for (std::size_t i = 0; i < kRows[j].size(); i++) {
+            if (kRows[j][i] != ' ') {
+                s.Dot(c, x + static_cast<int>(i), y + static_cast<int>(j),
+                      kRows[j][i] == 'o' ? kNight : i > 4 || j > 5 ? kBoneDark : kBone);
+            }
+        }
+    }
+}
+
+/// Broken stone, highest in its middle.
+void DrawRubble(Sheet& s, const Cell& c) {
+    for (int x = 1; x < c.w - 1; x++) {
+        const float t = 2.0f * static_cast<float>(x) / static_cast<float>(c.w) - 1.0f;
+        const int top = 1 + static_cast<int>(static_cast<float>(c.h - 3) * t * t) + x / 3 * 5 % 3;
+        for (int y = top; y < c.h; y++) {
+            const int row = y / 4, at = (x + row * 3) % 7;
+            s.Dot(c, x, y,
+                  y == top || y % 4 == 0 || at == 0 ? kNight
+                  : y % 4 == 1 || y == top + 1      ? kSteelLight
+                  : (row + x / 7) % 2               ? kSteel
+                                                    : kSteelDark);
+        }
+    }
+}
+
+/// Scorched ground: each row one colour along its length, so that it stands still under a window
+/// that slides over it.
+void DrawAsh(Sheet& s, const Cell& c, int top) {
+    for (int y = top; y < c.h; y++) {
+        s.Box(c, 0, y, c.w, 1, y == top ? kSteel : y < top + 5 ? kSteelDark : kNight);
+    }
+}
+
+/// Thin smoke along the ground, in steps like the drawing's colours. The same again after kDrift.
+void DrawSmoke(Sheet& s, const Cell& c, int thickest) {
+    constexpr float kTurn = 6.2831853f / static_cast<float>(kDrift);
+    for (int y = 1; y < c.h - 1; y++) {
+        const auto v = static_cast<float>(y);
+        const float level = 1.0f - std::abs(v - static_cast<float>(thickest)) / 10.0f;
+        for (int x = 1; x < c.w - 1; x++) {
+            const float u = static_cast<float>(x) * kTurn;
+            const float puff = 0.5f + 0.26f * std::sin(u * 2.0f + v * 0.35f) +
+                               0.18f * std::sin(u * 5.0f - v * 0.5f + 1.0f) +
+                               0.12f * std::sin(u * 9.0f + v * 0.8f + 2.0f);
+            s.Haze(c, x, y, kSmokeCol,
+                   std::clamp(std::floor((puff + level - 0.75f) * 6.0f) * 0.13f, 0.0f, 0.65f));
+        }
+    }
+}
+
 /// A point `s` metres to the right of the screen's middle, along it and then along the wings that
 /// go on from its sides towards the player, and the way to the right there.
 struct Spot {
@@ -441,11 +613,34 @@ std::vector<uint8_t> PlaySpaceArt(PlaySpace space) {
         }
         DrawFence(s, kFront);
         DrawDust(s, kFront, 10);
+    } else if (space == PlaySpace::FutureWar) {
+        constexpr int kGround = kLeft.h - 8;
+        DrawRuin(s, In(kLeft, 38, kGround - 76, 46, 78),
+                 std::array<int, 12>{26, 22, 12, 14, 9, 10, 18, 30, 27, 36, 34, 42});
+        DrawRuin(s, In(kLeft, 3, kGround - 44, 30, 46),
+                 std::array<int, 8>{24, 20, 11, 9, 14, 13, 22, 28});
+        DrawRubble(s, In(kLeft, 46, kGround - 12, 38, 14));
+        DrawWreck(s, In(kLeft, 8, kGround - 31, 36, 30));
+        DrawRuin(s, In(kRight, 2, kGround - 52, 38, 54),
+                 std::array<int, 10>{36, 28, 30, 18, 12, 9, 11, 20, 17, 26});
+        DrawFlyer(s, In(kRight, 42, 2, 42, 72), 50);
+        DrawRubble(s, In(kRight, 28, kGround - 17, 54, 19));
+        DrawSkull(s, In(kRight, 28, kGround - 17, 54, 19), 14, 6);
+        DrawSkull(s, In(kRight, 28, kGround - 17, 54, 19), 33, 8);
+        DrawFire(s, kRight, 14, kGround, 12, 15);
+        for (const Cell& panel : {kLeft, kRight}) {
+            const Cell low = In(panel, 0, panel.h - kGrassH, panel.w, kGrassH);
+            DrawAsh(s, low, 11);
+            DrawSmoke(s, low, 13);
+        }
+        DrawAsh(s, kSmoke, 11);
+        DrawSmoke(s, kSmoke, 10);
     }
     return s.Big();
 }
 
-std::vector<SceneQuad> PlaySpaceScene(PlaySpace space, const Input::PanelQuad& screen) {
+std::vector<SceneQuad> PlaySpaceScene(PlaySpace space, const Input::PanelQuad& screen,
+                                      double seconds) {
     std::vector<SceneQuad> out;
     const float W = screen.width_m, H = screen.height_m;
     if (space == PlaySpace::None || W <= 0.0f || H <= 0.0f) {
@@ -474,6 +669,10 @@ std::vector<SceneQuad> PlaySpaceScene(PlaySpace space, const Input::PanelQuad& s
     // Under the picture, from one side's edge to the other's (in front of a bent screen's middle).
     const Spot edge = Along(screen, W * 0.5f);
     put(kFront, {{0.0f, 0.0f, edge.at.z}, 0.0f}, 0.05f, edge.at.x * 2.0f + px * 2.0f, grass_h);
+    if (space == PlaySpace::FutureWar) {
+        const double past = std::fmod(std::max(seconds, 0.0) * kDriftSpeed, kDrift * kPixel);
+        out.back().x = (kSmoke.x + 1) * kPixel + static_cast<int>(past);
+    }
     return out;
 }
 

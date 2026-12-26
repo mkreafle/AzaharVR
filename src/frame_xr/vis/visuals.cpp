@@ -1351,7 +1351,8 @@ void Visuals::Frame(Runtime& rt, const FrameInfo& info, Where where, const Windo
         // AzaharVR lightgun: Play Space's scenery, under everything of ours.
         if (where == Where::Game && m.space != PlaySpace::None && m.space_art == m.space &&
             m.space_art_shown) {
-            for (const SceneQuad& q : PlaySpaceScene(m.space, m.space_screen)) {
+            for (const SceneQuad& q : PlaySpaceScene(
+                     m.space, m.space_screen, static_cast<double>(in.time_ns) * 1e-9)) {
                 m.top_space.push_back(AtlasQuad(
                     m.atlas.Handle(), {kSpaceRect.x + q.x, kSpaceRect.y + q.y, q.w, q.h}, q.pose,
                     q.width, q.height));

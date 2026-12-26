@@ -35,7 +35,10 @@ struct SceneQuad {
 /// The scene around `screen`, the most important first: nothing of it is in front of the picture,
 /// and there are always kSceneQuads. Few, as SteamVR takes 16 layers a frame and the screen, the
 /// controllers' models, the laser and the shots need most of them.
+/// `seconds`: a running clock; drifting smoke is a window that slides over a longer picture, always
+/// of the same size.
 constexpr std::size_t kSceneQuads = 3;
-std::vector<SceneQuad> PlaySpaceScene(PlaySpace space, const Input::PanelQuad& screen);
+std::vector<SceneQuad> PlaySpaceScene(PlaySpace space, const Input::PanelQuad& screen,
+                                      double seconds = 0.0);
 
 } // namespace FrameXr::Vis

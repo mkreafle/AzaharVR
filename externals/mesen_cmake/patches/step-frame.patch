@@ -1,3 +1,44 @@
+diff --git a/Core/SNES/Input/SuperScope.h b/Core/SNES/Input/SuperScope.h
+index a191487..a343184 100644
+--- a/Core/SNES/Input/SuperScope.h
++++ b/Core/SNES/Input/SuperScope.h
+@@ -14,6 +14,7 @@ private:
+ 	bool _prevTurboButton = false;
+ 	bool _prevPauseButton = false;
+ 	bool _turbo = false;
++	int32_t _fireReadsLeft = 0; //AzaharVR
+ 	SnesPpu *_ppu;
+ 
+ protected:
+@@ -50,12 +51,15 @@ protected:
+ 	void Serialize(Serializer &s) override
+ 	{
+ 		BaseControlDevice::Serialize(s);
+-		SV(_stateBuffer); SV(_prevTurboButton); SV(_prevFireButton); SV(_prevPauseButton); SV(_turbo);
++		SV(_stateBuffer); SV(_prevTurboButton); SV(_prevFireButton); SV(_prevPauseButton); SV(_turbo); SV(_fireReadsLeft);
+ 	}
+ 
+ 	void RefreshStateBuffer() override
+ 	{
+ 		_stateBuffer = (uint32_t)ToByte();
++		if(_fireReadsLeft > 0) {
++			_fireReadsLeft--;
++		}
+ 		_prevFireButton = IsPressed(Buttons::Fire);
+ 		_prevTurboButton = IsPressed(Buttons::Turbo);
+ 		_prevPauseButton = IsPressed(Buttons::Pause);
+@@ -69,7 +73,10 @@ protected:
+ 			_turbo = !_turbo;
+ 		}
+ 
+-		if((_turbo || !_prevFireButton) && IsPressed(Buttons::Fire)) {
++		if(!_prevFireButton && IsPressed(Buttons::Fire)) {
++			_fireReadsLeft = KeyManager::ScopeFireReads;
++		}
++		if((_turbo && IsPressed(Buttons::Fire)) || _fireReadsLeft > 0) {
+ 			output |= 0x01;
+ 		}
+ 
 diff --git a/Core/Shared/Emulator.cpp b/Core/Shared/Emulator.cpp
 index c127164..398304c 100644
 --- a/Core/Shared/Emulator.cpp
@@ -54,15 +95,17 @@ index b8cc168..13f552a 100644
  {
  	return _mousePosition;
 diff --git a/Core/Shared/KeyManager.h b/Core/Shared/KeyManager.h
-index e5e5f65..c616d1e 100644
+index e5e5f65..5633001 100644
 --- a/Core/Shared/KeyManager.h
 +++ b/Core/Shared/KeyManager.h
-@@ -35,6 +35,8 @@ public:
+@@ -35,6 +35,10 @@ public:
  	
  	static void SetMousePosition(Emulator* emu, double x, double y);
  	static MousePosition GetMousePosition();
 +	//AzaharVR: the light gun's place in the console's own pixels, -1 off the screen
 +	static void SetMousePixel(int16_t x, int16_t y);
++	//AzaharVR: for how many reads a Super Scope shot is reported; a few games take no shorter one
++	inline static int ScopeFireReads = 1;
  
  	static void SetForceFeedback(uint16_t magnitude);
  	static void SetForceFeedback(uint16_t magnitudeRight, uint16_t magnitudeLeft);
