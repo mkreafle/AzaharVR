@@ -11,6 +11,7 @@
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/generators/catch_generators.hpp>
 
+#include "frame_cores/play_space_of.h"
 #include "frame_xr/vis/gun_shots.h"
 #include "frame_xr/vis/play_space.h"
 
@@ -111,15 +112,16 @@ TEST_CASE("Shots: they keep their places, and there are never more than four",
     CHECK(shots.Current(kHead, 4001 * kMs).empty());
 }
 
-TEST_CASE("Play Space: Duck Hunt's scenery is around the picture, not over it",
+TEST_CASE("Play Space: the scenery is around the picture, not over it",
           "[frame_xr][lightgun]") {
-    const auto art = PlaySpaceArt(PlaySpace::DuckHunt);
+    const PlaySpace space = GENERATE(PlaySpace::DuckHunt, PlaySpace::OldWest);
+    const auto art = PlaySpaceArt(space);
     REQUIRE(art.size() == static_cast<std::size_t>(kSpaceArtW * kSpaceArtH) * 4);
     CHECK(PlaySpaceScene(PlaySpace::None, {}).empty());
-    CHECK(PlaySpaceScene(PlaySpace::DuckHunt, {}).empty());
+    CHECK(PlaySpaceScene(space, {}).empty());
     for (const float curve : {0.0f, 1.2f, 3.0f}) {
         Input::PanelQuad screen{{{0, 0, 0, 1}, {0, 1.5f, -2.0f}}, 1.6f, 1.2f, true, curve};
-        const auto scene = PlaySpaceScene(PlaySpace::DuckHunt, screen);
+        const auto scene = PlaySpaceScene(space, screen);
         REQUIRE(scene.size() == kSceneQuads);
         const float half =
             curve > 0.0f ? curve * std::sin(screen.width_m * 0.5f / curve) : screen.width_m * 0.5f;
@@ -134,5 +136,21 @@ TEST_CASE("Play Space: Duck Hunt's scenery is around the picture, not over it",
             CHECK((beside || below));
             CHECK(q.pose.position.z > -2.0f); // in front of the screen's plane
         }
+    }
+}
+
+TEST_CASE("Play Space: which games have one, by their file's name", "[frame_xr][lightgun]") {
+    using FrameCores::PlaySpaceOf;
+    for (const char* name : {"Duck Hunt (World)", "duck_hunt",
+                             "Super Mario Bros. + Duck Hunt (USA)"}) {
+        CHECK(PlaySpaceOf(name) == PlaySpace::DuckHunt);
+    }
+    for (const char* name : {"Wild Gunman (World) (Rev A)", "Mad Dog McCree (U)", "maddog2",
+                             "Mad Dog II - The Lost Gold (U)", "Tin Star (USA)",
+                             "Lethal Enforcers II - Gun Fighters (USA)"}) {
+        CHECK(PlaySpaceOf(name) == PlaySpace::OldWest);
+    }
+    for (const char* name : {"", "Lethal Enforcers (USA)", "Hogan's Alley (World)", "Duck Tales"}) {
+        CHECK(PlaySpaceOf(name) == PlaySpace::None);
     }
 }

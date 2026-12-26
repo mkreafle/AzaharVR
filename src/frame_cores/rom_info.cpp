@@ -225,6 +225,7 @@ constexpr std::array kArcadeGunGames{
     ArcadeGame{"oneshot", "One Shot One Kill"},
     ArcadeGame{"opwolf", "Operation Wolf"},
     ArcadeGame{"opwolf3u", "Operation Wolf 3"},
+    ArcadeGame{"opwolfb", "Operation Bear"},
     ArcadeGame{"othunder", "Operation Thunderbolt"},
     ArcadeGame{"pc_duckh", "Duck Hunt (PlayChoice-10)"},
     ArcadeGame{"pc_hgaly", "Hogan's Alley (PlayChoice-10)"},

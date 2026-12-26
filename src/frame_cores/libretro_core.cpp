@@ -23,6 +23,7 @@
 #include "common/logging/log.h"
 #include "frame_cores/rom_info.h"
 #include "frame_cores/utf8_path.h"
+#include "frame_cores/play_space_of.h"
 
 namespace FrameCores {
 namespace {
@@ -558,6 +559,7 @@ bool LibretroCore::Load(const std::string& rom_path, const CorePaths& paths,
     auto& s = *impl;
     const auto kind = s.caps.kind;
     s.caps = Common::AltCore::Capabilities::ForSega(kind);
+    s.caps.play_space = PlaySpaceOf(FsUtf8(FsPath(rom_path).stem()));
     s.error.clear();
     missing_files.clear();
     s.options.clear();

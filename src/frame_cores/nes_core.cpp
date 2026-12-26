@@ -18,6 +18,7 @@
 #include "frame_cores/auto_fire.h"
 #include "frame_cores/rom_info.h"
 #include "frame_cores/utf8_path.h"
+#include "frame_cores/play_space_of.h"
 
 namespace FrameCores {
 namespace {
@@ -65,21 +66,6 @@ struct NesCore::Impl {
     AutoFire auto_fire;
 };
 
-/// By the file's name: Duck Hunt alone or on a cartridge with others ("Duck Hunt (World)",
-/// "Super Mario Bros. + Duck Hunt", "duck_hunt").
-static Common::AltCore::PlaySpace PlaySpaceOf(const std::string& name) {
-    std::string letters;
-    for (const char c : name) {
-        if (c >= 'A' && c <= 'Z') {
-            letters += static_cast<char>(c - 'A' + 'a');
-        } else if (c >= 'a' && c <= 'z') {
-            letters += c;
-        }
-    }
-    return letters.find("duckhunt") != std::string::npos ? Common::AltCore::PlaySpace::DuckHunt
-                                                         : Common::AltCore::PlaySpace::None;
-}
-
 NesCore::NesCore(Common::AltCore::CoreKind kind) : impl(std::make_unique<Impl>(kind)) {}
 
 NesCore::~NesCore() {
@@ -112,8 +98,7 @@ bool NesCore::Load(const std::string& rom_path, const CorePaths& paths,
     impl->auto_fire = {};
     impl->caps = impl->Caps();
     impl->caps.has_light_gun = mesen_has_light_gun(impl->game) != 0;
-    impl->caps.play_space = impl->snes ? Common::AltCore::PlaySpace::None
-                                       : PlaySpaceOf(FsUtf8(FsPath(rom_path).stem()));
+    impl->caps.play_space = PlaySpaceOf(FsUtf8(FsPath(rom_path).stem()));
     LOG_INFO(Core, "NesCore: loaded {} ({:.2f} Hz, light gun: {})", rom_path,
              mesen_fps(impl->game), impl->caps.has_light_gun ? "yes" : "no");
     return true;
