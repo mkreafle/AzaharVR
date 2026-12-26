@@ -1278,7 +1278,10 @@ GMainWindow::GMainWindow(Core::System& system_)
 
 #ifdef ENABLE_DISCORD_RPC
     SetDiscordEnabled(UISettings::values.enable_discord_presence.GetValue());
-    discord_rpc->Update(false);
+    // AzaharVR: the status follows the game, on any console, and VR; only a change is sent
+    auto* const discord_timer = new QTimer(this);
+    connect(discord_timer, &QTimer::timeout, this, &GMainWindow::UpdateDiscord);
+    discord_timer->start(3000);
 #endif
 
     play_time_manager = std::make_unique<PlayTime::PlayTimeManager>();
@@ -5243,10 +5246,6 @@ void GMainWindow::ShutdownGame() {
 
     AllowOSSleep();
 
-#ifdef ENABLE_DISCORD_RPC
-    discord_rpc->Pause();
-#endif
-
     emu_thread->RequestStop();
 #ifdef ENABLE_FRAME_XR
     FrameWeapons::OnGameStop(); // AzaharFrame kiuguns: a run stops between two weapons
@@ -5283,9 +5282,6 @@ void GMainWindow::ShutdownGame() {
 
     OnCloseMovie();
 
-#ifdef ENABLE_DISCORD_RPC
-    discord_rpc->Update(false);
-#endif
 #if defined(__unix__) && !defined(__ANDROID__)
     Common::Linux::StopGamemode();
 #endif
@@ -6384,12 +6380,6 @@ void GMainWindow::OnResumeGame(bool first_start) {
 
     play_time_manager->SetProgramId(game_title_id);
     play_time_manager->Start();
-
-    if (first_start) {
-#ifdef ENABLE_DISCORD_RPC
-        discord_rpc->Update(true);
-#endif
-    }
 
 #if defined(__unix__) && !defined(__ANDROID__)
     Common::Linux::StartGamemode();
@@ -9136,7 +9126,7 @@ void GMainWindow::OnConfigure() {
 #ifdef ENABLE_DISCORD_RPC
         if (UISettings::values.enable_discord_presence.GetValue() != old_discord_presence) {
             SetDiscordEnabled(UISettings::values.enable_discord_presence.GetValue());
-            discord_rpc->Update(system.IsPoweredOn());
+            UpdateDiscord(); // AzaharVR
         }
 #endif
 #if defined(__unix__) && !defined(__ANDROID__)
@@ -11045,10 +11035,29 @@ void GMainWindow::RetranslateStatusBar() {
 #ifdef ENABLE_DISCORD_RPC
 void GMainWindow::SetDiscordEnabled([[maybe_unused]] bool state) {
     if (state) {
-        discord_rpc = std::make_unique<DiscordRPC::DiscordImpl>(system);
+        discord_rpc = std::make_unique<DiscordRPC::DiscordImpl>();
     } else {
         discord_rpc = std::make_unique<DiscordRPC::NullImpl>();
     }
+}
+
+// AzaharVR
+void GMainWindow::UpdateDiscord() {
+    DiscordRPC::Playing playing;
+    if (emulation_running) {
+        playing.title = game_title.toStdString();
+#ifdef ENABLE_ALT_CORES
+        if (AltGameRunning()) {
+            const FrameCores::RomInfo& info = alt_core_host->GetRomInfo();
+            playing.kind = info.kind;
+            playing.light_gun = info.light_gun;
+        }
+#endif
+#ifdef ENABLE_FRAME_XR
+        playing.in_vr = FrameXr::IsStarted() && FrameXr::VrShowing();
+#endif
+    }
+    discord_rpc->Update(playing);
 }
 #endif
 

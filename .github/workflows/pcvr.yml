@@ -151,7 +151,7 @@ jobs:
             -DAZAHARFRAME_TEST_HOOKS=OFF \
             -DCITRA_WARNINGS_AS_ERRORS=OFF \
             -DENABLE_FFMPEG=OFF \
-            -DENABLE_DISCORD_RPC=OFF \
+            -DENABLE_DISCORD_RPC=ON \
             -DENABLE_QT_UPDATE_CHECKER=ON \
             -DENABLE_WEB_SERVICE=OFF
           ninja -k 0 # every error in one run

@@ -243,6 +243,7 @@ private:
 
 #ifdef ENABLE_DISCORD_RPC
     void SetDiscordEnabled(bool state);
+    void UpdateDiscord(); ///< AzaharVR
 #endif
     void LoadAmiibo(const QString& filename);
 

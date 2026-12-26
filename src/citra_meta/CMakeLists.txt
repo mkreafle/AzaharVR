@@ -81,10 +81,6 @@ if (ENABLE_ROOM)
     target_link_libraries(citra_meta PRIVATE citra_room)
 endif()
 
-if (ENABLE_QT AND ENABLE_DISCORD_RPC)
-    target_link_libraries(citra_meta PRIVATE discord-rpc)
-endif()
-
 if(WIN32)
     # compile as a win32 gui application instead of a console application
     if(MSVC)

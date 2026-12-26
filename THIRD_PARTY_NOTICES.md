@@ -397,7 +397,7 @@ in the file named.
 | Library | Why it is not built | Licence | Licence file |
 |---|---|---|---|
 | [Catch2](https://github.com/catchorg/Catch2) | tests are off | BSL-1.0 | `externals/catch2/LICENSE.txt` |
-| [discord-rpc](https://github.com/azahar-emu/discord-rpc) | Discord presence is off | MIT | `externals/discord-rpc/LICENSE` |
+| [discord-rpc](https://github.com/azahar-emu/discord-rpc) | Not used: the Discord status has its own client, `src/citra_qt/discord_ipc.cpp` | MIT | `externals/discord-rpc/LICENSE` |
 | [glad](https://github.com/Dav1dde/glad) | OpenGL loader; OpenGL is off | MIT / public domain | `externals/glad/Readme.md` |
 | [libretro-common](https://github.com/libretro/libretro-common) | RetroArch core only | MIT | `externals/libretro-common/` |
 | [libadrenotools](https://github.com/bylaws/libadrenotools) | Android only | BSD-2-Clause | `externals/libadrenotools/LICENSE` |

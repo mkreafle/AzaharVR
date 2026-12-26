@@ -484,12 +484,15 @@ target_compile_definitions(citra_qt PRIVATE
 )
 
 if (ENABLE_DISCORD_RPC)
-    target_sources(citra_qt PUBLIC
+    target_sources(citra_qt PRIVATE
         discord_impl.cpp
         discord_impl.h
+        discord_ipc.cpp # AzaharVR: in place of discord-rpc
+        discord_ipc.h
     )
-    target_link_libraries(citra_qt PRIVATE discord-rpc)
-    target_compile_definitions(citra_qt PRIVATE -DENABLE_DISCORD_RPC)
+    target_link_libraries(citra_qt PRIVATE json-headers)
+    target_compile_definitions(citra_qt PRIVATE -DENABLE_DISCORD_RPC
+                               AZAHARVR_DISCORD_APP_ID="${AZAHARVR_DISCORD_APP_ID}")
 endif()
 
 if (ENABLE_ALT_CORES)

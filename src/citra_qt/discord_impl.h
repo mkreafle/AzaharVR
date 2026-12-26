@@ -4,24 +4,27 @@
 
 #pragma once
 
-#include "citra_qt/discord.h"
+#include <memory>
+#include <string>
 
-namespace Core {
-class System;
-}
+#include "citra_qt/discord.h"
 
 namespace DiscordRPC {
 
+class Ipc;
+
+/// AzaharVR: over discord_ipc.h, not the discord-rpc library.
 class DiscordImpl : public DiscordInterface {
 public:
-    DiscordImpl(const Core::System& system);
+    DiscordImpl();
     ~DiscordImpl() override;
 
-    void Pause() override;
-    void Update(bool is_powered_on) override;
+    void Update(const Playing& playing) override;
 
 private:
-    const Core::System& system;
+    std::unique_ptr<Ipc> ipc; ///< none in a build without an application id
+    std::string title;        ///< the one the time played counts from
+    long long since = 0;
 };
 
 } // namespace DiscordRPC

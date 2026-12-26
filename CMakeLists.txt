@@ -220,6 +220,8 @@ if (AZAHARVR_PC)
 endif()
 
 option(ENABLE_DISCORD_RPC "Enables Discord Rich Presence" OFF)
+# AzaharVR: the application at discord.com/developers that the status names. Not a secret.
+set(AZAHARVR_DISCORD_APP_ID "" CACHE STRING "Discord application id; empty: no status is shown")
 
 option(ENABLE_MICROPROFILE "Enables microprofile capabilities" OFF)
 
