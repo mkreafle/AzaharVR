@@ -203,7 +203,7 @@ if(ENABLE_ALT_CORES)
     if (TARGET mesen_core) # light gun games: NES
         add_compile_definitions(HAVE_MESEN)
     endif()
-    if (LINUX) # consoles whose emulator is a libretro core the player adds (dlopen)
+    if (LINUX OR WIN32) # consoles whose emulator is a libretro core the player adds
         add_compile_definitions(HAVE_LIBRETRO_CORES)
     endif()
 endif()

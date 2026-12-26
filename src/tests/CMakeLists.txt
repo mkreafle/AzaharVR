@@ -291,7 +291,7 @@ if (TARGET frame_cores)
     if (TARGET mesen_core)
         target_sources(tests PRIVATE frame_cores/nes_core_tests.cpp)
     endif()
-    if (LINUX)
+    if (LINUX OR WIN32)
         target_sources(tests PRIVATE frame_cores/libretro_core_tests.cpp)
         add_library(fake_libretro_core MODULE EXCLUDE_FROM_ALL frame_cores/fake_libretro_core.cpp)
         target_include_directories(fake_libretro_core SYSTEM PRIVATE

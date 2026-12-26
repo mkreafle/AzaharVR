@@ -1,4 +1,4 @@
-# Azahar VR (the PC VR build): Linux x86-64 and Windows (MSVC) builds of this tree. Not a release:
+# Azahar Lightgun (the PC VR build): Linux x86-64 and Windows (MSVC) builds of this tree. Not a release:
 # the artifacts are for testing on a PC with SteamVR. Runs on a push to a ci/** branch or by hand
 # only; the Steam Frame's own build (portable.yml) is untouched. Modelled on upstream Azahar's
 # build.yml (its build container and its MSVC set-up).
@@ -55,24 +55,26 @@ jobs:
           QT_QPA_PLATFORM=offscreen build/bin/Release/tests "[frame_xr]"
       - name: Pack
         run: |
-          mkdir -p artifacts/azahar-vr
-          cp build/bin/Release/azahar artifacts/azahar-vr/
-          cp LICENSE.txt THIRD_PARTY_NOTICES.md artifacts/azahar-vr/
-          mkdir -p artifacts/azahar-vr/art artifacts/azahar-vr/shaders
-          cp steam-frame/art/*.png steam-frame/art/CREDITS.md dist/pcvr/art/NotoSans-* artifacts/azahar-vr/art/
-          cp steam-frame/shaders/*.slang steam-frame/shaders/*.slangp artifacts/azahar-vr/shaders/
+          mkdir -p artifacts/azaharlightgun
+          cp build/bin/Release/azahar artifacts/azaharlightgun/
+          cp LICENSE.txt THIRD_PARTY_NOTICES.md artifacts/azaharlightgun/
+          mkdir -p artifacts/azaharlightgun/art artifacts/azaharlightgun/shaders
+          cp steam-frame/art/*.png steam-frame/art/CREDITS.md dist/pcvr/art/NotoSans-* artifacts/azaharlightgun/art/
+          cp steam-frame/shaders/*.slang steam-frame/shaders/*.slangp artifacts/azaharlightgun/shaders/
           # its own Qt, so that it starts whatever Qt the player's system has
-          pc/stage-bundle.sh artifacts/azahar-vr
-          pc/check-bundle.sh artifacts/azahar-vr
-          OUT_NAME="azahar-vr${RELEASE_VERSION:+-$RELEASE_VERSION}-linux-x86_64.tar.gz"
-          tar -C artifacts -czf "artifacts/$OUT_NAME" azahar-vr
+          pc/stage-bundle.sh artifacts/azaharlightgun
+          pc/build-openxr-loader.sh artifacts/azaharlightgun
+          cp steam-frame/portable/licenses/*.txt artifacts/azaharlightgun/licenses/
+          pc/check-bundle.sh artifacts/azaharlightgun
+          OUT_NAME="azaharlightgun${RELEASE_VERSION:+-$RELEASE_VERSION}-linux-x86_64.tar.gz"
+          tar -C artifacts -czf "artifacts/$OUT_NAME" azaharlightgun
           (cd artifacts && sha256sum "$OUT_NAME" > SHA256SUMS-linux.txt)
       - name: Upload
         uses: actions/upload-artifact@v4
         with:
-          name: azahar-vr-linux-x86_64
+          name: azaharlightgun-linux-x86_64
           path: |
-            artifacts/azahar-vr*-linux-x86_64.tar.gz
+            artifacts/azaharlightgun*-linux-x86_64.tar.gz
             artifacts/SHA256SUMS-linux.txt
 
   windows-msvc:
@@ -169,19 +171,22 @@ jobs:
           cd "$GITHUB_WORKSPACE"
           cp "$(find D:/a/_temp/openxr -path '*/x64/bin/*' -name openxr_loader.dll | head -1)" build/bundle/
           mkdir -p build/bundle/art artifacts
+          cp build/bin/Release/mesen_core.dll build/bundle/ # NES and SNES (externals/mesen_cmake)
           cp LICENSE.txt THIRD_PARTY_NOTICES.md build/bundle/
+          mkdir -p build/bundle/licenses
+          cp steam-frame/portable/licenses/*.txt build/bundle/licenses/
           cp steam-frame/art/*.png steam-frame/art/CREDITS.md dist/pcvr/art/NotoSans-* build/bundle/art/
           mkdir -p build/bundle/certs build/bundle/shaders
           cp dist/pcvr/certs/cacert.pem build/bundle/certs/
           cp steam-frame/shaders/*.slang steam-frame/shaders/*.slangp build/bundle/shaders/
-          OUT_NAME="azahar-vr${RELEASE_VERSION:+-$RELEASE_VERSION}-windows-x86_64.zip"
+          OUT_NAME="azaharlightgun${RELEASE_VERSION:+-$RELEASE_VERSION}-windows-x86_64.zip"
           (cd build/bundle && 7z a -tzip "$GITHUB_WORKSPACE/artifacts/$OUT_NAME" . > /dev/null)
           (cd "$GITHUB_WORKSPACE/artifacts" && sha256sum "$OUT_NAME" > SHA256SUMS-windows.txt)
       - name: Upload
         if: ${{ matrix.frame_xr == 'ON' }}
         uses: actions/upload-artifact@v4
         with:
-          name: azahar-vr-windows-x86_64
+          name: azaharlightgun-windows-x86_64
           path: |
-            artifacts/azahar-vr*-windows-x86_64.zip
+            artifacts/azaharlightgun*-windows-x86_64.zip
             artifacts/SHA256SUMS-windows.txt

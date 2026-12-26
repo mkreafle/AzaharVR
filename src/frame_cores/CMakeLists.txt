@@ -88,14 +88,14 @@ target_link_libraries(frame_cores
         Threads::Threads
 )
 
-# Light gun games: Mesen2 (NES), where it is built (externals/mesen_cmake: Linux)
+# Light gun games: Mesen2 (NES), where it is built (externals/mesen_cmake: Linux, Windows)
 if (TARGET mesen_core)
     target_sources(frame_cores PRIVATE nes_core.cpp nes_core.h)
     target_link_libraries(frame_cores PRIVATE mesen_core)
 endif()
 
 # Genesis and Sega CD games, by a libretro core that is not part of the program
-if (LINUX)
+if (LINUX OR WIN32)
     target_sources(frame_cores PRIVATE libretro_core.cpp libretro_core.h)
     target_include_directories(frame_cores SYSTEM PRIVATE
         ${CMAKE_SOURCE_DIR}/externals/libretro-common/libretro-common/include)

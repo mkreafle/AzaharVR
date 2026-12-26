@@ -27,8 +27,34 @@
 #include "Utilities/FolderUtilities.h"
 #include "Utilities/VirtualFile.h"
 
+#ifdef _WIN32 // a resource of mesen_core.dll
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+namespace {
+std::string_view NesDatabase() {
+    static const std::string_view db = [] {
+        HMODULE dll = nullptr;
+        GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+                           reinterpret_cast<LPCWSTR>(&mesen_load), &dll);
+        const HRSRC found = FindResourceW(dll, MAKEINTRESOURCEW(1), MAKEINTRESOURCEW(10)); // RT_RCDATA
+        const HGLOBAL data = found ? LoadResource(dll, found) : nullptr;
+        return data ? std::string_view{static_cast<const char*>(LockResource(data)), SizeofResource(dll, found)}
+                    : std::string_view{};
+    }();
+    return db;
+}
+} // namespace
+#else
 extern "C" const char mesen_nes_db[];
 extern "C" const size_t mesen_nes_db_size;
+namespace {
+std::string_view NesDatabase() {
+    return {mesen_nes_db, mesen_nes_db_size};
+}
+} // namespace
+#endif
 
 namespace {
 
@@ -207,7 +233,7 @@ void LoadDatabase() {
     static bool loaded = false;
     if (!loaded) {
         loaded = true;
-        std::istringstream db(string(mesen_nes_db, mesen_nes_db_size));
+        std::istringstream db{string(NesDatabase())};
         GameDatabase::LoadGameDb(db);
         std::istringstream guns{string(kComboCartridges)};
         GameDatabase::LoadGameDb(guns);
@@ -348,7 +374,7 @@ int mesen_rom_uses_light_gun(const void* rom, size_t size) {
     const uint32_t crc = CRC32::GetCRC(const_cast<uint8_t*>(data) + start, size - start);
     int type = ControllerTypeOf(kComboCartridges, crc);
     if (type < 0) {
-        type = ControllerTypeOf({mesen_nes_db, mesen_nes_db_size}, crc);
+        type = ControllerTypeOf(NesDatabase(), crc);
     }
     if (type < 0 && (data[7] & 0x0C) == 8) {
         type = data[15] & 0x3F; // NES 2.0 says it itself

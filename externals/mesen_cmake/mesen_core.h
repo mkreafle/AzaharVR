@@ -11,6 +11,14 @@
 extern "C" {
 #endif
 
+#ifndef _WIN32
+#define MESEN_API
+#elif defined(MESEN_BUILD) /* mesen_core.dll */
+#define MESEN_API __declspec(dllexport)
+#else
+#define MESEN_API __declspec(dllimport)
+#endif
+
 typedef struct MesenGame MesenGame;
 
 enum MesenButton {
@@ -45,23 +53,23 @@ typedef struct MesenFrame {
 
 /* Loads an NES game (.nes, in memory). `name`: without a folder, names the save. `save_dir`: where
  * the save goes. Null when it is no NES game or one Mesen does not know. */
-MesenGame* mesen_load(const void* rom, size_t size, const char* name, const char* save_dir);
+MESEN_API MesenGame* mesen_load(const void* rom, size_t size, const char* name, const char* save_dir);
 /* The same for an SNES game (.sfc, .smc). `super_scope`: plug one in the second port, else a second
  * pad nobody holds. `firmware_dir`: where the files of the cartridges' own chips are (dsp1.rom...). */
-MesenGame* mesen_load_snes(const void* rom, size_t size, const char* name, const char* save_dir,
+MESEN_API MesenGame* mesen_load_snes(const void* rom, size_t size, const char* name, const char* save_dir,
                            const char* firmware_dir, int super_scope);
-void mesen_free(MesenGame* game); /* writes the save */
+MESEN_API void mesen_free(MesenGame* game); /* writes the save */
 /* Whether a whole .nes file is a game that uses the light gun, by the game database. Any thread. */
-int mesen_rom_uses_light_gun(const void* rom, size_t size);
-void mesen_reset(MesenGame* game);
-int mesen_run_frame(MesenGame* game, const MesenInput* input, MesenFrame* out); /* 0: failed */
-double mesen_fps(MesenGame* game);
-uint32_t mesen_sample_rate(void);
-int mesen_has_light_gun(MesenGame* game);
-void mesen_flush_save(MesenGame* game);
+MESEN_API int mesen_rom_uses_light_gun(const void* rom, size_t size);
+MESEN_API void mesen_reset(MesenGame* game);
+MESEN_API int mesen_run_frame(MesenGame* game, const MesenInput* input, MesenFrame* out); /* 0: failed */
+MESEN_API double mesen_fps(MesenGame* game);
+MESEN_API uint32_t mesen_sample_rate(void);
+MESEN_API int mesen_has_light_gun(MesenGame* game);
+MESEN_API void mesen_flush_save(MesenGame* game);
 /* The state's size, or 0; `out` (null: only the size) gets it when `capacity` is enough. */
-size_t mesen_save_state(MesenGame* game, void* out, size_t capacity);
-int mesen_load_state(MesenGame* game, const void* data, size_t size);
+MESEN_API size_t mesen_save_state(MesenGame* game, void* out, size_t capacity);
+MESEN_API int mesen_load_state(MesenGame* game, const void* data, size_t size);
 
 #ifdef __cplusplus
 }

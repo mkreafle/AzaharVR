@@ -182,6 +182,8 @@ Azahar for Frame talks to SteamVR through OpenXR (https://www.khronos.org/openxr
 - The OpenXR loader that runs on the Frame is SteamVR's own
   (`/opt/steamvr/bin/linuxarm64/libopenxr_loader.so`). It is not part of this
   repository or of the release.
+- The PC packages carry Khronos's own OpenXR loader 1.1.49, from the OpenXR-SDK, unmodified, under the
+  Apache License 2.0.
 - The Android APKs carry Khronos's own OpenXR loader for Android 1.1.65, from the
   OpenXR-SDK-Source, unmodified, under the Apache License 2.0.
 

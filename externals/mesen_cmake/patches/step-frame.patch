@@ -126,3 +126,37 @@ index 8263795..a6d1aa0 100644
  	if(_frameChanged) {
  		//Last frame isn't done decoding yet - sometimes Signal() introduces a 25-30ms delay
  		while(_frameChanged) {
+diff --git a/Utilities/UTF8Util.h b/Utilities/UTF8Util.h
+index 69c71a4..9abe6d2 100644
+--- a/Utilities/UTF8Util.h
++++ b/Utilities/UTF8Util.h
+@@ -1,6 +1,7 @@
+ #pragma once
+ 
+ #include <fstream>
++#include <filesystem>
+ 
+ namespace utf8 {
+ 	class utf8
+@@ -15,17 +16,17 @@ namespace utf8 {
+ 	class ifstream : public std::ifstream
+ 	{
+ 	public:
+-		ifstream(const std::string& _Str, ios_base::openmode _Mode = ios_base::in, int _Prot = (int)ios_base::_Openprot) : std::ifstream(utf8::decode(_Str), _Mode, _Prot) { }
++		ifstream(const std::string& _Str, ios_base::openmode _Mode = ios_base::in) : std::ifstream(std::filesystem::path(utf8::decode(_Str)), _Mode) { }
+ 		ifstream() : std::ifstream() { }
+-		void open(const std::string& _Str, ios_base::openmode _Mode = ios_base::in, int _Prot = (int)ios_base::_Openprot)	{ std::ifstream::open(utf8::decode(_Str), _Mode, _Prot); }
++		void open(const std::string& _Str, ios_base::openmode _Mode = ios_base::in)	{ std::ifstream::open(std::filesystem::path(utf8::decode(_Str)), _Mode); }
+ 	};
+ 
+ 	class ofstream : public std::ofstream
+ 	{
+ 	public:
+-		ofstream(const std::string& _Str, ios_base::openmode _Mode = ios_base::in, int _Prot = (int)ios_base::_Openprot) : std::ofstream(utf8::decode(_Str), _Mode, _Prot) { }
++		ofstream(const std::string& _Str, ios_base::openmode _Mode = ios_base::in) : std::ofstream(std::filesystem::path(utf8::decode(_Str)), _Mode) { }
+ 		ofstream() : std::ofstream() { }
+-		void open(const std::string& _Str, ios_base::openmode _Mode = ios_base::in, int _Prot = (int)ios_base::_Openprot) { std::ofstream::open(utf8::decode(_Str), _Mode, _Prot); }
++		void open(const std::string& _Str, ios_base::openmode _Mode = ios_base::in) { std::ofstream::open(std::filesystem::path(utf8::decode(_Str)), _Mode); }
+ 	};
+ #else
+ 	using std::ifstream;

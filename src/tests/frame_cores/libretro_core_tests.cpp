@@ -17,6 +17,12 @@
 #include "frame_cores/libretro_core.h"
 #include "frame_cores/rom_info.h"
 
+#ifdef _WIN32
+#define CORE_EXT ".dll"
+#else
+#define CORE_EXT ".so"
+#endif
+
 namespace {
 
 namespace fs = std::filesystem;
@@ -57,7 +63,7 @@ std::string Cartridge(const std::string& name = "SOME GAME") {
 CorePaths WithCore(const Folder& folder) {
     fs::create_directories(folder.path / "user" / "cores");
     fs::copy_file(FAKE_LIBRETRO_CORE,
-                  folder.path / "user" / "cores" / "genesis_plus_gx_libretro.so",
+                  folder.path / "user" / "cores" / "genesis_plus_gx_libretro" CORE_EXT,
                   fs::copy_options::overwrite_existing);
     CorePaths paths;
     paths.data_dir = (folder.path / "user").string();
@@ -123,9 +129,9 @@ TEST_CASE("Genesis and Sega CD: game files are known by what is in them", "[fram
     CHECK(ProbeRom(file("x.bin", At(0x400, {{0x100, "SEGA 32X        "}})))->needs_32x);
     CHECK(ProbeRom(file("Some Game.32x", Cartridge()))->needs_32x);
     CHECK(std::string(LibretroSystemOf(CoreKind::SegaCD, true)->core_file) ==
-          "picodrive_libretro.so");
+          "picodrive_libretro" CORE_EXT);
     CHECK(std::string(LibretroSystemOf(CoreKind::SegaCD)->core_file) ==
-          "genesis_plus_gx_libretro.so");
+          "genesis_plus_gx_libretro" CORE_EXT);
 }
 
 TEST_CASE("libretro core: what is missing is said", "[frame_cores][sega]") {
@@ -140,7 +146,7 @@ TEST_CASE("libretro core: what is missing is said", "[frame_cores][sega]") {
 
     LibretroCore none{CoreKind::Genesis};
     CHECK_FALSE(none.Load((folder.path / "g.md").string(), paths, {}));
-    CHECK(none.LoadError().find("genesis_plus_gx_libretro.so") != std::string::npos);
+    CHECK(none.LoadError().find("genesis_plus_gx_libretro" CORE_EXT) != std::string::npos);
     AltCoreHost host;
     CHECK_FALSE(host.Boot((folder.path / "g.md").string(), paths.data_dir, true, {}));
     CHECK(host.BootError() == none.LoadError());
@@ -151,12 +157,12 @@ TEST_CASE("libretro core: what is missing is said", "[frame_cores][sega]") {
     CHECK(cd.LoadError().find("bios_CD_U.bin") != std::string::npos);
     // beside the roms folder, as on a card
     Write(folder.path / "card" / "bios" / "bios_CD_U.bin", "bios");
-    CHECK(FindBiosFolder(*LibretroSystemOf(CoreKind::SegaCD), paths.bios_dir, disc.string()) ==
-          (folder.path / "card" / "bios").string());
+    CHECK(fs::path(FindBiosFolder(*LibretroSystemOf(CoreKind::SegaCD), paths.bios_dir, disc.string())) ==
+          folder.path / "card" / "bios");
     CHECK(cd.Load(disc.string(), paths, {}));
     cd.Unload();
 
-    Write(folder.path / "user" / "cores" / "genesis_plus_gx_libretro.so", "no program");
+    Write(folder.path / "user" / "cores" / "genesis_plus_gx_libretro" CORE_EXT, "no program");
     CHECK_FALSE(none.Load((folder.path / "g.md").string(), paths, {}));
     CHECK(none.LoadError().find("could not be opened") != std::string::npos);
 }
@@ -261,8 +267,8 @@ TEST_CASE("Arcade games: known by their zip's name, with the gun as the first pl
     CHECK(DetectCoreKind(file("mame/420uaa04.chd", disc)) == CoreKind::SegaCD);
 
     CorePaths paths = WithCore(folder);
-    fs::copy_file(folder.path / "user" / "cores" / "genesis_plus_gx_libretro.so",
-                  folder.path / "user" / "cores" / "mame2003_plus_libretro.so");
+    fs::copy_file(folder.path / "user" / "cores" / "genesis_plus_gx_libretro" CORE_EXT,
+                  folder.path / "user" / "cores" / "mame2003_plus_libretro" CORE_EXT);
     LibretroCore core{CoreKind::Arcade};
     REQUIRE(core.Load(rom, paths, {}));
     CHECK_FALSE(fs::exists(fs::path(paths.game_dir) / "ptblank.zip")); // not unpacked or copied

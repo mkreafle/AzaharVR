@@ -1,12 +1,20 @@
 # AzaharVR light guns: Mesen2 (externals/mesen2, GPLv3) as one object file that shows only
 # mesen_core.h. Mesen has some 1400 global class names (Emulator, Timer, Serializer, blip_buf...);
 # linked as they are, they would meet melonDS's, mGBA's and Azahar's. So its objects are joined with
-# ld -r and every other symbol is made local. GNU ld and objcopy: Linux only.
+# ld -r and every other symbol is made local. That is GNU ld and objcopy: on Windows the same is a
+# library of its own, mesen_core.dll, which goes beside the program.
 cmake_minimum_required(VERSION 3.20)
 
 find_package(Git REQUIRED)
 find_package(Threads REQUIRED)
-enable_language(ASM)
+if (WIN32)
+    enable_language(RC)
+    if (COMMAND alt_cores_compiler) # clang-cl, as for the DS and GBA cores
+        alt_cores_compiler()
+    endif()
+else()
+    enable_language(ASM)
+endif()
 
 # A patched copy in the build folder; the submodule stays untouched (as gbads_cmake does for mGBA).
 set(MESEN_STOCK_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../mesen2")
@@ -42,6 +50,29 @@ endif()
 file(GLOB_RECURSE MESEN_SOURCES CONFIGURE_DEPENDS
     "${MESEN_DIR}/Core/*.cpp" "${MESEN_DIR}/Utilities/*.cpp" "${MESEN_DIR}/Utilities/*.c"
     "${MESEN_DIR}/Lua/*.c" "${MESEN_DIR}/SevenZip/*.c")
+
+if (WIN32)
+    list(FILTER MESEN_SOURCES EXCLUDE REGEX "/Lua/(unix[a-z]*|serial)\\.c$") # as in Mesen's own project
+    set(MESEN_DB_RC "${CMAKE_CURRENT_BINARY_DIR}/mesen_nes_db.rc")
+    file(CONFIGURE OUTPUT "${MESEN_DB_RC}" @ONLY CONTENT "1 10 \"@MESEN_DIR@/MesenNesDB.txt\"\n")
+    add_library(mesen_core SHARED EXCLUDE_FROM_ALL ${MESEN_SOURCES} mesen_core.cpp mesen_core.h "${MESEN_DB_RC}")
+    target_include_directories(mesen_core PRIVATE "${MESEN_DIR}" "${MESEN_DIR}/Core" "${MESEN_DIR}/Utilities")
+    target_include_directories(mesen_core INTERFACE "${CMAKE_CURRENT_SOURCE_DIR}")
+    target_include_directories(mesen_core PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+    target_compile_definitions(mesen_core PRIVATE MESEN_BUILD NOMINMAX
+        _CRT_SECURE_NO_WARNINGS)
+    # not the project's: Mesen is C++17, and its files come without /utf-8's byte order mark
+    target_compile_options(mesen_core PRIVATE
+        $<$<AND:$<BOOL:${MSVC}>,$<COMPILE_LANGUAGE:C,CXX>>:/W0;/utf-8;/bigobj;/EHsc>
+        $<$<AND:$<NOT:$<BOOL:${MSVC}>>,$<COMPILE_LANGUAGE:C,CXX>>:-w;-Wa,-mbig-obj>)
+    set_target_properties(mesen_core PROPERTIES
+        PREFIX "" OUTPUT_NAME mesen_core
+        CXX_STANDARD 17 CXX_EXTENSIONS ON
+        INTERPROCEDURAL_OPTIMIZATION OFF
+        UNITY_BUILD OFF)
+    target_link_libraries(mesen_core PRIVATE ws2_32 winmm)
+    return()
+endif()
 
 # The game database: names the light gun games and the port each has its gun in
 set(MESEN_DB_ASM "${CMAKE_CURRENT_BINARY_DIR}/mesen_nes_db.S")

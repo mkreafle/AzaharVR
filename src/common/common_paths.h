@@ -24,7 +24,7 @@
 #else
 #ifdef _WIN32
 #ifdef AZAHARVR_PC // AzaharVR: its own folder, apart from Azahar's
-#define EMU_DATA_DIR "AzaharVR"
+#define EMU_DATA_DIR "AzaharLightgun" // AzaharVR lightgun: not Azahar VR's
 #else
 #define EMU_DATA_DIR "Azahar"
 #endif

@@ -1038,6 +1038,8 @@ void Module::LoadMCUConfig() {
 }
 
 void Module::SaveMCUConfig() {
+    // AzaharVR: a new install has no sysdata folder yet
+    FileUtil::CreateFullPath(FileUtil::GetUserPath(FileUtil::UserPath::SysDataDir));
     FileUtil::IOFile mcu_data_file(
         fmt::format("{}/mcu.dat", FileUtil::GetUserPath(FileUtil::UserPath::SysDataDir)), "wb");
 
@@ -1127,6 +1129,8 @@ std::string& Module::GetMacAddress() {
 }
 
 void Module::SaveMacAddress() {
+    // AzaharVR: a new install has no sysdata folder yet
+    FileUtil::CreateFullPath(FileUtil::GetUserPath(FileUtil::UserPath::SysDataDir));
     FileUtil::IOFile mac_address_file(
         fmt::format("{}/mac.txt", FileUtil::GetUserPath(FileUtil::UserPath::SysDataDir)), "wb");
 

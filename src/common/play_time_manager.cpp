@@ -64,6 +64,7 @@ std::string GetCurrentUserPlayTimePath() {
 [[nodiscard]] bool WritePlayTimeFile(const PlayTimeDatabase& play_time_db) {
     const auto filepath = GetCurrentUserPlayTimePath();
 
+    FileUtil::CreateFullPath(filepath); // AzaharVR: a new install has no sysdata folder yet
     FileUtil::IOFile file{filepath, "wb"};
     if (!file.IsOpen()) {
         LOG_ERROR(Frontend, "Failed to open play time file: {}", filepath);

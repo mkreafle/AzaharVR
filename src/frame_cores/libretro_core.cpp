@@ -16,7 +16,18 @@
 #include <iterator>
 #include <map>
 
+#ifdef _WIN32
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#undef ERROR // common/logging has one
+#else
 #include <dlfcn.h>
+#endif
 #include <fmt/format.h>
 #include <libretro.h>
 
@@ -31,24 +42,30 @@ namespace {
 using Common::AltCore::CoreKind;
 namespace fs = std::filesystem;
 
+#ifdef _WIN32
+#define CORE_FILE(name) name "_libretro.dll"
+#else
+#define CORE_FILE(name) name "_libretro.so"
+#endif
+
 const std::array<LibretroSystem, 5> kSystems{{
-    {CoreKind::Genesis, false, "Genesis", "Genesis Plus GX", "genesis_plus_gx_libretro.so", {}},
+    {CoreKind::Genesis, false, "Genesis", "Genesis Plus GX", CORE_FILE("genesis_plus_gx"), {}},
     {CoreKind::SegaCD,
      false,
      "Sega CD",
      "Genesis Plus GX",
-     "genesis_plus_gx_libretro.so",
+     CORE_FILE("genesis_plus_gx"),
      {"bios_CD_U.bin", "bios_CD_E.bin", "bios_CD_J.bin"}},
     // Genesis Plus GX has no 32X. PicoDrive's own releases have no light gun:
     // steam-frame/dev/build-cores.sh builds it with one
-    {CoreKind::Genesis, true, "Sega 32X", "PicoDrive", "picodrive_libretro.so", {}},
+    {CoreKind::Genesis, true, "Sega 32X", "PicoDrive", CORE_FILE("picodrive"), {}},
     {CoreKind::SegaCD,
      true,
      "Sega CD 32X",
      "PicoDrive",
-     "picodrive_libretro.so",
+     CORE_FILE("picodrive"),
      {"bios_CD_U.bin", "bios_CD_E.bin", "bios_CD_J.bin"}},
-    {CoreKind::Arcade, false, "Arcade", "MAME 2003-Plus", "mame2003_plus_libretro.so", {}},
+    {CoreKind::Arcade, false, "Arcade", "MAME 2003-Plus", CORE_FILE("mame2003_plus"), {}},
 }};
 
 /// Answers that are not a core's own default.
@@ -60,6 +77,42 @@ const std::map<std::string, std::string, std::less<>> kOptions{
     {"mame2003-plus_skip_disclaimer", "enabled"},
     {"mame2003-plus_skip_warnings", "enabled"},
 };
+
+// A core's file, opened with its symbols kept to itself.
+#ifdef _WIN32
+void* OpenCore(const std::string& path, std::string& why) {
+    // its own folder is searched for what it needs, as well as the system's
+    const HMODULE module = LoadLibraryExW(FsPath(path).make_preferred().c_str(), nullptr,
+                                          LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | LOAD_LIBRARY_SEARCH_DEFAULT_DIRS);
+    if (!module) {
+        const DWORD error = GetLastError();
+        why = error == ERROR_BAD_EXE_FORMAT ? "it is not a 64-bit Windows core"
+                                            : fmt::format("Windows error {}", error);
+    }
+    return reinterpret_cast<void*>(module);
+}
+void* CoreSymbol(void* library, const char* name) {
+    return reinterpret_cast<void*>(GetProcAddress(static_cast<HMODULE>(library), name));
+}
+void CloseCore(void* library) {
+    FreeLibrary(static_cast<HMODULE>(library));
+}
+#else
+void* OpenCore(const std::string& path, std::string& why) {
+    void* const library = dlopen(path.c_str(), RTLD_NOW | RTLD_LOCAL);
+    if (!library) {
+        const char* const text = dlerror();
+        why = text ? text : "?";
+    }
+    return library;
+}
+void* CoreSymbol(void* library, const char* name) {
+    return dlsym(library, name);
+}
+void CloseCore(void* library) {
+    dlclose(library);
+}
+#endif
 
 struct Functions {
     decltype(&::retro_set_environment) set_environment;
@@ -440,15 +493,15 @@ int16_t LibretroCore::Impl::InputOf(unsigned port, unsigned device, unsigned id)
 }
 
 bool LibretroCore::Impl::OpenLibrary(const std::string& path) {
-    library = dlopen(path.c_str(), RTLD_NOW | RTLD_LOCAL);
+    std::string why;
+    library = OpenCore(path, why);
     if (!library) {
-        const char* const why = dlerror();
-        return Fail(fmt::format("{} could not be opened: {}", path, why ? why : "?"));
+        return Fail(fmt::format("{} could not be opened: {}", path, why));
     }
     bool all = true;
     const auto find = [&](auto& function, const char* name) {
         function = reinterpret_cast<std::remove_reference_t<decltype(function)>>(
-            dlsym(library, name));
+            CoreSymbol(library, name));
         all = all && function;
     };
 #define FIND(name) find(core.name, "retro_" #name)
@@ -538,7 +591,7 @@ void LibretroCore::Impl::Close() {
         started = false;
     }
     if (library) {
-        dlclose(library); // its next game starts from nothing
+        CloseCore(library); // its next game starts from nothing
         library = nullptr;
     }
     core = {};

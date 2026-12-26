@@ -27,17 +27,25 @@ No games, BIOS files or emulator cores are included. [Which games work](docs/LIG
 
 3. Start **Azahar Lightgun** from your Steam library and add the folder with your games.
 
+### PC VR (test version)
+
+The PC version is for headsets that work with SteamVR. It is a test version: it has had little play in a headset, and reports are welcome.
+
+- **Linux**: unpack `azaharlightgun-<version>-linux-x86_64.tar.gz` anywhere and start `azahar` in its folder.
+
+Start SteamVR first, then the app.
+
 ### Cores and BIOS files
 
 NES and SNES games need nothing more. The others need a core, which you download yourself because its licence does not allow commercial use. Unzip it into the `cores` folder. If one is missing, the app names the file and the folder when you start the game.
 
-| Games | Core | Steam Frame | PC (Linux) |
-|---|---|---|---|
-| Genesis, Sega CD | Genesis Plus GX | [download](https://buildbot.libretro.com/nightly/linux/aarch64/latest/genesis_plus_gx_libretro.so.zip) | [download](https://buildbot.libretro.com/nightly/linux/x86_64/latest/genesis_plus_gx_libretro.so.zip) |
-| Arcade | MAME 2003-Plus | [download](https://buildbot.libretro.com/nightly/linux/aarch64/latest/mame2003_plus_libretro.so.zip) | [download](https://buildbot.libretro.com/nightly/linux/x86_64/latest/mame2003_plus_libretro.so.zip) |
-| 32X | PicoDrive, with this repository's light gun patch | [build it](steam-frame/dev/build-cores.sh) | |
+| Games | Core | Steam Frame | Linux PC | Windows PC |
+|---|---|---|---|---|
+| Genesis, Sega CD | Genesis Plus GX | [download](https://buildbot.libretro.com/nightly/linux/aarch64/latest/genesis_plus_gx_libretro.so.zip) | [download](https://buildbot.libretro.com/nightly/linux/x86_64/latest/genesis_plus_gx_libretro.so.zip) | [download](https://buildbot.libretro.com/nightly/windows/x86_64/latest/genesis_plus_gx_libretro.dll.zip) |
+| Arcade | MAME 2003-Plus | [download](https://buildbot.libretro.com/nightly/linux/aarch64/latest/mame2003_plus_libretro.so.zip) | [download](https://buildbot.libretro.com/nightly/linux/x86_64/latest/mame2003_plus_libretro.so.zip) | [download](https://buildbot.libretro.com/nightly/windows/x86_64/latest/mame2003_plus_libretro.dll.zip) |
+| 32X | PicoDrive, with this repository's light gun patch | [build it](steam-frame/dev/build-cores.sh) | | |
 
-On the Frame the folder is `~/.local/share/AzaharLightgun/user/cores`. Sega CD games also need a BIOS file, `bios_CD_U.bin` for US games. Put it in a folder named `bios` inside your games folder, or in any folder above it.
+On the Frame the folder is `~/.local/share/AzaharLightgun/user/cores`, on a Linux PC `~/.local/share/azahar-lightgun/cores` and on Windows `%APPDATA%\AzaharLightgun\cores`. Sega CD games also need a BIOS file, `bios_CD_U.bin` for US games. Put it in a folder named `bios` inside your games folder, or in any folder above it.
 
 ### Problems
 
