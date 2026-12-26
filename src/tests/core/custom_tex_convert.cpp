@@ -34,7 +34,9 @@ fs::path TempDir(const std::string& name) {
         fs::temp_directory_path() / ("azf-convert-" + name + "-" + std::to_string(::getpid()));
     fs::remove_all(p);
     fs::create_directories(p);
-    return p;
+    // AzaharVR: the full name, as the converter writes it: Windows' temporary folder can have a
+    // short one (C:/Users/RUNNER~1)
+    return fs::canonical(p);
 }
 
 void Write(const fs::path& path, const std::string& text) {

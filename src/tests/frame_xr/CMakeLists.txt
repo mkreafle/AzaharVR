@@ -29,4 +29,8 @@ add_executable(frame_xr_picker_tests
 )
 target_link_libraries(frame_xr_picker_tests PRIVATE frame_xr_picker_core frame_xr_menu catch2)
 target_link_libraries(frame_xr_picker_tests PRIVATE fmt) # AzaharVR statsorder: stats_rows.cpp
-add_test(NAME frame_xr_picker_tests COMMAND frame_xr_picker_tests)
+# AzaharVR: in parts, which can run side by side: all of them take minutes
+foreach(_part RANGE 31)
+    add_test(NAME frame_xr_picker_tests_${_part}
+        COMMAND frame_xr_picker_tests --shard-count 32 --shard-index ${_part})
+endforeach()

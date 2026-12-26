@@ -636,9 +636,10 @@ TEST_CASE("Sections: Light Gun only with a console's light gun", "[frame_xr][tab
     core.has_light_gun = true;
     CHECK(ControlsSectionShown(ControlsSection::LightGun, core));
     MenuModel m = Game(core);
+    // every Play Space has a 3D one: its rows while what they belong to is on
     CHECK(ControlsRows(m, ControlsSection::LightGun) ==
-          std::set<Id>{Id::GunShotStyle, Id::GunLaserLine, Id::GunPlaySpace});
-    // a Play Space in 3D: its rows while what they belong to is on
+          std::set<Id>{Id::GunShotStyle, Id::GunLaserLine, Id::GunPlaySpace, Id::GunPlaySpace3d,
+                       Id::GunPlaySpaceFog});
     m.core.play_space = Common::AltCore::PlaySpace::OldWest;
     CHECK(ControlsRows(m, ControlsSection::LightGun) ==
           std::set<Id>{Id::GunShotStyle, Id::GunLaserLine, Id::GunPlaySpace, Id::GunPlaySpace3d,

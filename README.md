@@ -31,6 +31,9 @@ No games, BIOS files or emulator cores are included. [Which games work](docs/LIG
 
 The PC version is for headsets that work with SteamVR. It is a test version: it has had little play in a headset, and reports are welcome.
 
+Download it from [Releases](https://github.com/mkreafle/AzaharVR/releases):
+
+- **Windows**: unzip `azaharlightgun-<version>-windows-x86_64.zip` anywhere and start `azahar.exe`. The app is not signed: if Windows warns about it, choose **More info**, then **Run anyway**. If `MSVCP140.dll` or `VCRUNTIME140.dll` is missing, install Microsoft's [Visual C++ runtime](https://aka.ms/vc14/vc_redist.x64.exe).
 - **Linux**: unpack `azaharlightgun-<version>-linux-x86_64.tar.gz` anywhere and start `azahar` in its folder.
 
 Start SteamVR first, then the app.

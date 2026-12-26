@@ -213,8 +213,10 @@ TEST_CASE("Test switches: the file read again while running", "[frame_xr][test_s
     file.Write("AZAHARFRAME_IMMERSIVE_TAG_OFFSET=-1\nAZAHARFRAME_IMMERSIVE_LOCAL=0\n");
 
     FTS::LiveFile live(std::string(), &GetFakeEnv);
-    std::ifstream in(file.path);
-    live.Start(file.path, FTS::Parse(in), {"AZAHARFRAME_IMMERSIVE_LOCAL"});
+    {
+        std::ifstream in(file.path); // closed again: Windows does not delete an open file
+        live.Start(file.path, FTS::Parse(in), {"AZAHARFRAME_IMMERSIVE_LOCAL"});
+    }
     CHECK(live.Value("AZAHARFRAME_IMMERSIVE_TAG_OFFSET") == std::optional<std::string>("-1"));
     CHECK(live.Value("AZAHARFRAME_IMMERSIVE_LOCAL") == std::optional<std::string>("1"));
     CHECK(live.Value("AZAHARFRAME_IMMERSIVE_FOV") == std::optional<std::string>("60"));

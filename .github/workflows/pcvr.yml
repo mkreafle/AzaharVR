@@ -171,7 +171,11 @@ jobs:
         run: |
           cd build
           # Each test on its own ("tests" is all of them again); a stuck one is stopped and named
-          ctest --output-on-failure --timeout 120 -E '^tests$' -C Release || echo "::error ::Test error occurred on Windows build"
+          ctest --output-on-failure --timeout 120 -E '^(tests|frame_xr_picker_tests.*)$' -C Release || echo "::error ::Test error occurred on Windows build"
+          # The VR menu's and picker's: long ones, in parts
+          if [ "${{ matrix.frame_xr }}" = ON ]; then
+            ctest --output-on-failure --timeout 600 -j 4 -R '^frame_xr_picker_tests' -C Release || echo "::error ::Menu test error occurred on Windows build"
+          fi
       - name: Unit tests of the DS and GBA cores
         if: ${{ matrix.frame_xr == 'ON' }}
         timeout-minutes: 15
