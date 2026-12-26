@@ -225,8 +225,11 @@ add_library(frame_xr STATIC EXCLUDE_FROM_ALL
     vis/play_space.h
     vis/town_renderer.cpp
     vis/town_renderer.h
+    vis/scene_3d.h
+    vis/scene_kit.h
+    vis/scenes_night.cpp
+    vis/scenes_wide.cpp
     vis/town_scene.cpp
-    vis/town_scene.h
     vis/town_shaders.h
     vis/shot_art.cpp
     vis/shot_art.h

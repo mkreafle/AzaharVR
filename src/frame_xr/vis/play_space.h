@@ -22,30 +22,20 @@ namespace FrameXr::Vis {
 using Common::AltCore::PlaySpace;
 
 /// The setting's values, by the names both menus show: new ones go at the end.
-inline constexpr std::array<const char*, 6> kPlaySpaceNames{
-    "Automatic", "Off", "Meadow", "Old West Town", "Future War", "Deep Space"};
+inline constexpr std::array<const char*, 9> kPlaySpaceNames{
+    "Automatic",  "Off",         "Meadow",        "Old West Town", "Future War",
+    "Deep Space", "City Street", "Zombie Island", "Fairground"};
 
-/// What the setting shows in a game whose own play space is `own`.
+/// What the setting shows in a game whose own play space is `own`: after Automatic and Off, the
+/// names are in PlaySpace's order.
 constexpr PlaySpace PlaySpaceFor(uint32_t setting, PlaySpace own) {
-    switch (setting) {
-    case 1:
-        return PlaySpace::None;
-    case 2:
-        return PlaySpace::DuckHunt;
-    case 3:
-        return PlaySpace::OldWest;
-    case 4:
-        return PlaySpace::FutureWar;
-    case 5:
-        return PlaySpace::Space;
-    default:
-        return own;
-    }
+    return setting == 0 || setting >= kPlaySpaceNames.size() ? own
+                                                             : static_cast<PlaySpace>(setting - 1);
 }
 
-/// It is also a place of its own, in 3D (town_scene.h; Settings::values.vr_gun_play_space_3d).
-constexpr bool Has3dPlaySpace(PlaySpace space) {
-    return space == PlaySpace::OldWest;
+/// Ground Fog shows in its 3D place (scene_3d.h; Settings::values.vr_gun_play_space_fog).
+constexpr bool HasGroundFog(PlaySpace space) {
+    return space != PlaySpace::None && space != PlaySpace::Space;
 }
 
 constexpr int kSpaceArtW = 768;

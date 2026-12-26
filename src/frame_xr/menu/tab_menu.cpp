@@ -5080,10 +5080,12 @@ void TabMenu::DrawControls(Kit& kit, const MenuModel& model, const MenuView& vie
     const float aim_block_h = kChoiceH * static_cast<float>(aim_rows.size());
     const bool gun_rows = section == ControlsSection::LightGun; // AzaharVR lightgun
     const bool space_row = gun_rows && RowApplies(Id::GunPlaySpace, model.core);
+    const auto shown_space = Vis::PlaySpaceFor(static_cast<uint32_t>(model.gun_play_space),
+                                               model.core.play_space);
     const bool space_3d_row =
-        space_row && Vis::Has3dPlaySpace(Vis::PlaySpaceFor(
-                         static_cast<uint32_t>(model.gun_play_space), model.core.play_space));
-    const bool fog_row = space_3d_row && model.gun_play_space_3d;
+        space_row && shown_space != Common::AltCore::PlaySpace::None;
+    const bool fog_row =
+        space_3d_row && model.gun_play_space_3d && Vis::HasGroundFog(shown_space);
     const bool chimes_row = gun_rows && Vis::ShotStyleFrom(static_cast<uint32_t>(
                                             model.gun_shot_style)) == Vis::ShotStyle::MusicNotes;
     const float gun_h =

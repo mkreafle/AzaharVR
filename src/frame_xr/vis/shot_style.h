@@ -49,7 +49,7 @@ inline constexpr const char* kPlaySpaceTip =
     "Scenery around the screen in light gun games. Automatic shows the scene made for the game, if it has one.";
 inline constexpr const char* kPlaySpace3dLabel = "3D Play Space";
 inline constexpr const char* kPlaySpace3dTip =
-    "Stand inside the Old West Town in 3D. Off shows the flat scenery.";
+    "Stand inside the Play Space in 3D. Off shows the flat scenery.";
 inline constexpr const char* kPlaySpaceFogLabel = "Ground Fog";
 inline constexpr const char* kPlaySpaceFogTip = "Low fog that drifts through a 3D Play Space.";
 

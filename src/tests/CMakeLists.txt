@@ -59,6 +59,8 @@ add_executable(tests
     ../frame_xr/vis/projectile.cpp # AzaharFrame kiuflash
     ../frame_xr/vis/gun_shots.cpp # AzaharVR lightgun
     ../frame_xr/vis/town_scene.cpp
+    ../frame_xr/vis/scenes_night.cpp
+    ../frame_xr/vis/scenes_wide.cpp
     ../frame_xr/vis/play_space.cpp
     ../frame_xr/vis/shot_art.cpp
     frame_xr/gun_shots.cpp
@@ -171,6 +173,8 @@ add_executable(tests
     common/stereo_projection_tests.cpp
     common/cpu_affinity.cpp
     common/xr_pacer.cpp # AzaharFrame pacing
+    ../citra_qt/discord_ipc.cpp # AzaharVR presence
+    citra_qt/discord_ipc.cpp # AzaharVR presence
     ../citra_qt/update_version.cpp # AzaharVR updatecheck
     citra_qt/update_version.cpp # AzaharVR updatecheck
     ../citra_qt/update_checker.cpp # AzaharVR updatecheck: the stoppable GET

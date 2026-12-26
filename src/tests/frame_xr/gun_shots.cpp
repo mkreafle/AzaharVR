@@ -114,7 +114,8 @@ TEST_CASE("Shots: they keep their places, and there are never more than four",
 
 TEST_CASE("Play Space: the scenery is around the picture, not over it",
           "[frame_xr][lightgun]") {
-    const PlaySpace space = GENERATE(PlaySpace::DuckHunt, PlaySpace::OldWest, PlaySpace::FutureWar, PlaySpace::Space);
+    const PlaySpace space = GENERATE(PlaySpace::DuckHunt, PlaySpace::OldWest, PlaySpace::FutureWar, PlaySpace::Space,
+                                     PlaySpace::City, PlaySpace::Zombies, PlaySpace::Fair);
     const auto art = PlaySpaceArt(space);
     REQUIRE(art.size() == static_cast<std::size_t>(kSpaceArtW * kSpaceArtH) * 4);
     CHECK(PlaySpaceScene(PlaySpace::None, {}).empty());
@@ -124,7 +125,7 @@ TEST_CASE("Play Space: the scenery is around the picture, not over it",
     CHECK(PlaySpaceFor(1, space) == PlaySpace::None);
     CHECK(PlaySpaceFor(static_cast<uint32_t>(space) + 1, PlaySpace::None) == space);
     CHECK(PlaySpaceFor(99, space) == space);
-    CHECK(kPlaySpaceNames.size() == static_cast<std::size_t>(PlaySpace::Space) + 2);
+    CHECK(kPlaySpaceNames.size() == static_cast<std::size_t>(PlaySpace::Fair) + 2);
     CHECK(PlaySpaceScene(space, {}).empty());
     for (const float curve : {0.0f, 1.2f, 3.0f}) {
         Input::PanelQuad screen{{{0, 0, 0, 1}, {0, 1.5f, -2.0f}}, 1.6f, 1.2f, true, curve};
@@ -148,7 +149,7 @@ TEST_CASE("Play Space: the scenery is around the picture, not over it",
 
 TEST_CASE("Play Space: what drifts under the screen has no end, and nothing else moves",
           "[frame_xr][lightgun]") {
-    const PlaySpace space = GENERATE(PlaySpace::FutureWar, PlaySpace::Space);
+    const PlaySpace space = GENERATE(PlaySpace::FutureWar, PlaySpace::Space, PlaySpace::Zombies);
     const auto art = PlaySpaceArt(space);
     const Input::PanelQuad screen{{{0, 0, 0, 1}, {0, 1.5f, -2.0f}}, 1.6f, 1.2f, true, 0.0f};
     const auto first = PlaySpaceScene(space, screen, 0.0);
@@ -208,7 +209,16 @@ TEST_CASE("Play Space: which games have one, by their file's name", "[frame_xr][
     for (const char* name : {"Terminator 2 - Judgment Day (USA)", "Terminator, The (USA)"}) {
         CHECK(PlaySpaceOf(name) == PlaySpace::None);
     }
-    for (const char* name : {"", "Lethal Enforcers (USA)", "Hogan's Alley (World)", "Duck Tales"}) {
+    for (const char* name : {"Lethal Enforcers (USA)", "lethalen", "Hogan's Alley (World)", "Crime Patrol (USA)"}) {
+        CHECK(PlaySpaceOf(name) == PlaySpace::City);
+    }
+    for (const char* name : {"Corpse Killer (USA)", "zombraid"}) {
+        CHECK(PlaySpaceOf(name) == PlaySpace::Zombies);
+    }
+    for (const char* name : {"ptblank", "Barker Bill's Trick Shooting (USA)", "Shooting Range (USA)"}) {
+        CHECK(PlaySpaceOf(name) == PlaySpace::Fair);
+    }
+    for (const char* name : {"", "Yoshi's Safari (USA)", "area51", "Duck Tales"}) {
         CHECK(PlaySpaceOf(name) == PlaySpace::None);
     }
 }

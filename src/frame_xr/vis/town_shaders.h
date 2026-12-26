@@ -2,7 +2,8 @@
 // Licensed under GPLv3 or any later version
 // Refer to the license.txt file included.
 
-// The 3D Play Space's shaders (town_renderer.h), compiled at run time as the controllers' are.
+// The 3D Play Space's shaders (town_renderer.h), compiled at run time as the controllers' are,
+// with the scene's look (SceneLook) as constants before them.
 
 #pragma once
 
@@ -10,10 +11,10 @@ namespace FrameXr::Vis::Shaders {
 
 inline constexpr const char* kTownPush = R"(
 layout(push_constant) uniform PC {
-    mat4 mvp;  // of the town's metres, Vulkan's clip space
-    vec4 eye;  // in the town's metres; w: seconds
+    mat4 mvp;  // of the scene's metres, Vulkan's clip space
+    vec4 eye;  // in the scene's metres; w: seconds
     vec4 sun;  // toward it
-    vec4 fog;  // x: thickness at the ground (0: none), y: how high it lies, z: 1 for the sheets
+    vec4 fog;  // x: thickness at the ground (0: none), y: how high it lies
 } pc;
 )";
 
@@ -23,14 +24,14 @@ layout(location = 1) in vec3 a_uvw;
 layout(location = 2) in vec4 a_light;
 layout(location = 0) out vec3 v_at;
 layout(location = 1) out vec2 v_uv;
-layout(location = 2) out vec4 v_light;
+layout(location = 2) out vec3 v_light;
 layout(location = 3) flat out int v_tile;
 void main() {
-    v_at = a_at;
+    v_at = move(a_at, int(a_light.a * 255.0 + 0.5), pc.eye.w);
     v_uv = a_uvw.xy;
     v_tile = int(a_uvw.z + 0.5);
-    v_light = vec4(a_light.rgb * 2.0, a_light.a);
-    gl_Position = pc.mvp * vec4(a_at, 1.0);
+    v_light = a_light.rgb * 2.0;
+    gl_Position = pc.mvp * vec4(v_at, 1.0);
 }
 )";
 
@@ -38,13 +39,11 @@ inline constexpr const char* kTownFrag = R"(
 layout(set = 0, binding = 0) uniform sampler2DArray u_tiles;
 layout(location = 0) in vec3 v_at;
 layout(location = 1) in vec2 v_uv;
-layout(location = 2) in vec4 v_light;
+layout(location = 2) in vec3 v_light;
 layout(location = 3) flat in int v_tile;
 layout(location = 0) out vec4 fragColor;
 
 const float SIZE = 64.0;
-const vec3 FOG = vec3(0.58, 0.42, 0.47);   // linear light
-const vec3 HAZE = vec3(0.80, 0.36, 0.17);
 
 vec3 linearToSrgb(vec3 c) {
     c = clamp(c, 0.0, 1.0);
@@ -65,37 +64,44 @@ float clouds(vec2 at) {
            texture(u_tiles, vec3(at * 0.19 - vec2(0.010, 0.017) * t, NOISE)).r * 0.35;
 }
 
-// The evening sky: bands of colour, as few as an old game's, and the sun low in it.
+// Bands of colour, as few as an old game's, the sun or the moon, and the stars.
 vec3 sky(vec3 d) {
-    float h = clamp(d.y * 1.5, 0.0, 1.0);
+    float h = clamp((SKY_BELOW ? abs(d.y) : d.y) * 1.5, 0.0, 1.0);
     h = floor(h * 14.0 + 0.5) / 14.0;
-    vec3 c = mix(vec3(0.95, 0.42, 0.13), vec3(0.62, 0.17, 0.16), smoothstep(0.0, 0.22, h));
-    c = mix(c, vec3(0.17, 0.07, 0.20), smoothstep(0.18, 0.55, h));
-    c = mix(c, vec3(0.030, 0.026, 0.10), smoothstep(0.5, 1.0, h));
-    vec3 flat_sun = normalize(vec3(pc.sun.x, 0.10, pc.sun.z));
-    float s = dot(d, flat_sun);
-    c += vec3(0.55, 0.22, 0.05) * pow(max(s, 0.0), 24.0);
-    c = mix(c, vec3(1.0, 0.86, 0.45), smoothstep(0.9955, 0.9960, s));
-    return c;
+    vec3 c = mix(SKY_0, SKY_1, smoothstep(0.0, 0.22, h));
+    c = mix(c, SKY_2, smoothstep(0.18, 0.55, h));
+    c = mix(c, SKY_3, smoothstep(0.5, 1.0, h));
+    if (STARS > 0.0) { // a square one in some of a cube's cells
+        vec3 a = abs(d);
+        float m = max(a.x, max(a.y, a.z));
+        vec2 at = (m == a.x ? d.yz : m == a.y ? d.xz : d.xy) / m * 60.0;
+        float side = m == a.x ? 1.0 : m == a.y ? 2.0 : 3.0;
+        side += m == a.x && d.x < 0.0 || m == a.y && d.y < 0.0 || m == a.z && d.z < 0.0 ? 3.0 : 0.0;
+        vec2 cell = floor(at), in_cell = abs(fract(at) - 0.5);
+        float n = fract(sin(dot(cell + side * 17.0, vec2(12.9898, 78.233))) * 43758.5453);
+        float size = 0.05 + 0.11 * fract(n * 7919.0);
+        float s = 1.0 - smoothstep(size - 0.035, size + 0.035, max(in_cell.x, in_cell.y));
+        if (n < STARS) {
+            vec3 tint = mix(vec3(1.0, 0.75, 0.45), vec3(0.55, 0.75, 1.0), fract(n * 1777.0));
+            c += s * tint * smoothstep(0.02, 0.2, h + (SKY_BELOW ? 1.0 : 0.0));
+        }
+    }
+    float s = dot(d, normalize(vec3(pc.sun.x, SUN_HEIGHT, pc.sun.z)));
+    c += SUN_GLOW * pow(max(s, 0.0), 24.0);
+    return mix(c, SUN_DISC, smoothstep(1.0 - SUN_SIZE, 1.0 - SUN_SIZE * 0.9, s));
 }
 
 void main() {
     vec3 ray = v_at - pc.eye.xyz;
     float far_m = length(ray);
     vec3 colour;
-    float cover = 1.0;
     if (v_tile == SKY) {
         colour = sky(ray / far_m);
-    } else if (v_tile == NOISE_TILE) { // a sheet of fog
-        float thick = smoothstep(0.42, 0.85, clouds(v_at.xz + v_at.y * 9.0));
-        float edge = smoothstep(26.0, 14.0, length(v_at.xz)) * smoothstep(0.4, 2.2, far_m);
-        cover = thick * edge * 0.45;
-        colour = FOG * 1.15;
     } else {
-        colour = pixels(v_uv, v_tile).rgb * v_light.rgb;
+        colour = pixels(v_uv, v_tile).rgb * v_light;
         // The air: far things take the evening's colour.
-        float air = 1.0 - exp(-far_m * 0.011);
-        colour = mix(colour, HAZE * 0.75, air);
+        float air = 1.0 - exp(-far_m * HAZE_RATE);
+        colour = mix(colour, HAZE, air);
         if (pc.fog.x > 0.0) {
             // What lies along the way: thinner with height, so its sum has a formula.
             float low = max(v_at.y, 0.0), high = max(pc.eye.y, 0.0), up = high - low;
@@ -109,7 +115,7 @@ void main() {
         }
     }
     vec3 o = OUT_LINEAR ? clamp(colour, 0.0, 1.0) : linearToSrgb(colour);
-    fragColor = vec4(o * cover, cover);
+    fragColor = vec4(o, 1.0);
 }
 )";
 

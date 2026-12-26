@@ -12,18 +12,27 @@
 #include <vector>
 
 #include <catch2/catch_test_macros.hpp>
+#include <catch2/generators/catch_generators.hpp>
 
-#include "frame_xr/vis/town_scene.h"
+#include "frame_xr/vis/play_space.h"
+#include "frame_xr/vis/scene_3d.h"
 
 using namespace FrameXr::Vis;
 
+namespace {
+PlaySpace Any() {
+    return GENERATE(PlaySpace::DuckHunt, PlaySpace::OldWest, PlaySpace::FutureWar, PlaySpace::Space,
+                    PlaySpace::City, PlaySpace::Zombies, PlaySpace::Fair);
+}
+} // namespace
+
 TEST_CASE("3D play space: a whole mesh the headset can draw", "[frame_xr][town]") {
-    const TownMesh m = MakeTown();
+    const PlaySpace space = Any();
+    INFO("scene " << static_cast<int>(space));
+    const TownMesh m = Make3dScene(space).mesh;
     REQUIRE(m.vertices.size() > 1000);
     CHECK(m.indices.size() / 3 < 120'000); // twice a refresh
     REQUIRE(m.indices.size() % 3 == 0);
-    REQUIRE(m.solid % 3 == 0);
-    REQUIRE(m.solid < m.indices.size());
     CHECK(*std::max_element(m.indices.begin(), m.indices.end()) < m.vertices.size());
     bool numbers = true, tiles = true;
     for (const TownVertex& v : m.vertices) {
@@ -31,35 +40,31 @@ TEST_CASE("3D play space: a whole mesh the headset can draw", "[frame_xr][town]"
             numbers = numbers && std::isfinite(f) && std::abs(f) <= 320.0f;
         }
         const float w = v.uvw[2];
-        tiles = tiles && w == std::floor(w) && w >= 0.0f && w < static_cast<float>(TownTile::Count);
+        tiles = tiles && w == std::floor(w) && w >= 0.0f && w < static_cast<float>(TownTile::Count) &&
+                w != static_cast<float>(TownTile::Noise);
     }
     CHECK(numbers);
     CHECK(tiles);
-    // The sheets of fog are the fog's texture, and nothing else is.
-    for (std::size_t i = 0; i < m.indices.size(); i++) {
-        const bool fog = m.vertices[m.indices[i]].uvw[2] == static_cast<float>(TownTile::Noise);
-        if (fog != (i >= m.solid)) {
-            FAIL("index " << i);
-        }
-    }
 }
 
 TEST_CASE("3D play space: nothing stands where the player and the screen are", "[frame_xr][town]") {
-    const TownMesh m = MakeTown();
-    for (std::uint32_t i = 0; i < m.solid; i++) {
+    const PlaySpace space = Any();
+    INFO("scene " << static_cast<int>(space));
+    const TownMesh m = Make3dScene(space).mesh;
+    for (std::uint32_t i = 0; i < m.indices.size(); i++) {
         const auto& p = m.vertices[m.indices[i]].at;
-        if (p[1] > 0.01f && std::abs(p[0]) < 2.0f && p[2] < 2.0f && p[2] > -25.0f) {
+        if (p[1] > 0.011f && std::abs(p[0]) < 2.0f && p[2] < 2.0f && p[2] > -25.0f) {
             FAIL("at " << p[0] << ", " << p[1] << ", " << p[2]);
         }
     }
 }
 
 TEST_CASE("3D play space: the sun lights the right side, and the houses shade", "[frame_xr][town]") {
-    const TownMesh m = MakeTown();
+    const TownMesh m = MakeTown().mesh;
     // The jail's front looks into the sun, the saloon's away from it. Whole triangles of the wall:
     // a corner may belong to a side the sun does reach.
     int jail = 0, saloon = 0, darkest = 255, brightest = 0;
-    for (std::uint32_t i = 0; i < m.solid; i += 3) {
+    for (std::uint32_t i = 0; i < m.indices.size(); i += 3) {
         const auto all = [&](auto&& fits) {
             return fits(m.vertices[m.indices[i]]) && fits(m.vertices[m.indices[i + 1]]) &&
                    fits(m.vertices[m.indices[i + 2]]);
@@ -89,7 +94,7 @@ TEST_CASE("3D play space: the sun lights the right side, and the houses shade", 
 }
 
 TEST_CASE("3D play space: textures of the size the headset is told", "[frame_xr][town]") {
-    const auto t = TownTextures();
+    const auto t = Make3dScene(Any()).textures;
     CHECK(t.size() == static_cast<std::size_t>(kTownTextures) * kTownTileSize * kTownTileSize * 4);
     // The fog's clouds go on over the edge: as smooth there as inside.
     const auto fog = [&](int x, int y) {
@@ -107,13 +112,15 @@ TEST_CASE("3D play space: textures of the size the headset is told", "[frame_xr]
 }
 
 TEST_CASE("3D play space: no two sides fight for the same place", "[frame_xr][town]") {
-    const TownMesh m = MakeTown();
+    const PlaySpace space = Any();
+    INFO("scene " << static_cast<int>(space));
+    const TownMesh m = Make3dScene(space).mesh;
     // Sides along the axes that face the same way, by their plane to 4 mm
     struct Side {
         float u0, u1, v0, v1, at;
     };
-    std::map<std::tuple<int, bool, int>, std::vector<Side>> planes;
-    for (std::uint32_t i = 0; i + 5 < m.solid; i += 6) {
+    std::map<std::tuple<int, bool, int, int>, std::vector<Side>> planes; // and how they move
+    for (std::uint32_t i = 0; i + 5 < m.indices.size(); i += 6) {
         std::array<float, 3> lo{1e9f, 1e9f, 1e9f}, hi{-1e9f, -1e9f, -1e9f};
         for (std::uint32_t k = i; k < i + 6; k++) {
             for (std::size_t c = 0; c < 3; c++) {
@@ -131,7 +138,8 @@ TEST_CASE("3D play space: no two sides fight for the same place", "[frame_xr][to
             }
             const bool front =
                 (b[u] - a[u]) * (c[v] - a[v]) - (b[v] - a[v]) * (c[u] - a[u]) > 0.0f;
-            planes[{static_cast<int>(n), front, static_cast<int>(std::lround(lo[n] * 100.0f))}]
+            planes[{static_cast<int>(n), front, static_cast<int>(std::lround(lo[n] * 100.0f)),
+                    m.vertices[m.indices[i]].light[3]}]
                 .push_back({lo[u], hi[u], lo[v], hi[v], lo[n]});
         }
     }

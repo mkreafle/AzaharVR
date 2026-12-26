@@ -1481,7 +1481,9 @@ void Visuals::Frame(Runtime& rt, const FrameInfo& info, Where where, const Windo
     // AzaharVR lightgun: the 3D Play Space, where it is the only projection layer (layer_plan.h).
     m.town.Frame(rt, view,
                  TownRenderer::Wanted() > 0 && where == Where::Game && info.should_render &&
-                     Has3dPlaySpace(m.space) && !passthrough_shown && !m.models_layer,
+                         !passthrough_shown && !m.models_layer
+                     ? m.space
+                     : PlaySpace::None,
                  m.space_screen, in.time_ns);
 }
 

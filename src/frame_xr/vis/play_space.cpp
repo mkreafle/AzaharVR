@@ -743,6 +743,336 @@ void DrawBelt(Sheet& s, const Cell& c) {
     }
 }
 
+// ---- The city street, by night ----
+
+constexpr Rgb kBrick{168, 80, 68}, kBrickDark{112, 48, 52}, kStoneWall{136, 120, 132}, kStoneDark{88, 76, 96},
+    kPost{72, 80, 108}, kPostLight{132, 144, 176}, kStreet{84, 84, 108}, kStreetDark{56, 56, 80},
+    kKerb{152, 152, 168}, kPink{255, 84, 168}, kCyan{72, 224, 255}, kGlass{92, 108, 156}, kNightBlue{28, 30, 56},
+    kCab{244, 188, 40}, kCabDark{180, 120, 24};
+
+/// A house `floors` high with lit and dark windows, a shop under a striped awning and a neon sign.
+void DrawHouse(Sheet& s, const Cell& c, Rgb wall, Rgb dark, Rgb neon, int seed) {
+    s.Framed(c, 1, 3, c.w - 2, c.h - 3, kNightBlue, wall);
+    for (int y = 4; y < c.h; y++) {
+        for (int x = 2; x < c.w - 2; x++) {
+            if (y % 4 == 0 || (x + y / 4 % 2 * 3) % 6 == 0) {
+                s.Dot(c, x, y, dark);
+            }
+        }
+    }
+    s.Framed(c, 0, 1, c.w, 4, kNightBlue, kKerb);
+    const int shop = c.h - 22;
+    int n = seed;
+    for (int y = 9; y + 11 < shop - 6; y += 14) {
+        for (int x = 5; x + 8 < c.w - 3; x += 11, n++) {
+            const bool lit = n * 7 % 5 < 3;
+            s.Framed(c, x, y, 8, 10, kNightBlue, lit ? kGlow : kGlass);
+            s.Box(c, x + 1, y + 5, 6, 1, kNightBlue);
+            s.Box(c, x + 2, y + 2, 2, 2, lit ? kCream : kIronLight);
+        }
+    }
+    s.Framed(c, 4, shop - 8, c.w - 8, 8, neon, kNightBlue); // the sign's tubes
+    for (int x = 7; x < c.w - 8; x += 5) {
+        s.Box(c, x, shop - 6, 3, 1, neon);
+        s.Box(c, x + (x % 2), shop - 5, 1, 3, neon);
+    }
+    s.Framed(c, 3, shop + 5, c.w - 14, 16, kNightBlue, kGlow);
+    s.Box(c, 4, shop + 12, c.w - 16, 1, kPlankDark);
+    for (int x = 6; x < c.w - 14; x += 5) {
+        s.Box(c, x, shop + 9, 3, 3, x % 2 ? kRedPlank : kPanelLight);
+        s.Box(c, x + 1, shop + 15, 3, 4, x % 2 ? kPanel : kCactus);
+    }
+    s.Framed(c, c.w - 11, shop + 5, 9, 17, kNightBlue, kStoneDark);
+    s.Box(c, c.w - 9, shop + 7, 5, 6, kGlow);
+    for (int x = 1; x < c.w - 1; x++) {
+        s.Box(c, x, shop, 1, 4 + (x / 3 % 2), x / 3 % 2 ? kWhite : kRedPlank);
+    }
+}
+
+void DrawStreetLamp(Sheet& s, const Cell& c) {
+    const int mid = c.w / 2;
+    for (int y = 6; y < 26; y++) { // its light
+        const int half = 2 + (y - 6) / 3;
+        for (int x = mid - half; x <= mid + half; x++) {
+            s.Haze(c, x, y, kGlow, 0.35f * (1.0f - static_cast<float>(y - 6) / 20.0f));
+        }
+    }
+    s.Box(c, mid - 1, 7, 2, c.h - 7, kPost);
+    s.Box(c, mid - 1, 7, 1, c.h - 7, kPostLight);
+    s.Box(c, mid - 2, c.h - 6, 4, 6, kPost);
+    s.Framed(c, mid - 4, 1, 8, 6, kNightBlue, kCream);
+    s.Box(c, mid - 2, 3, 4, 2, kWhite);
+}
+
+void DrawCab(Sheet& s, const Cell& c) {
+    s.Box(c, 17, 1, 8, 2, kCream);
+    s.Framed(c, 10, 3, 23, 9, kNightBlue, kCab);
+    s.Box(c, 12, 5, 8, 5, kGlass);
+    s.Box(c, 22, 5, 8, 5, kGlass);
+    s.Framed(c, 1, 10, c.w - 2, 9, kNightBlue, kCab);
+    s.Box(c, 2, 15, c.w - 4, 3, kCabDark);
+    for (int x = 12; x < 32; x += 2) {
+        s.Box(c, x, 13, 1, 1, kNightBlue);
+    }
+    s.Box(c, 1, 12, 2, 2, kEye);
+    s.Box(c, c.w - 3, 12, 2, 2, kWhite);
+    for (const int x : {7, c.w - 15}) {
+        s.Framed(c, x, 15, 8, 8, kNightBlue, kStreetDark);
+        s.Box(c, x + 3, 18, 2, 2, kIronLight);
+    }
+}
+
+void DrawPavement(Sheet& s, const Cell& c, int top) {
+    for (int y = top; y < c.h; y++) {
+        for (int x = 0; x < c.w; x++) {
+            const int in = y - top;
+            const bool line = in == 0 || in == 5;
+            s.Dot(c, x, y,
+                  in < 5 ? (line || (x + 40) % 12 == 0 ? kStoneDark : kKerb)
+                  : line ? kNightBlue
+                  : (x * 7 + y * 13) % 23 == 0 ? kStreetDark
+                  : y == c.h - 4 && x / 7 % 2  ? kCab
+                                               : kStreet);
+        }
+    }
+}
+
+// ---- The zombie island ----
+
+constexpr Rgb kMoss{72, 112, 64}, kMossDark{36, 64, 44}, kMossLight{124, 164, 84}, kGrave{152, 160, 160},
+    kGraveDark{96, 104, 112}, kTooth{216, 220, 196}, kSkin{132, 180, 104}, kSkinDark{84, 128, 76}, kRag{68, 80, 128},
+    kBarkGrey{92, 80, 80}, kBarkBlack{48, 40, 48}, kSwamp{104, 176, 84};
+
+void DrawDeadTree(Sheet& s, const Cell& c) {
+    const int foot = c.w / 2;
+    const auto limb = [&](float x, float y, float dx, float dy, int n, float w) {
+        for (int i = 0; i < n; i++) {
+            const float at = x + dx * static_cast<float>(i) + 1.4f * std::sin(static_cast<float>(i) * 0.5f + x);
+            const float thick = std::max(1.0f, w * (1.0f - static_cast<float>(i) / static_cast<float>(n)));
+            for (int k = 0; k < static_cast<int>(thick + 0.5f); k++) {
+                s.Dot(c, static_cast<int>(at) + k, static_cast<int>(y + dy * static_cast<float>(i)), k == 0 ? kBarkGrey : kBarkBlack);
+            }
+        }
+    };
+    const auto f = static_cast<float>(foot), h = static_cast<float>(c.h);
+    limb(f - 3, h - 1, 0.02f, -1.0f, static_cast<int>(h * 0.72f), 8);
+    limb(f - 1, h * 0.55f, -0.75f, -0.8f, 20, 4);
+    limb(f + 1, h * 0.48f, 0.8f, -0.75f, 19, 4);
+    limb(f - 8, h * 0.40f, 0.05f, -1.0f, 14, 2);
+    limb(f + 10, h * 0.32f, 0.1f, -1.0f, 13, 2);
+    limb(f, h * 0.34f, -0.5f, -1.0f, 15, 3);
+    limb(f, h * 0.36f, 0.4f, -1.0f, 17, 3);
+}
+
+void DrawGrave(Sheet& s, const Cell& c, bool cross) {
+    if (cross) {
+        const int mid = c.w / 2;
+        s.Framed(c, mid - 3, 1, 6, c.h - 1, kBarkBlack, kGrave);
+        s.Framed(c, 1, 5, c.w - 2, 6, kBarkBlack, kGrave);
+        s.Box(c, mid - 2, 4, 4, 9, kGrave);
+        return;
+    }
+    for (int y = 1; y < c.h; y++) {
+        const int in = std::max(0, 5 - y);
+        for (int x = 1 + in; x < c.w - 1 - in; x++) {
+            const bool line = x == 1 + in || x == c.w - 2 - in || y == 1 || (y < 6 && (x < 3 + in || x > c.w - 4 - in));
+            const bool text = (y == 7 || y == 10) && x > 3 && x < c.w - 4;
+            s.Dot(c, x, y, line ? kBarkBlack : text ? kGraveDark : y > c.h - 5 && (x * 5 + y * 3) % 4 ? kMoss : kGrave);
+        }
+    }
+}
+
+void DrawZombie(Sheet& s, const Cell& c) {
+    s.Framed(c, 5, 1, 11, 11, kBarkBlack, kSkin);
+    s.Box(c, 5, 1, 11, 3, kBarkBlack);
+    s.Box(c, 7, 6, 2, 2, kEye);
+    s.Box(c, 12, 6, 2, 2, kEye);
+    s.Box(c, 8, 9, 5, 1, kBarkBlack);
+    s.Box(c, 9, 9, 1, 2, kTooth);
+    s.Framed(c, 4, 11, 13, 14, kBarkBlack, kRedDark);
+    s.Box(c, 8, 16, 4, 4, kSkinDark);
+    s.Framed(c, 15, 12, 10, 4, kBarkBlack, kSkin); // his arms, out before him
+    s.Framed(c, 13, 16, 10, 4, kBarkBlack, kSkinDark);
+    s.Framed(c, 5, 24, 5, 13, kBarkBlack, kRag);
+    s.Framed(c, 11, 24, 5, 11, kBarkBlack, kRag);
+    s.Box(c, 11, 34, 6, 3, kSkin);
+    s.Box(c, 5, 36, 6, 2, kBarkBlack);
+}
+
+void DrawBigMoon(Sheet& s, const Cell& c) {
+    const float r = static_cast<float>(c.w) * 0.5f - 2.0f, m = static_cast<float>(c.w) * 0.5f;
+    for (int y = 0; y < c.h; y++) {
+        for (int x = 0; x < c.w; x++) {
+            const float dx = (static_cast<float>(x) - m) / r, dy = (static_cast<float>(y) - m) / r;
+            const float d = std::hypot(dx, dy);
+            if (d <= 1.0f) {
+                const bool spot = std::hypot(dx + 0.35f, dy + 0.2f) < 0.22f || std::hypot(dx - 0.3f, dy - 0.35f) < 0.26f;
+                s.Dot(c, x, y, spot ? Rgb{176, 204, 140} : Rgb{224, 244, 188});
+            }
+        }
+    }
+}
+
+/// Swamp mist over the ground. The same again after kDrift.
+void DrawMist(Sheet& s, const Cell& c, int top) {
+    for (int y = 1; y < c.h - 1; y++) {
+        for (int x = 1; x < c.w - 1; x++) {
+            const float a = static_cast<float>(x) * 6.2831853f / static_cast<float>(kDrift);
+            const float wave = std::sin(a * 2.0f) * 2.4f + std::sin(a * 5.0f + 1.3f) * 1.5f;
+            const float in = static_cast<float>(y - top) + wave;
+            if (in > 0.0f) {
+                s.Haze(c, x, y, kSwamp, std::floor(std::min(0.55f, in * 0.09f) * 8.0f) / 8.0f);
+            }
+        }
+    }
+}
+
+void DrawGraveEarth(Sheet& s, const Cell& c, int top) {
+    for (int y = top; y < c.h; y++) {
+        for (int x = 0; x < c.w; x++) {
+            const int n = x % kDrift, tip = top + (n * 7 + 3) % 5 % 4;
+            if (y >= tip) {
+                s.Dot(c, x, y, y == tip ? kMossLight : (n * 5 + y * 11) % 7 == 0 ? kMossDark : (n + y * 3) % 13 == 0 ? kMossLight : kMoss);
+            }
+        }
+    }
+}
+
+// ---- The fairground ----
+
+constexpr Rgb kFairRed{224, 52, 60}, kFairBlue{60, 116, 220}, kFairInk{44, 28, 60}, kFairGold{252, 204, 64},
+    kFairPink{240, 104, 172}, kFairGreen{64, 180, 100};
+
+void DrawTent(Sheet& s, const Cell& c, Rgb one, Rgb two) {
+    const int mid = c.w / 2, eaves = c.h * 11 / 20;
+    s.Box(c, mid, 1, 1, 8, kFairInk);
+    s.Box(c, mid + 1, 1, 6, 4, kFairGold);
+    for (int y = 8; y < c.h; y++) {
+        const float t = static_cast<float>(y - 8) / static_cast<float>(eaves - 8);
+        const int half = y < eaves ? std::max(1, static_cast<int>(std::pow(t, 1.35f) * static_cast<float>(mid - 2))) : mid - 5;
+        for (int x = mid - half; x <= mid + half; x++) {
+            const bool line = x == mid - half || x == mid + half;
+            const int part = static_cast<int>(std::floor(static_cast<float>(x - mid) / static_cast<float>(half + 1) * 4.0f + 8.5f));
+            s.Dot(c, x, y, line ? kFairInk : part % 2 ? one : two);
+        }
+    }
+    for (int x = 2; x < c.w - 2; x++) { // the fringe
+        s.Box(c, x, eaves - 1, 1, 3 + (x / 3 % 2) * 2, x / 3 % 2 ? kFairGold : one);
+        s.Dot(c, x, eaves - 2, kFairInk);
+    }
+    for (int y = eaves + 5; y < c.h; y++) { // the way in
+        const int half = std::min(7, (y - eaves - 3) / 2);
+        s.Box(c, mid - half, y, half * 2 + 1, 1, kFairInk);
+    }
+}
+
+void DrawWheel(Sheet& s, const Cell& c) {
+    const float m = static_cast<float>(c.w) * 0.5f, r = m - 6.0f;
+    const int foot = c.h - 1;
+    for (int y = static_cast<int>(m); y < foot; y++) {
+        const int out = (y - static_cast<int>(m)) / 3;
+        s.Box(c, static_cast<int>(m) - out - 1, y, 2, 1, kIronLight);
+        s.Box(c, static_cast<int>(m) + out, y, 2, 1, kIron);
+    }
+    for (int y = 0; y < c.h; y++) {
+        for (int x = 0; x < c.w; x++) {
+            const float dx = static_cast<float>(x) - m, dy = static_cast<float>(y) - m, d = std::hypot(dx, dy);
+            const float a = std::atan2(dy, dx) / 0.7853982f;
+            if (std::abs(d - r) < 1.0f) {
+                s.Dot(c, x, y, static_cast<int>(std::floor((a + 8.0f) * 3.0f)) % 2 ? kCream : kFairRed);
+            } else if (d < r && std::abs(a - std::round(a)) * 0.7853982f * d < 0.6f) {
+                s.Dot(c, x, y, kIronLight);
+            } else if (std::abs(d - r * 0.55f) < 0.6f || d < 3.0f) {
+                s.Dot(c, x, y, kFairGold);
+            }
+        }
+    }
+    const std::array<Rgb, 4> cabins{kFairRed, kFairBlue, kFairGreen, kFairPink};
+    for (std::size_t i = 0; i < 8; i++) {
+        const float a = static_cast<float>(i) * 0.7853982f;
+        const int x = static_cast<int>(m + std::cos(a) * r), y = static_cast<int>(m + std::sin(a) * r);
+        s.Framed(c, x - 4, y - 1, 8, 8, kFairInk, cabins[i % 4]);
+        s.Box(c, x - 3, y + 1, 6, 2, kCream);
+    }
+}
+
+void DrawBalloons(Sheet& s, const Cell& c) {
+    const std::array<Rgb, 5> colours{kFairRed, kFairBlue, kFairGold, kFairGreen, kFairPink};
+    for (std::size_t i = 0; i < 5; i++) {
+        const auto n = static_cast<float>(i);
+        const float x = 7.0f + n * 5.0f, y = 8.0f + (i % 2 ? 6.0f : 0.0f);
+        for (int k = static_cast<int>(y); k < c.h; k++) {
+            const float t = (static_cast<float>(k) - y) / (static_cast<float>(c.h) - y);
+            s.Dot(c, static_cast<int>(x + (static_cast<float>(c.w) * 0.5f - x) * t), k, kCream);
+        }
+        s.Clumps(c, std::array<Blob, 1>{{{x, y, 5}}}, kFairInk, colours[i], kWhite);
+    }
+}
+
+void DrawStall(Sheet& s, const Cell& c) {
+    s.Framed(c, 3, 12, c.w - 6, c.h - 12, kFairInk, kPlankDark);
+    const std::array<Rgb, 4> toys{kFairPink, kFairGold, kFairBlue, kFairGreen};
+    for (int row = 0; row < 2; row++) {
+        const int y = 17 + row * 10;
+        s.Box(c, 4, y + 7, c.w - 8, 1, kPlank);
+        for (int x = 6, i = row; x + 6 < c.w - 4; x += 8, i++) { // ducks, then targets
+            if (row == 0) {
+                s.Framed(c, x, y, 7, 7, kFairInk, kWhite);
+                s.Box(c, x + 2, y + 2, 3, 3, kFairRed);
+            } else {
+                const Rgb col = toys[static_cast<std::size_t>(i % 4)];
+                s.Box(c, x + 1, y + 3, 6, 4, col);
+                s.Box(c, x + 4, y, 3, 4, col);
+                s.Dot(c, x + 7, y + 2, kPlank);
+                s.Dot(c, x + 5, y + 1, kFairInk);
+            }
+        }
+    }
+    s.Framed(c, 1, c.h - 15, c.w - 2, 15, kFairInk, kFairRed);
+    for (int x = 5; x < c.w - 4; x += 8) {
+        s.Box(c, x, c.h - 13, 4, 11, kWhite);
+    }
+    for (int x = 1; x < c.w - 1; x++) { // the awning
+        const bool white = x / 4 % 2 == 0;
+        s.Box(c, x, 3, 1, 8 + (x % 4 == 1 || x % 4 == 2 ? 2 : 0), white ? kWhite : kFairRed);
+        s.Dot(c, x, 2, kFairInk);
+    }
+}
+
+void DrawBulbs(Sheet& s, const Cell& c, int y0) {
+    for (int x = 1; x < c.w - 1; x++) {
+        const float t = static_cast<float>(x % 43) / 43.0f;
+        const int y = y0 + static_cast<int>(9.0f * 4.0f * t * (1.0f - t));
+        s.Dot(c, x, y, kFairInk);
+        if (x % 5 == 2) {
+            const Rgb col = x / 5 % 3 == 0 ? kFairRed : x / 5 % 3 == 1 ? kFairGold : kPanelLight;
+            s.Box(c, x, y + 1, 2, 2, col);
+            for (int d = -1; d <= 2; d++) {
+                s.Haze(c, x + d, y + 3, col, 0.3f);
+                s.Haze(c, x - 1, y + 1 + d, col, 0.3f);
+                s.Haze(c, x + 2, y + 1 + d, col, 0.3f);
+            }
+        }
+    }
+}
+
+void DrawFairWay(Sheet& s, const Cell& c, int top, bool bunting) {
+    for (int y = top; y < c.h; y++) {
+        for (int x = 0; x < c.w; x++) {
+            s.Dot(c, x, y, y == top ? kDustLight : (x * 7 + y * 11) % 17 == 0 ? kDustDark : (x * 3 + y * 5) % 29 == 0 ? kFairPink : kDust);
+        }
+    }
+    for (int x = 1; bunting && x < c.w - 1; x++) { // little flags on a string
+        const int in = x % 8, i = x / 8 % 4;
+        const std::array<Rgb, 4> flags{kFairRed, kFairGold, kFairBlue, kFairGreen};
+        const int deep = 5 - std::abs(in - 3);
+        s.Dot(c, x, 2, kCream);
+        if (in < 7 && deep > 0) {
+            s.Box(c, x, 3, 1, deep, flags[static_cast<std::size_t>(i)]);
+        }
+    }
+}
+
 /// A point `s` metres to the right of the screen's middle, along it and then along the wings that
 /// go on from its sides towards the player, and the way to the right there.
 struct Spot {
@@ -834,6 +1164,48 @@ std::vector<uint8_t> PlaySpaceArt(PlaySpace space) {
         DrawRock(s, kRight, std::array<Blob, 3>{{{18, 78, 6}, {25, 80, 5}, {12, 81, 4}}});
         DrawRock(s, kRight, std::array<Blob, 2>{{{56, 85, 4}, {61, 86, 3}}});
         DrawBelt(s, kSmoke);
+    } else if (space == PlaySpace::City) {
+        constexpr int kGround = kLeft.h - 9;
+        DrawHouse(s, In(kLeft, 40, kGround - 82, 44, 84), kBrick, kBrickDark, kPink, 1);
+        DrawHouse(s, In(kLeft, 3, kGround - 66, 37, 68), kStoneWall, kStoneDark, kCyan, 4);
+        DrawHouse(s, In(kRight, 2, kGround - 68, 42, 70), kStoneWall, kStoneDark, kFairGold, 2);
+        DrawHouse(s, In(kRight, 44, kGround - 84, 40, 86), kBrick, kBrickDark, kCyan, 3);
+        DrawPavement(s, In(kLeft, 0, kLeft.h - kGrassH, kLeft.w, kGrassH), 10);
+        DrawPavement(s, In(kRight, 0, kRight.h - kGrassH, kRight.w, kGrassH), 10);
+        DrawStreetLamp(s, In(kLeft, 32, kGround - 46, 18, 50));
+        DrawStreetLamp(s, In(kRight, 36, kGround - 46, 18, 50));
+        DrawCab(s, In(kRight, 40, kGround - 14, 42, 23));
+        DrawPavement(s, kFront, 9);
+    } else if (space == PlaySpace::Zombies) {
+        constexpr int kGround = kLeft.h - 9;
+        DrawBigMoon(s, In(kRight, 46, 3, 30, 30));
+        DrawDeadTree(s, In(kLeft, 34, 6, 50, kGround - 4));
+        DrawDeadTree(s, In(kRight, 44, 30, 40, kGround - 28));
+        DrawGrave(s, In(kLeft, 4, kGround - 17, 14, 19), false);
+        DrawGrave(s, In(kLeft, 62, kGround - 15, 13, 17), true);
+        DrawZombie(s, In(kLeft, 20, kGround - 36, 28, 39));
+        DrawGrave(s, In(kRight, 5, kGround - 18, 15, 20), true);
+        DrawZombie(s, In(kRight, 24, kGround - 36, 28, 39));
+        DrawGrave(s, In(kRight, 68, kGround - 16, 14, 18), false);
+        for (const Cell& panel : {kLeft, kRight}) {
+            const Cell low = In(panel, 0, panel.h - kGrassH, panel.w, kGrassH);
+            DrawGraveEarth(s, low, 10);
+            DrawMist(s, low, 9);
+        }
+        DrawGraveEarth(s, kSmoke, 9);
+        DrawMist(s, kSmoke, 7);
+    } else if (space == PlaySpace::Fair) {
+        constexpr int kGround = kLeft.h - 8;
+        DrawWheel(s, In(kLeft, 2, 12, 56, kGround - 11));
+        DrawTent(s, In(kLeft, 34, kGround - 52, 50, 54), kFairRed, kWhite);
+        DrawTent(s, In(kRight, 42, kGround - 62, 42, 64), kFairBlue, kWhite);
+        DrawStall(s, In(kRight, 3, kGround - 50, 46, 52));
+        DrawBalloons(s, In(kLeft, 4, kGround - 40, 34, 42));
+        for (const Cell& panel : {kLeft, kRight}) {
+            DrawBulbs(s, panel, 2);
+            DrawFairWay(s, In(panel, 0, panel.h - kGrassH, panel.w, kGrassH), 11, false);
+        }
+        DrawFairWay(s, kFront, 11, true);
     }
     return s.Big();
 }
@@ -868,7 +1240,7 @@ std::vector<SceneQuad> PlaySpaceScene(PlaySpace space, const Input::PanelQuad& s
     // Under the picture, from one side's edge to the other's (in front of a bent screen's middle).
     const Spot edge = Along(screen, W * 0.5f);
     put(kFront, {{0.0f, 0.0f, edge.at.z}, 0.0f}, 0.05f, edge.at.x * 2.0f + px * 2.0f, grass_h);
-    if (space == PlaySpace::FutureWar || space == PlaySpace::Space) {
+    if (space == PlaySpace::FutureWar || space == PlaySpace::Space || space == PlaySpace::Zombies) {
         const double past = std::fmod(std::max(seconds, 0.0) * kDriftSpeed, kDrift * kPixel);
         out.back().x = (kSmoke.x + 1) * kPixel + static_cast<int>(past);
     }

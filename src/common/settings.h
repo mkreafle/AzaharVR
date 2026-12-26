@@ -1251,7 +1251,7 @@ struct Values {
     // screen (frame_xr/vis/play_space.h, kPlaySpaceNames: 0 the game's own). Per game too.
     SwitchableSetting<u32, true> vr_gun_shot_style{0, 0, 14, "vr_gun_shot_style"};
     SwitchableSetting<bool> vr_gun_laser_line{true, "vr_gun_laser_line"};
-    SwitchableSetting<u32, true> vr_gun_play_space{0, 0, 5, "vr_gun_play_space_scene"};
+    SwitchableSetting<u32, true> vr_gun_play_space{0, 0, 8, "vr_gun_play_space_scene"};
     // The play spaces that are a place of their own (frame_xr/vis/town_scene.h): shown so, or as
     // the flat scenery; and with low fog
     SwitchableSetting<bool> vr_gun_play_space_3d{true, "vr_gun_play_space_3d"};

@@ -48,14 +48,17 @@ With **Chimes** on, each Music Notes shot plays the next note of Ode to Joy.
 
 ## Play spaces
 
-Light gun games can have 8-bit scenery around the screen. **Play Space** starts with a scene for the games that have their own, and you can pick any scene, or none, for each game. The Old West town is a 3D street you stand in, with ground fog; **3D Play Space** and **Ground Fog** switch back to the flat scenery or clear the fog. [Play spaces](PLAY_SPACES.md) has a picture of each.
+Light gun games can have a scene around the screen: a 3D place you stand in, or flat 8-bit scenery beside the screen. **Play Space** starts with a scene for the games that have their own, and you can pick any scene, or none, for each game. **3D Play Space** switches between 3D and flat, and **Ground Fog** clears the fog. [Play spaces](PLAY_SPACES.md) has pictures of each.
 
-| Scenery | Games |
+| Scene | Games that start with it |
 |---|---|
-| 8-bit tree, bushes and grass | Duck Hunt |
+| Meadow | Duck Hunt |
 | Old West town | Wild Gunman, Mad Dog McCree I and II, Lethal Enforcers II, Tin Star |
-| Future war, with drifting smoke | T2 - The Arcade Game (SNES, Genesis and arcade) |
-| Deep space, with drifting rocks and stars | X Zone, To the Earth, Space Gun |
+| Future war | T2 - The Arcade Game, Battle Clash, Metal Combat, Bazooka Blitzkrieg |
+| Deep space | X Zone, To the Earth, Space Gun |
+| City street | Hogan's Alley, Lethal Enforcers, Crime Patrol, Who Shot Johnny Rock, Gumshoe, Snatcher |
+| Zombie island | Corpse Killer, Zombie Raid |
+| Fairground | Point Blank, Barker Bill's Trick Shooting, Shooting Range |
 
 These settings are in the VR menu's **Controls** tab, under **Light Gun**, and in the VR settings of the app's window. They can be set for all games or for one.
 

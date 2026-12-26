@@ -654,7 +654,11 @@ TEST_CASE("Sections: Light Gun only with a console's light gun", "[frame_xr][tab
     CHECK(ControlsRows(m, ControlsSection::LightGun) ==
           std::set<Id>{Id::GunShotStyle, Id::GunLaserLine, Id::GunPlaySpace});
     m.gun_play_space = 3; // Old West Town
+    m.gun_play_space_3d = true;
+    CHECK(ControlsRows(m, ControlsSection::LightGun).contains(Id::GunPlaySpaceFog));
+    m.gun_play_space = 5; // Deep Space: no ground, no fog
     CHECK(ControlsRows(m, ControlsSection::LightGun).contains(Id::GunPlaySpace3d));
+    CHECK(!ControlsRows(m, ControlsSection::LightGun).contains(Id::GunPlaySpaceFog));
     m.gun_play_space = 1;
     m.gun_shot_style = static_cast<int>(OptionsFor(Id::GunShotStyle).size()) - 1; // Music Notes
     CHECK(ControlsRows(m, ControlsSection::LightGun) ==

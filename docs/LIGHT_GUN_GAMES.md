@@ -9,7 +9,7 @@ Which light gun games work with the VR controllers, as of 26 December 2026.
 | **Starts** | Starts on a PC and reads the gun; its aim was not checked |
 | **Untried** | Its system and gun are supported, but nobody has tried this game yet |
 
-To change how your shots look, see [Shot styles](SHOT_STYLES.md). For the scenery some games have, see [Play spaces](PLAY_SPACES.md).
+To change how your shots look, see [Shot styles](SHOT_STYLES.md). For the scenes around the screen, see [Play spaces](PLAY_SPACES.md).
 
 Point at the screen and pull the trigger. In games that reload by shooting off the screen, point past the edge and pull; the other controller can do that while the first one keeps aiming.
 
@@ -45,8 +45,8 @@ These use the Super Scope, and need no extra files. The trigger is Fire, A or B 
 | Battle Clash | **Checked** | |
 | Operation Thunderbolt | **Checked** | |
 | Super Scope 6 | **Checked** | |
-| T2 - The Arcade Game | **Played** | Has a Play Space |
-| X Zone | **Played** | Has a Play Space |
+| T2 - The Arcade Game | **Played** | |
+| X Zone | **Played** | |
 | Yoshi's Safari | **Checked** | |
 | Metal Combat - Falcon's Revenge | **Checked** | |
 | Bazooka Blitzkrieg | **Played** | Also as Destructive (Japan). Shoot the bull's eye, then press Menu (Start) to close Test Aim |
@@ -63,7 +63,7 @@ Needs the Genesis Plus GX core.
 |---|---|---|
 | Lethal Enforcers | **Played** | Aim also measured on a PC |
 | Body Count | **Checked** | Choose the gun on the "Player 1" screen: press right, then Start |
-| T2 - The Arcade Game | **Checked** | Leave the menu on Use Menacer. Has a Play Space |
+| T2 - The Arcade Game | **Checked** | Leave the menu on Use Menacer |
 | Lethal Enforcers II - Gun Fighters | Starts | |
 | Menacer 6-Game Cartridge | Starts | |
 
