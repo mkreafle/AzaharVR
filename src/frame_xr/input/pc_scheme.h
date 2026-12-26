@@ -106,6 +106,10 @@ public:
     /// physical controls before; with Aiming on (`aiming`) Kid Icarus' layouts keep them as
     /// they were, and so does a console's light gun game: the trigger fires, the grips are L and R.
     static void ForGame(ControllerScheme scheme, bool aiming, ControlState& c);
+    /// Whether ForGame trades them; `aiming` as there.
+    static bool TriggersSwapped(ControllerScheme scheme, bool aiming) {
+        return SchemeTable(scheme).triggers_are_lr && !aiming;
+    }
     static void Merge(const PcSchemeOut& pc, MapperOutput& out);
 
     /// The left stick is the D-pad (Touch, Focus 3); remembered per game by the caller.

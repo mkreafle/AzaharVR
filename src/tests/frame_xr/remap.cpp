@@ -318,6 +318,17 @@ TEST_CASE("Edit Controls: each device's buttons by its own names", "[frame_xr]")
     CHECK(SourceName(ButtonNames::PcVr, C(Control::Menu)) == "Menu");
     CHECK(SourceName(ButtonNames::PcVrIndex, C(Control::Menu)) == "Right Trackpad");
     CHECK(SourceName(ButtonNames::PcVr, C(Control::A), true) == "A");
+    // AzaharVR lightgun: in a light gun game the triggers fire and the grips are L and R
+    for (const ButtonNames n : {ButtonNames::PcVrGun, ButtonNames::PcVrIndexGun}) {
+        CHECK(SourceName(n, C(Control::BumperL)) == "Left Grip");
+        CHECK(SourceName(n, C(Control::BumperR)) == "Right Grip");
+        CHECK(SourceName(n, C(Control::TriggerL)) == "Left Trigger");
+        CHECK(SourceName(n, C(Control::TriggerR)) == "Right Trigger");
+        CHECK(SourceName(n, C(Control::View)) == "Right Stick Click");
+        CHECK(SourceName(n, C(Control::A), true) == "A");
+    }
+    CHECK(SourceName(ButtonNames::PcVrGun, C(Control::Menu)) == "Menu");
+    CHECK(SourceName(ButtonNames::PcVrIndexGun, C(Control::Menu)) == "Right Trackpad");
     const ButtonNames ds4 = NamesFor(4, false);
     CHECK(ds4 == ButtonNames::DualShock);
     CHECK(SourceName(ds4, C(Control::A)) == "Cross");
@@ -484,14 +495,20 @@ TEST_CASE("Edit Controls: a chip on every 3DS button, the devices, Cancel only w
 }
 
 TEST_CASE("Edit Controls: GBA and Game Boy games have their own buttons", "[frame_xr]") {
-    for (const bool game_boy : {false, true}) {
+    using Common::AltCore::Capabilities;
+    using Common::AltCore::CoreKind;
+    // AzaharVR lightgun: the NES has no L and R, the SNES, Sega and arcade games do
+    for (const Capabilities& core :
+         {Capabilities::ForGBA(), Capabilities::ForGB(), Capabilities::ForNES(),
+          Capabilities::ForSNES(), Capabilities::ForSega(CoreKind::Genesis),
+          Capabilities::ForSega(CoreKind::Arcade)}) {
+        const bool game_boy = core.kind == CoreKind::GB || core.kind == CoreKind::NES;
         for (const int device : {0, 1, 2}) {
             EditScreen s;
-            s.m.core = game_boy ? Common::AltCore::Capabilities::ForGB()
-                                : Common::AltCore::Capabilities::ForGBA();
+            s.m.core = core;
             s.m.devices.selected = device;
             s.Draw();
-            INFO("device " << device << (game_boy ? ", Game Boy" : ", GBA"));
+            INFO("device " << device << ", console " << static_cast<int>(core.kind));
             for (const int b : {B::A, B::B, B::X, B::Y, B::Up, B::Down, B::Left, B::Right, B::Start,
                                 B::Select}) {
                 CHECK(s.Has(Id::RemapChip, b));

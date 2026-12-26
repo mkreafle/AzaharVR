@@ -1126,6 +1126,16 @@ int main(int argc, char** argv) {
         mg.devices.selected = 0;
         v.hover = {};
         ok &= shot("edit-gba-frame", mg, v);
+        // AzaharVR lightgun: SNES with a Super Scope on Quest controllers, NES, arcade
+        mg.core = Common::AltCore::Capabilities::ForSNES();
+        mg.core.has_light_gun = true;
+        mg.devices.list[0].names = ButtonNames::PcVrGun;
+        ok &= shot("edit-gun-snes-quest", mg, v);
+        mg.core = Common::AltCore::Capabilities::ForNES();
+        ok &= shot("edit-gun-nes-quest", mg, v);
+        mg.core = Common::AltCore::Capabilities::ForSega(Common::AltCore::CoreKind::Arcade);
+        mg.devices.list[0].names = ButtonNames::Frame;
+        ok &= shot("edit-gun-arcade-frame", mg, v);
 
         // AzaharFrame keys: a keyboard, its default (Azahar's desktop keys, gamepads.cpp's
         // DefaultKeyboardMapping), then listening, then a WASD Circle Pad.

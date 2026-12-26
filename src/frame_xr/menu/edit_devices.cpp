@@ -35,7 +35,15 @@ std::string FrameName(Control c, bool by_position) {
 // AzaharVR: a PC controller (pc_scheme.h): its buttons by label, the triggers are L and R, Select is
 // the right stick click and Start the Menu role (Menu, or Index's right trackpad).
 std::string PcVrName(ButtonNames n, Control c) {
-    // AzaharVR trigswap: the triggers are the bumpers' controls (L, R), the grips the triggers'.
+    // AzaharVR trigswap: the triggers are the bumpers' controls (L, R), the grips the triggers';
+    // not in a light gun game.
+    if (n == ButtonNames::PcVrGun || n == ButtonNames::PcVrIndexGun) {
+        c = c == Control::BumperL    ? Control::TriggerL
+            : c == Control::BumperR  ? Control::TriggerR
+            : c == Control::TriggerL ? Control::BumperL
+            : c == Control::TriggerR ? Control::BumperR
+                                     : c;
+    }
     switch (c) {
     case Control::BumperL:
         return "Left Trigger";
@@ -48,7 +56,8 @@ std::string PcVrName(ButtonNames n, Control c) {
     case Control::View:
         return "Right Stick Click";
     case Control::Menu:
-        return n == ButtonNames::PcVrIndex ? "Right Trackpad" : "Menu";
+        return n == ButtonNames::PcVrIndex || n == ButtonNames::PcVrIndexGun ? "Right Trackpad"
+                                                                             : "Menu";
     default:
         return Input::ControlName(c);
     }
@@ -135,7 +144,8 @@ std::string SourceName(ButtonNames names, int control, bool face_by_position) {
         return {};
     }
     const auto c = static_cast<Control>(control);
-    if (names == ButtonNames::PcVr || names == ButtonNames::PcVrIndex) {
+    if (names == ButtonNames::PcVr || names == ButtonNames::PcVrIndex ||
+        names == ButtonNames::PcVrGun || names == ButtonNames::PcVrIndexGun) {
         return PcVrName(names, c); // AzaharVR
     }
     return names == ButtonNames::Frame ? FrameName(c, face_by_position) : PadName(names, c);

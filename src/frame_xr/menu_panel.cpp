@@ -1077,6 +1077,9 @@ void MenuPanel::EditInput(const Input::InputFrame& frame, bool have_input, float
     // AzaharVR: Alternate swaps B and Y in the game (PcScheme::Game), so Y binds B's job (B
     // itself still cancels here, as A does By Position).
     const bool alt = pc && model.pc_face_buttons == 2;
+    // AzaharVR lightgun: in a light gun game the triggers stay the gun's (InputBridge)
+    const bool swapped =
+        pc && Input::PcScheme::TriggersSwapped(scheme, model.core.has_light_gun);
     const std::array<bool, 11> now = {
         have_input && in.a,
         have_input && in.x,
@@ -1097,8 +1100,8 @@ void MenuPanel::EditInput(const Input::InputFrame& frame, bool have_input, float
         Control::Menu,     Control::View,   Control::DpadUp,  Control::DpadDown,
         Control::DpadLeft, Control::DpadRight,
         // AzaharVR trigswap: the grips are ZL and ZR there
-        pc && Input::SchemeTable(scheme).triggers_are_lr ? Control::TriggerL : Control::BumperL,
-        pc && Input::SchemeTable(scheme).triggers_are_lr ? Control::TriggerR : Control::BumperR};
+        swapped ? Control::TriggerL : Control::BumperL,
+        swapped ? Control::TriggerR : Control::BumperR};
     // AzaharFrame pads: a gamepad being edited: its own next press (devices.h); the Frame's
     // buttons are not its buttons (B still cancels, the beam still clicks).
     if (remap.Source() == Menu::RemapSource::Mouse) {
@@ -1380,9 +1383,12 @@ void MenuPanel::BuildModel(const Host& host) {
             if (d.kind == Input::DeviceKind::Frame) {
                 e.kind = Menu::DeviceKind::Frame;
                 // AzaharVR: a PC controller's names (grips, Right Stick Click, Menu role)
-                e.names = scheme == Input::ControllerScheme::Frame   ? Menu::ButtonNames::Frame
-                          : scheme == Input::ControllerScheme::Index ? Menu::ButtonNames::PcVrIndex
-                                                                     : Menu::ButtonNames::PcVr;
+                // AzaharVR lightgun: in a light gun game the trigger is the gun's
+                const bool gun = m.core.has_light_gun;
+                e.names = scheme == Input::ControllerScheme::Frame ? Menu::ButtonNames::Frame
+                          : scheme == Input::ControllerScheme::Index
+                              ? (gun ? Menu::ButtonNames::PcVrIndexGun : Menu::ButtonNames::PcVrIndex)
+                              : (gun ? Menu::ButtonNames::PcVrGun : Menu::ButtonNames::PcVr);
                 e.mapping = TableOf(profile_buttons);
                 e.sticks = profile_sticks;
             } else if (d.kind == Input::DeviceKind::Mouse) {

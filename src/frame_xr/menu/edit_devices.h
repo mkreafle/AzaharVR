@@ -37,6 +37,9 @@ enum class ButtonNames : uint8_t {
     Keyboard,    ///< AzaharFrame keys: the keys' names (Input::KeyName)
     PcVr,        ///< AzaharVR: Touch or Focus 3 as the VR controllers: grips L/R, Menu, by label
     PcVrIndex,   ///< AzaharVR: Index as the VR controllers: Start is Right Trackpad
+    PcVrGun,      ///< AzaharVR lightgun: PcVr in a light gun game: the trigger is the gun's, so
+                  ///< the grips are L and R (PcScheme::ForGame)
+    PcVrIndexGun, ///< PcVrIndex so
 };
 
 /// The names of lane pads' PadType (its SDL_GameControllerType numbers, Steam = 100).

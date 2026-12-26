@@ -753,6 +753,10 @@ TEST_CASE("AzaharVR trigswap: the game sees the triggers as L/R and the grips as
         f.hand[0].trigger = 1.0f;
         CHECK(r.Step(f).controls.Get(Control::TriggerL));
     }
+    // AzaharVR lightgun: a light gun game is as Aiming on (InputBridge)
+    CHECK(PcScheme::TriggersSwapped(ControllerScheme::Touch, false));
+    CHECK_FALSE(PcScheme::TriggersSwapped(ControllerScheme::Touch, true));
+    CHECK_FALSE(PcScheme::TriggersSwapped(ControllerScheme::Frame, false));
     // The Frame: its bumpers stay L and R
     ControlState c;
     c.Set(Control::BumperL, true);

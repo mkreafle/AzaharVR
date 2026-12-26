@@ -4645,7 +4645,8 @@ void TabMenu::DrawEditControls(Kit& kit, const MenuModel& model, const MenuView&
             }
         };
         const bool sticks = HasSticks(dev);
-        if (gba && model.core.kind == Common::AltCore::CoreKind::GBA) {
+        if (gba && (model.core.kind == Common::AltCore::CoreKind::GBA ||
+                    Common::AltCore::HasSixButtons(model.core.kind))) { // AzaharVR lightgun: L, R
             column(kGbaLeftChips, true);
             column(kGbaRightChips, false);
         } else if (gba) {

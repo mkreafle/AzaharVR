@@ -343,7 +343,7 @@ void PcScheme::Merge(const PcSchemeOut& pc, MapperOutput& out) {
 }
 
 void PcScheme::ForGame(ControllerScheme scheme, bool aiming, ControlState& c) {
-    if (SchemeTable(scheme).triggers_are_lr && !aiming) {
+    if (TriggersSwapped(scheme, aiming)) {
         SwapTriggersAndBumpers(c);
     }
 }
