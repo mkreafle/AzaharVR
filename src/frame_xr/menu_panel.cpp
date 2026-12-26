@@ -3292,7 +3292,12 @@ void MenuPanel::Click(Target t, Host& host) {
                          i < model.autosaves.size() ? model.autosaves[i].id : std::string{},
                          t.index);
                 view.page = Menu::Page::Tabs;
-            } else if (menu == Id::GamesSort) { // AzaharVR: the Games tab
+            } else if (menu == Id::GamesSystem) { // AzaharVR: the Games tab
+                const auto systems = Menu::GameChips(layout.games, view.games.light_gun);
+                if (t.index < static_cast<int>(systems.size())) {
+                    view.games.chip = systems[static_cast<std::size_t>(t.index)];
+                }
+            } else if (menu == Id::GamesSort) {
                 view.games.sort = static_cast<Menu::GamesSort>(t.index);
             } else if (menu == Id::GameOption) {
                 GamesAction(t.index, host);
@@ -4302,12 +4307,16 @@ bool MenuPanel::GamesClick(Target t, Host& host) {
             }
         }
         return true;
-    case Id::GameChip: {
-        const auto chip = static_cast<Common::SystemFilter>(t.index);
-        // A search has All's place: the chosen chip again is All
-        v.chip = chip == v.chip && !model.games.search.empty() ? Common::SystemFilter::All : chip;
+    case Id::GamesSystem: {
+        const auto systems = Menu::GameChips(model.games.list, v.light_gun);
+        view.open_menu = Id::GamesSystem;
+        v.menu_item =
+            static_cast<int>(std::find(systems.begin(), systems.end(), v.chip) - systems.begin());
         return true;
     }
+    case Id::GamesLightGun:
+        v.light_gun = !v.light_gun;
+        return true;
     case Id::GamesSearch:
     case Id::GamesSearchChip: {
         Swkbd::Spec spec;

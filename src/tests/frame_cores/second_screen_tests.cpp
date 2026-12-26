@@ -131,14 +131,18 @@ TEST_CASE("SystemOf and FilterMatches", "[frame_cores]") {
     CHECK(FilterMatches(SystemFilter::GB, GameSystem::GB));
     CHECK(FilterMatches(SystemFilter::GB, GameSystem::GBC));
     CHECK_FALSE(FilterMatches(SystemFilter::GB, GameSystem::GBA));
-    CHECK(FilterMatches(SystemFilter::NES, GameSystem::NES));
-    CHECK_FALSE(FilterMatches(SystemFilter::GB, GameSystem::NES));
-    CHECK(FilterMatches(SystemFilter::NES, GameSystem::NES, true));
-    CHECK(FilterMatches(SystemFilter::Genesis, GameSystem::Genesis));
-    CHECK(FilterMatches(SystemFilter::Genesis, GameSystem::SegaCD));
-    CHECK_FALSE(FilterMatches(SystemFilter::Genesis, GameSystem::NES));
-    CHECK(FilterMatches(SystemFilter::LightGun, GameSystem::NES, true));
-    CHECK_FALSE(FilterMatches(SystemFilter::LightGun, GameSystem::NES));
+    // each newer system has its own
+    const std::pair<SystemFilter, GameSystem> own[] = {{SystemFilter::NES, GameSystem::NES},
+                                                       {SystemFilter::SNES, GameSystem::SNES},
+                                                       {SystemFilter::Genesis, GameSystem::Genesis},
+                                                       {SystemFilter::SegaCD, GameSystem::SegaCD},
+                                                       {SystemFilter::Arcade, GameSystem::Arcade}};
+    for (const auto& [filter, ignored] : own) {
+        for (const auto& [other, system] : own) {
+            CHECK(FilterMatches(filter, system) == (filter == other));
+        }
+        CHECK_FALSE(FilterMatches(SystemFilter::GB, ignored));
+    }
 }
 
 TEST_CASE("BadgeRule: a companion or gba-ds gives Two Screens, GBA and Game Boy only", "[frame_cores]") {

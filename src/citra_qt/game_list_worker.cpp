@@ -79,6 +79,9 @@ void GameListWorker::AddFstEntriesToGameList(const std::string& dir_path, unsign
                 case Common::AltCore::CoreKind::NES:
                     type_label = "NES";
                     break;
+                case Common::AltCore::CoreKind::SNES:
+                    type_label = "SNES";
+                    break;
                 case Common::AltCore::CoreKind::Genesis:
                     type_label = "MD";
                     break;

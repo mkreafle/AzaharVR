@@ -246,7 +246,8 @@ TEST_CASE("Cover sources: a RomM platform's console", "[covers][romm]") {
     CHECK(SystemOfSlug("gba") == GameSystem::GBA);
     CHECK(SystemOfSlug("gb") == GameSystem::GB);
     CHECK(SystemOfSlug("gbc") == GameSystem::GBC);
-    CHECK_FALSE(SystemOfSlug("snes"));
+    CHECK(SystemOfSlug("snes") == GameSystem::SNES);
+    CHECK_FALSE(SystemOfSlug("n64"));
     CHECK_FALSE(SystemOfSlug(""));
 }
 
@@ -292,7 +293,7 @@ TEST_CASE("Cover sources: the title SteamGridDB is asked for", "[covers][steamgr
 TEST_CASE("Cover sources: the order", "[covers]") {
     Player p(true, true);
     p.world.platforms = {{"gba", {{"Game A (USA).gba", "Game A", "/assets/a.png?ts=2026 01", ""}}},
-                         {"snes", {{"Game B (USA).sfc", "Game B", "/assets/no.png", ""}}}};
+                         {"n64", {{"Game B (USA).z64", "Game B", "/assets/no.png", ""}}}};
     p.world.github = {"Game A (USA)", "Game B (USA)"};
     p.world.grid_games = {"Game A", "Game B", "Game C"};
 

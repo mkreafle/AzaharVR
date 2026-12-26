@@ -21,14 +21,19 @@ enum MesenButton {
     MESEN_RIGHT = 1 << 4,
     MESEN_LEFT = 1 << 5,
     MESEN_UP = 1 << 6,
-    MESEN_DOWN = 1 << 7
+    MESEN_DOWN = 1 << 7,
+    MESEN_R = 1 << 8, /* the SNES's from here on */
+    MESEN_L = 1 << 9,
+    MESEN_X = 1 << 10,
+    MESEN_Y = 1 << 11
 };
 
 typedef struct MesenInput {
     uint32_t buttons;  /* MesenButton */
     int gun_on_screen; /* 0: aimed away from the picture, which sees no light */
-    int gun_x, gun_y;  /* the console's pixels, from the top left */
+    int gun_x, gun_y;  /* the console's pixels, from the top left; the SNES's: 256 x 224 */
     int gun_trigger;
+    int gun_cursor, gun_turbo, gun_pause; /* the Super Scope's other buttons */
 } MesenInput;
 
 typedef struct MesenFrame {
@@ -41,6 +46,10 @@ typedef struct MesenFrame {
 /* Loads an NES game (.nes, in memory). `name`: without a folder, names the save. `save_dir`: where
  * the save goes. Null when it is no NES game or one Mesen does not know. */
 MesenGame* mesen_load(const void* rom, size_t size, const char* name, const char* save_dir);
+/* The same for an SNES game (.sfc, .smc). `super_scope`: plug one in the second port, else a second
+ * pad nobody holds. `firmware_dir`: where the files of the cartridges' own chips are (dsp1.rom...). */
+MesenGame* mesen_load_snes(const void* rom, size_t size, const char* name, const char* save_dir,
+                           const char* firmware_dir, int super_scope);
 void mesen_free(MesenGame* game); /* writes the save */
 /* Whether a whole .nes file is a game that uses the light gun, by the game database. Any thread. */
 int mesen_rom_uses_light_gun(const void* rom, size_t size);

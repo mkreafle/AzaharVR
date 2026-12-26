@@ -62,6 +62,9 @@ Common::AltCore::CoreKind KindFromExtension(std::string_view filename) {
     if (ext == ".nes") {
         return Common::AltCore::CoreKind::NES;
     }
+    if (ext == ".sfc" || ext == ".smc") {
+        return Common::AltCore::CoreKind::SNES;
+    }
 #endif
     return Common::AltCore::CoreKind::N3DS;
 }
@@ -274,6 +277,19 @@ bool IsArcadeZip(const std::string& path) {
            std::find(kNoGames.begin(), kNoGames.end(), stem) == kNoGames.end();
 }
 #endif
+
+/// The games a Super Scope is plugged in for, by a game's header or file name.
+bool NamesSuperScopeGame(std::string_view name) {
+    static constexpr std::array<std::string_view, 15> kNames{
+        "battle clash",  "metal combat",    "operation thunderbolt", "super scope",
+        "t2 arcade",     "t2 - the arcade", "t2 the arcade",         "x zone",
+        "x-zone",        "yoshi's safari",  "yoshi no road hunting", "bazooka blitzkrieg",
+        "tin star",      "red october",     "space bazooka"};
+    const std::string lower = ToLowerAscii(name);
+    return std::any_of(kNames.begin(), kNames.end(), [&lower](std::string_view n) {
+        return lower.find(n) != std::string::npos;
+    });
+}
 
 /// As KindFromExtension, for a file in a zip: a .md there is a game only when it is as big as one
 /// (else a text).
@@ -531,6 +547,8 @@ std::vector<uint8_t> MakeDeterministicTileIcon(Common::AltCore::CoreKind kind, u
                        : std::array<uint8_t, 3>{0x7D, 0x87, 0x70};
     } else if (kind == Common::AltCore::CoreKind::NES) {
         shell = {0x8A, 0x8A, 0x8E};
+    } else if (kind == Common::AltCore::CoreKind::SNES) {
+        shell = {0x9A, 0x98, 0xA4};
     } else if (Common::AltCore::HasSixButtons(kind)) {
         shell = {0x22, 0x22, 0x26};
     } else {
@@ -975,6 +993,25 @@ std::optional<RomInfo> ProbeRomUncached(const std::string& path) {
         return info;
     }
 
+    if (detected == Common::AltCore::CoreKind::SNES) {
+        info.title = fallback_stem;
+        // The cartridge's name is in its header, at one of two places and 512 bytes further in a
+        // copier's file; the checksum is there twice, once inverted
+        info.light_gun = NamesSuperScopeGame(fallback_stem);
+        for (const std::size_t at : {0x7FC0, 0xFFC0, 0x81C0}) {
+            if (head.size() < at + 0x20) {
+                continue;
+            }
+            const uint8_t* const h = head.data() + at;
+            if ((ReadLE16(h + 0x1C) ^ ReadLE16(h + 0x1E)) == 0xFFFF) {
+                info.light_gun |= NamesSuperScopeGame(CleanAsciiField(h, 21));
+            }
+        }
+        info.icon_rgba = MakeDeterministicTileIcon(detected, info.crc32);
+        info.title_id = Common::AltCore::MakeKey(Common::AltCore::kTagSNES, 0, info.crc32);
+        return info;
+    }
+
 #ifdef HAVE_LIBRETRO_CORES
     if (Common::AltCore::IsSega(detected)) {
         const bool disc = detected == Common::AltCore::CoreKind::SegaCD;
@@ -1013,6 +1050,8 @@ GameSystem SystemOf(const RomInfo& info) {
         return info.is_gbc ? GameSystem::GBC : GameSystem::GB;
     case Common::AltCore::CoreKind::NES:
         return GameSystem::NES;
+    case Common::AltCore::CoreKind::SNES:
+        return GameSystem::SNES;
     case Common::AltCore::CoreKind::Genesis:
         return GameSystem::Genesis;
     case Common::AltCore::CoreKind::SegaCD:
@@ -1159,9 +1198,10 @@ std::string CleanName(std::string name) {
 
 std::string NameOfFile(const std::string& path) {
     std::filesystem::path file = FsPath(path).stem();
-    static constexpr std::array<std::string_view, 10> kRoms{".gba", ".gb",  ".gbc", ".nds",
+    static constexpr std::array<std::string_view, 12> kRoms{".gba", ".gb",  ".gbc", ".nds",
                                                            ".dsi", ".srl", ".nes",
-                                                           ".md",  ".gen", ".32x"};
+                                                           ".md",  ".gen", ".32x",
+                                                           ".sfc", ".smc"};
     const std::string inner = Common::ToLower(FsUtf8(file.extension())); // "Game.gba.zip"
     if (std::find(kRoms.begin(), kRoms.end(), inner) != kRoms.end()) {
         file = file.stem();
@@ -1185,6 +1225,8 @@ const char* CoreFolder(Common::AltCore::CoreKind kind) {
         return "gb";
     case Common::AltCore::CoreKind::NES:
         return "nes";
+    case Common::AltCore::CoreKind::SNES:
+        return "snes";
     case Common::AltCore::CoreKind::Genesis:
         return "genesis";
     case Common::AltCore::CoreKind::SegaCD:

@@ -9,6 +9,8 @@
 #include "NES/NesConstants.h"
 #include "NES/NesDefaultVideoFilter.h"
 #include "NES/NesTypes.h"
+#include "SNES/SnesConsole.h"
+#include "SNES/SnesPpu.h"
 #include "Shared/Audio/SoundMixer.h"
 #include "Shared/BaseControlManager.h"
 #include "Shared/EmuSettings.h"
@@ -34,6 +36,9 @@ constexpr uint32_t kSampleRate = 48000;
 // Key codes: a MesenButton's bit number + 1, then the gun's two.
 constexpr uint16_t kKeyTrigger = 20;
 constexpr uint16_t kKeyAway = 21;
+constexpr uint16_t kKeyCursor = 22;
+constexpr uint16_t kKeyTurbo = 23;
+constexpr uint16_t kKeyPause = 24;
 
 // The NES's own colours (NesDefaultVideoFilter's 2C02 table)
 constexpr uint32_t kPalette[64] = {
@@ -50,6 +55,9 @@ struct Keys final : IKeyManager {
     uint32_t buttons = 0;
     bool trigger = false;
     bool away = true;
+    bool cursor = false;
+    bool turbo = false;
+    bool pause = false;
 
     void RefreshState() override {}
     void UpdateDevices() override {}
@@ -63,7 +71,10 @@ struct Keys final : IKeyManager {
         if (key == kKeyAway) {
             return away;
         }
-        return key >= 1 && key <= 8 && (buttons & (1u << (key - 1))) != 0;
+        if (key == kKeyCursor || key == kKeyTurbo || key == kKeyPause) {
+            return key == kKeyCursor ? cursor : key == kKeyTurbo ? turbo : pause;
+        }
+        return key >= 1 && key <= 12 && (buttons & (1u << (key - 1))) != 0;
     }
     vector<uint16_t> GetPressedKeys() override {
         return {};
@@ -103,13 +114,30 @@ struct Audio final : IAudioDevice {
 };
 
 struct Picture final : INotificationListener {
-    vector<uint16_t> indices;
+    vector<uint16_t> indices; // the SNES's: colours, red in the lowest five bits
+    uint32_t width = NesConstants::ScreenWidth;
+    uint32_t height = NesConstants::ScreenHeight;
+    Emulator* snes = nullptr;
     bool fresh = false;
 
     void ProcessNotification(ConsoleNotificationType type, void* parameter) override {
-        if (type == ConsoleNotificationType::PpuFrameDone && parameter) {
+        if (type != ConsoleNotificationType::PpuFrameDone) {
+            return;
+        }
+        if (snes) {
+            // 239 lines; without overscan the picture is the 224 from the eighth on
+            auto* const console = static_cast<SnesConsole*>(snes->GetConsoleUnsafe());
+            SnesPpu* const ppu = console->GetPpu();
+            const uint32_t scale = ppu->IsHighResOutput() ? 2 : 1;
+            const bool overscan = ppu->GetStateRef().OverscanMode;
+            width = 256 * scale;
+            height = (overscan ? 239 : 224) * scale;
+            const uint16_t* const in = ppu->GetScreenBuffer() + (overscan ? 0 : 7) * scale * width;
+            indices.assign(in, in + width * height);
+            fresh = true;
+        } else if (parameter) {
             const auto* in = static_cast<const uint16_t*>(parameter);
-            indices.assign(in, in + NesConstants::ScreenWidth * NesConstants::ScreenHeight);
+            indices.assign(in, in + width * height);
             fresh = true;
         }
     }
@@ -126,6 +154,10 @@ KeyMappingSet PadKeys() {
     m.Left = 6;
     m.Up = 7;
     m.Down = 8;
+    m.R = 9;
+    m.L = 10;
+    m.X = 11;
+    m.Y = 12;
     return set;
 }
 
@@ -133,6 +165,15 @@ KeyMappingSet GunKeys() {
     KeyMappingSet set;
     set.Mapping1.CustomKeys[0] = kKeyTrigger;
     set.Mapping1.CustomKeys[1] = kKeyAway;
+    return set;
+}
+
+KeyMappingSet ScopeKeys() {
+    KeyMappingSet set;
+    set.Mapping1.CustomKeys[0] = kKeyTrigger;
+    set.Mapping1.CustomKeys[1] = kKeyCursor;
+    set.Mapping1.CustomKeys[2] = kKeyTurbo;
+    set.Mapping1.CustomKeys[3] = kKeyPause;
     return set;
 }
 
@@ -183,12 +224,17 @@ struct MesenGame {
     vector<uint32_t> pixels;
     uint32_t palette[512] = {};
 
+    bool snes = false;
+    int scope_x = 0; // added to the aim
+    int scope_y = 0;
+
     NesConsole* Console() {
         return static_cast<NesConsole*>(emu->GetConsoleUnsafe());
     }
     bool HasGun() {
         return emu->HasControlDevice(ControllerType::NesZapper) ||
-               emu->HasControlDevice(ControllerType::FamicomZapper);
+               emu->HasControlDevice(ControllerType::FamicomZapper) ||
+               emu->HasControlDevice(ControllerType::SuperScope);
     }
     ~MesenGame() {
         if (emu) {
@@ -199,6 +245,90 @@ struct MesenGame {
         KeyManager::SetSettings(nullptr);
     }
 };
+
+namespace {
+
+/// A game of `type` with its first frame to come, or null. `configure` sets the console up.
+template <typename Configure>
+unique_ptr<MesenGame> Start(const void* rom, size_t size, const char* name, const char* save_dir,
+                            const char* firmware_dir, ConsoleType type, Configure&& configure) {
+    FolderUtilities::SetHomeFolder(save_dir);
+    auto game = std::make_unique<MesenGame>();
+    game->snes = type == ConsoleType::Snes;
+    game->emu = std::make_unique<Emulator>();
+    Emulator& emu = *game->emu;
+    EmuSettings& settings = *emu.GetSettings();
+
+    PreferencesConfig prefs;
+    prefs.DisableOsd = true;
+    prefs.DisableGameSelectionScreen = true;
+    prefs.AutoSaveStateDelay = 0;
+    prefs.RewindBufferSize = 0;
+    prefs.SaveFolderOverride = save_dir;
+    settings.SetPreferences(prefs);
+    FolderUtilities::SetFolderOverrides(save_dir, "", "", firmware_dir);
+    EmulationConfig speed;
+    speed.EmulationSpeed = 0; // the caller paces the frames
+    settings.SetEmulationConfig(speed);
+    AudioConfig sound;
+    sound.SampleRate = kSampleRate;
+    sound.DisableDynamicSampleRate = true;
+    settings.SetAudioConfig(sound);
+    configure(settings);
+
+    KeyManager::SetSettings(&settings);
+    KeyManager::RegisterKeyManager(&game->keys);
+    KeyManager::SetMousePixel(-1, -1);
+    emu.Initialize(false);
+    emu.GetSoundMixer()->RegisterAudioDevice(&game->audio);
+    emu.GetNotificationManager()->RegisterNotificationListener(game->picture);
+
+    if (!emu.LoadRom(VirtualFile(rom, size, name), VirtualFile(), false) ||
+        emu.GetConsoleType() != type) {
+        return nullptr;
+    }
+    if (game->snes) {
+        game->picture->snes = &emu;
+    }
+    emu.GetVideoDecoder()->StopThread(); // StepFrame's pictures come from the PPU
+    emu.GetVideoRenderer()->StopThread();
+    return game;
+}
+
+/// What to add to the aim, by the name in the cartridge's header. Most Super Scope games have the
+/// player shoot a bull's eye first and are right after that. These start with a guess of their own
+/// about the television, measured as the distance of their crosshairs from the aim.
+struct ScopeOffset {
+    std::string_view name;
+    int x, y;
+};
+constexpr ScopeOffset kScopeOffsets[] = {
+    {"T2 ARCADE", 27, -8},
+    {"X ZONE", 30, 0},
+    {"OPERATION THUNDERBOLT", -10, 1},
+};
+
+ScopeOffset ScopeOffsetOf(const void* rom, size_t size) {
+    const std::string_view bytes{static_cast<const char*>(rom), size};
+    const size_t copier = size % 1024 == 512 ? 512 : 0;
+    for (const size_t at : {size_t{0x7FC0}, size_t{0xFFC0}}) {
+        for (const ScopeOffset& offset : kScopeOffsets) {
+            if (size >= copier + at + 0x20 &&
+                bytes.substr(copier + at, offset.name.size()) == offset.name) {
+                return offset;
+            }
+        }
+    }
+    return {};
+}
+
+/// The SNES's 15 bits, red lowest, as 0xFFRRGGBB.
+uint32_t SnesColor(uint16_t c) {
+    const auto widen = [](uint32_t v) { return (v & 31) << 3 | (v & 31) >> 2; };
+    return 0xFF000000 | widen(c) << 16 | widen(c >> 5) << 8 | widen(c >> 10);
+}
+
+} // namespace
 
 extern "C" {
 
@@ -229,28 +359,7 @@ MesenGame* mesen_load(const void* rom, size_t size, const char* name, const char
         return nullptr;
     }
     try {
-        FolderUtilities::SetHomeFolder(save_dir);
         LoadDatabase();
-        auto game = std::make_unique<MesenGame>();
-        game->emu = std::make_unique<Emulator>();
-        Emulator& emu = *game->emu;
-        EmuSettings& settings = *emu.GetSettings();
-
-        PreferencesConfig prefs;
-        prefs.DisableOsd = true;
-        prefs.DisableGameSelectionScreen = true;
-        prefs.AutoSaveStateDelay = 0;
-        prefs.RewindBufferSize = 0;
-        prefs.SaveFolderOverride = save_dir;
-        settings.SetPreferences(prefs);
-        EmulationConfig speed;
-        speed.EmulationSpeed = 0; // the caller paces the frames
-        settings.SetEmulationConfig(speed);
-        AudioConfig sound;
-        sound.SampleRate = kSampleRate;
-        sound.DisableDynamicSampleRate = true;
-        settings.SetAudioConfig(sound);
-
         NesConfig nes;
         nes.EnableHdPacks = false;
         nes.RamPowerOnState = RamState::AllZeros;
@@ -265,23 +374,41 @@ MesenGame* mesen_load(const void* rom, size_t size, const char* name, const char
         nes.Port1.Keys.Mapping1.CustomKeys[1] = kKeyAway;
         nes.Port2.Keys = GunKeys(); // of a second controller these are no buttons
         nes.ExpPort.Keys = GunKeys();
-        settings.SetNesConfig(nes);
-
-        KeyManager::SetSettings(&settings);
-        KeyManager::RegisterKeyManager(&game->keys);
-        KeyManager::SetMousePixel(-1, -1);
-        emu.Initialize(false);
-        emu.GetSoundMixer()->RegisterAudioDevice(&game->audio);
-        emu.GetNotificationManager()->RegisterNotificationListener(game->picture);
-
-        if (!emu.LoadRom(VirtualFile(rom, size, name), VirtualFile(), false) ||
-            emu.GetConsoleType() != ConsoleType::Nes) {
-            return nullptr;
+        auto game = Start(rom, size, name, save_dir, "", ConsoleType::Nes,
+                          [&nes](EmuSettings& settings) { settings.SetNesConfig(nes); });
+        if (game) {
+            NesDefaultVideoFilter::GetFullPalette(game->palette,
+                                                  game->emu->GetSettings()->GetNesConfig(),
+                                                  game->Console()->GetPpu()->GetPpuModel());
         }
-        emu.GetVideoDecoder()->StopThread(); // StepFrame's pictures come from the PPU
-        emu.GetVideoRenderer()->StopThread();
-        NesDefaultVideoFilter::GetFullPalette(game->palette, settings.GetNesConfig(),
-                                              game->Console()->GetPpu()->GetPpuModel());
+        return game.release();
+    } catch (const std::exception&) {
+        return nullptr;
+    }
+}
+
+MesenGame* mesen_load_snes(const void* rom, size_t size, const char* name, const char* save_dir,
+                           const char* firmware_dir, int super_scope) {
+    if (!rom || size < 0x8000) {
+        return nullptr;
+    }
+    try {
+        SnesConfig snes;
+        snes.RamPowerOnState = RamState::AllZeros;
+        snes.DisableFrameSkipping = true; // else a frame within 10 ms of the last has no picture
+        snes.Port1.Type = ControllerType::SnesController;
+        snes.Port1.Keys = PadKeys();
+        snes.Port2.Type = super_scope ? ControllerType::SuperScope : ControllerType::SnesController;
+        if (super_scope) {
+            snes.Port2.Keys = ScopeKeys();
+        }
+        auto game = Start(rom, size, name, save_dir, firmware_dir, ConsoleType::Snes,
+                          [&snes](EmuSettings& settings) { settings.SetSnesConfig(snes); });
+        if (game) {
+            const ScopeOffset offset = ScopeOffsetOf(rom, size);
+            game->scope_x = offset.x;
+            game->scope_y = offset.y;
+        }
         return game.release();
     } catch (const std::exception&) {
         return nullptr;
@@ -301,8 +428,14 @@ int mesen_run_frame(MesenGame* game, const MesenInput* input, MesenFrame* out) {
         game->keys.buttons = input->buttons;
         game->keys.trigger = input->gun_trigger != 0;
         game->keys.away = !input->gun_on_screen;
-        KeyManager::SetMousePixel(static_cast<int16_t>(input->gun_on_screen ? input->gun_x : -1),
-                                  static_cast<int16_t>(input->gun_on_screen ? input->gun_y : -1));
+        game->keys.cursor = input->gun_cursor != 0;
+        game->keys.turbo = input->gun_turbo != 0;
+        game->keys.pause = input->gun_pause != 0;
+        // Line 1 is the SNES's first. Mesen's scope takes 3 off, for a mouse pointer's tip
+        const int x = input->gun_x + game->scope_x;
+        const int y = input->gun_y + game->scope_y + (game->snes ? 1 + 3 : 0);
+        KeyManager::SetMousePixel(static_cast<int16_t>(input->gun_on_screen ? std::max(x, 0) : -1),
+                                  static_cast<int16_t>(input->gun_on_screen ? std::max(y, 0) : -1));
         game->audio.samples.clear();
         game->picture->fresh = false;
         game->emu->StepFrame();
@@ -312,13 +445,14 @@ int mesen_run_frame(MesenGame* game, const MesenInput* input, MesenFrame* out) {
     if (game->picture->fresh) {
         game->pixels.resize(game->picture->indices.size());
         for (size_t i = 0; i < game->pixels.size(); i++) {
-            game->pixels[i] = game->palette[game->picture->indices[i] & 0x1FF];
+            const uint16_t c = game->picture->indices[i];
+            game->pixels[i] = game->snes ? SnesColor(c) : game->palette[c & 0x1FF];
         }
     }
     if (game->pixels.empty()) {
-        game->pixels.assign(NesConstants::ScreenWidth * NesConstants::ScreenHeight, 0xFF000000);
+        game->pixels.assign(game->picture->width * game->picture->height, 0xFF000000);
     }
-    *out = {game->pixels.data(), NesConstants::ScreenWidth, NesConstants::ScreenHeight,
+    *out = {game->pixels.data(), game->picture->width, game->picture->height,
             game->audio.samples.data(), game->audio.samples.size() / 2};
     return 1;
 }
@@ -336,7 +470,7 @@ int mesen_has_light_gun(MesenGame* game) {
 }
 
 void mesen_flush_save(MesenGame* game) {
-    game->Console()->SaveBattery();
+    game->emu->GetConsoleUnsafe()->SaveBattery();
 }
 
 size_t mesen_save_state(MesenGame* game, void* out, size_t capacity) {

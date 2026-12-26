@@ -3716,9 +3716,32 @@ int main(int argc, char** argv) {
         gv.games.chip = Common::SystemFilter::GBA;
         gv.games.focus.shown = true;
         gv.games.focus.tile = 1;
-        gv.open_menu = Id::GamesSort;
-        gv.open_menu = Id::None;
         ok &= shot("games-2-gba", gm, gv);
+        { // a game of every system, some for the light gun
+            using Common::GameSystem;
+            MenuModel sm = gm;
+            auto every = std::make_shared<GamesSnapshot>(*gm.games.list);
+            for (const GameSystem system :
+                 {GameSystem::NES, GameSystem::SNES, GameSystem::Genesis, GameSystem::SegaCD,
+                  GameSystem::Arcade}) {
+                GameEntry g;
+                g.system = system;
+                g.title = std::string(SystemName(system)) + " Game";
+                g.path = "/games/" + g.title;
+                g.light_gun = system != GameSystem::Genesis;
+                every->games.push_back(g);
+            }
+            sm.games.list = every;
+            gv.games = {};
+            gv.open_menu = Id::GamesSystem;
+            ok &= shot("games-12-systems", sm, gv);
+            gv.open_menu = Id::None;
+            gv.games.light_gun = true;
+            ok &= shot("games-13-light-gun", sm, gv);
+            gv.games.chip = Common::SystemFilter::SNES;
+            sm.games.search = "snes";
+            ok &= shot("games-14-search", sm, gv);
+        }
         gv.games = {};
         gv.games.focus.shown = true;
         gv.games.focus.tile = 6;

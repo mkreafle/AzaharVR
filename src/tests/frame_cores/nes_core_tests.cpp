@@ -8,9 +8,11 @@
 #include <filesystem>
 #include <fstream>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include <catch2/catch_test_macros.hpp>
+#include <catch2/generators/catch_generators.hpp>
 
 #include "frame_cores/nes_core.h"
 #include "frame_cores/rom_info.h"
@@ -46,6 +48,16 @@ constexpr uint32_t kWhite = 0xFFFFFEFF;
 constexpr uint32_t kRed = 0xFFB53120;
 constexpr uint32_t kBlue = 0xFF64B0FF;
 
+// snes_light_gun.s: the screen has the colour of the place where the Super Scope latched the beam
+constexpr uint8_t kScope[] = {
+    0x78, 0x18, 0xFB, 0xE2, 0x20, 0xA9, 0x0F, 0x8D, 0x00, 0x21, 0xA9, 0x80, 0x8D, 0x01,
+    0x42, 0xA9, 0x01, 0x8D, 0x00, 0x42, 0xAD, 0x12, 0x42, 0x30, 0xFB, 0xAD, 0x12, 0x42,
+    0x10, 0xFB, 0xA2, 0x00, 0xCA, 0xD0, 0xFD, 0x9C, 0x21, 0x21, 0xAD, 0x18, 0x42, 0x29,
+    0x70, 0xF0, 0x0A, 0xA9, 0xFF, 0x8D, 0x22, 0x21, 0x8D, 0x22, 0x21, 0x80, 0xDD, 0xAD,
+    0x3F, 0x21, 0x29, 0x40, 0xF0, 0x10, 0xAD, 0x3C, 0x21, 0x8D, 0x22, 0x21, 0xAD, 0x3D,
+    0x21, 0x29, 0x7F, 0x8D, 0x22, 0x21, 0x80, 0xC6, 0x9C, 0x22, 0x21, 0x9C, 0x22, 0x21,
+    0x80, 0xBE};
+
 struct Folder {
     fs::path path = fs::temp_directory_path() /
                     ("azaharvr_nes_test_" +
@@ -70,6 +82,28 @@ fs::path WriteRom(const Folder& folder, bool says_gun = false) {
         rom[15] = 0x08;
     }
     const fs::path path = folder.path / "Light Gun (USA).nes";
+    std::ofstream(path, std::ios::binary)
+        .write(reinterpret_cast<const char*>(rom.data()), static_cast<std::streamsize>(rom.size()));
+    return path;
+}
+
+/// kScope as a cartridge named `title` in its header.
+fs::path WriteSnesRom(const Folder& folder, std::string title, std::size_t header = 0x7FC0) {
+    std::vector<uint8_t> rom(0x20000, 0);
+    std::copy(std::begin(kScope), std::end(kScope), rom.begin());
+    title.resize(21, ' ');
+    std::copy(title.begin(), title.end(), rom.begin() + header);
+    const bool hi = header == 0xFFC0;
+    if (hi) { // bank 0's $8000 is the file's second half
+        std::copy(std::begin(kScope), std::end(kScope), rom.begin() + 0x8000);
+    }
+    rom[header + 0x15] = hi ? 0x21 : 0x20;
+    rom[header + 0x17] = 0x07; // 128 KB
+    rom[header + 0x19] = 0x01; // North America
+    rom[header + 0x1C] = 0xFF; // the checksum, inverted and plain
+    rom[header + 0x1D] = 0xFF;
+    rom[header + 0x3D] = 0x80; // reset: $8000
+    const fs::path path = folder.path / "Some Game (USA).sfc";
     std::ofstream(path, std::ios::binary)
         .write(reinterpret_cast<const char*>(rom.data()), static_cast<std::streamsize>(rom.size()));
     return path;
@@ -138,4 +172,97 @@ TEST_CASE("NES: the light gun sees what it points at", "[frame_cores][nes]") {
     CHECK(square({}) == kWhite);
     core.Reset();
     CHECK(square({}, 30) == kWhite);
+}
+
+TEST_CASE("SNES: a game file is found, named and known for its light gun", "[frame_cores][snes]") {
+    const Folder folder;
+    const auto rom = WriteSnesRom(folder, "SOME GAME").string();
+    CHECK(DetectCoreKind(rom) == CoreKind::SNES);
+    const auto info = ProbeRom(rom);
+    REQUIRE(info);
+    CHECK(info->kind == CoreKind::SNES);
+    CHECK(Common::AltCore::IsAltKey(info->title_id));
+    CHECK(DisplayTitle(*info, rom) == "Some Game");
+    CHECK(SystemOf(*info) == GameSystem::SNES);
+    CHECK(std::string(CoreFolder(info->kind)) == "snes");
+    CHECK_FALSE(info->light_gun);
+    for (const std::size_t header : {std::size_t{0x7FC0}, std::size_t{0xFFC0}}) {
+        const auto gun = ProbeRom(WriteSnesRom(folder, "SUPER SCOPE 6", header).string());
+        REQUIRE(gun);
+        CHECK(gun->light_gun);
+    }
+}
+
+TEST_CASE("SNES: the Super Scope latches where it points", "[frame_cores][snes]") {
+    struct Game {
+        const char* title;
+        std::size_t header;
+        int x, y; // what the game's own guess about the television needs
+    };
+    // The beam's counters are 10 and 1 past the pixel in Mesen
+    const Game game = GENERATE(Game{"SUPER SCOPE 6", 0x7FC0, 0, 0}, Game{"T2 ARCADE", 0x7FC0, 27, -8},
+                               Game{"X ZONE", 0x7FC0, 30, 0},
+                               Game{"OPERATION THUNDERBOLT", 0xFFC0, -10, 1});
+    CAPTURE(game.title);
+    const Folder folder;
+    NesCore core{CoreKind::SNES};
+    CorePaths paths;
+    paths.game_dir = (folder.path / "game").string();
+    paths.bios_dir = folder.path.string();
+    REQUIRE(core.Load(WriteSnesRom(folder, game.title, game.header).string(), paths, {}));
+    REQUIRE(core.GetCapabilities().has_light_gun);
+
+    const auto color = [&core](Common::AltCore::LightGunState gun, uint32_t buttons = 0,
+                               int frames = 6) {
+        Common::AltCore::InputState input;
+        input.gun = gun;
+        input.buttons = buttons;
+        core.SetInput(input);
+        FrameOutput out;
+        for (int i = 0; i < frames; i++) {
+            core.RunFrame(out);
+        }
+        REQUIRE(out.primary.width == 256);
+        REQUIRE(out.primary.height == 224);
+        CHECK(out.audio_pcm.size() > 1000);
+        return out.primary.pixels[112 * 256 + 128];
+    };
+    const auto at = [](int x, int y, bool trigger) {
+        return Common::AltCore::LightGunState{true, (static_cast<float>(x) + 0.5f) / 256.0f,
+                                              (static_cast<float>(y) + 0.5f) / 224.0f, trigger};
+    };
+    constexpr uint32_t kBlack = 0xFF000000;
+    const auto latched = [&](int x, int y) {
+        const int h = (x + game.x + 10) & 0xFF;
+        const int v = (y + game.y + 1) & 0x7F;
+        const auto widen = [](uint32_t c) { return (c & 31) << 3 | (c & 31) >> 2; };
+        const uint32_t c = static_cast<uint32_t>(h | v << 8);
+        return kBlack | widen(c) << 16 | widen(c >> 5) << 8 | widen(c >> 10);
+    };
+    CHECK(color({}, 0, 30) == kBlack);
+    for (const auto& [x, y] : {std::pair{128, 112}, {40, 60}, {200, 60}, {40, 180}, {220, 200}}) {
+        CAPTURE(x, y);
+        CHECK(color(at(x, y, true)) == latched(x, y));
+        CHECK(color(at(x, y, false)) == kBlack);
+        CHECK(color(at(x, y, false), Common::AltCore::BtnB) == latched(x, y)); // Cursor
+    }
+    CHECK(color({false, 0.5f, 0.5f, true}) == kBlack);
+    CHECK(color({}, Common::AltCore::BtnX) == 0xFFFFFFFF);
+    CHECK(color({}, Common::AltCore::BtnL) == 0xFFFFFFFF);
+    CHECK(color({}, Common::AltCore::BtnR) == 0xFFFFFFFF);
+
+    std::vector<uint8_t> state;
+    REQUIRE(core.SaveStateToMemory(state));
+    CHECK(color(at(128, 112, true)) == latched(128, 112));
+    REQUIRE(core.LoadStateFromMemory(state.data(), state.size()));
+    CHECK(color({}) == kBlack);
+}
+
+TEST_CASE("SNES: a game without the light gun has two pads", "[frame_cores][snes]") {
+    const Folder folder;
+    NesCore core{CoreKind::SNES};
+    CorePaths paths;
+    paths.game_dir = (folder.path / "game").string();
+    REQUIRE(core.Load(WriteSnesRom(folder, "SOME GAME").string(), paths, {}));
+    CHECK_FALSE(core.GetCapabilities().has_light_gun);
 }

@@ -125,8 +125,9 @@ struct Values {
     Settings::Setting<bool> show_play_time_column{true, Settings::Keys::show_play_time_column};
 #ifdef ENABLE_ALT_CORES
     Settings::Setting<bool> show_system_column{true, Settings::Keys::show_system_column};
-    /// FrameCores::SystemFilter of the list's chips
+    /// FrameCores::SystemFilter of the list
     Settings::Setting<int> game_list_system_filter{0, Settings::Keys::game_list_system_filter};
+    Settings::Setting<bool> game_list_light_gun{false, Settings::Keys::game_list_light_gun};
     /// AzaharVR: covers for the VR Games tab (core/frame_covers.h), off until turned on
     Settings::Setting<bool> download_covers{false, Settings::Keys::download_covers};
 #endif

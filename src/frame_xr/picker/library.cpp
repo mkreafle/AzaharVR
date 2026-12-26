@@ -92,7 +92,7 @@ const std::vector<std::string>& SupportedExtensions() {
 #ifdef ENABLE_ALT_CORES
         "nds", "dsi", "gba", "gb", "gbc", "zip", // zips: only a ROM inside shows
 #ifdef HAVE_MESEN
-        "nes",
+        "nes", "sfc", "smc",
 #endif
 #ifdef HAVE_LIBRETRO_CORES
         "md", "gen", "bin", "cue", "iso", "chd", "32x", // only a Genesis or Sega CD game shows

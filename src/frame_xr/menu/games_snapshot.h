@@ -60,18 +60,22 @@ bool NameDrawable(const std::string& utf8);
 /// Whether the tab shows at all: only once a game of another system than the 3DS is listed.
 bool GamesTabApplies(const GamesList& list);
 
-/// The chips that show, in order: none with one system, else All, each system that has
-/// games and Light Gun.
-std::vector<Common::SystemFilter> GameChips(const GamesList& list);
-/// The chip in effect: `wanted` while it shows, else All.
-Common::SystemFilter GameChip(const GamesList& list, Common::SystemFilter wanted);
+/// The systems to choose from, in order: none when the list has one system, else All and each with
+/// games (`light_gun`: with light gun games).
+std::vector<Common::SystemFilter> GameChips(const GamesList& list, bool light_gun = false);
+/// The system in effect: `wanted` while it can be chosen, else All.
+Common::SystemFilter GameChip(const GamesList& list, Common::SystemFilter wanted,
+                              bool light_gun = false);
+/// GameChips as a menu: "SNES (8)".
+std::vector<std::string> GameChipItems(const GamesList& list, bool light_gun);
+bool HasLightGunGames(const GamesList& list);
 
 enum class GamesSort : int { RecentlyPlayed, FavouritesFirst, Title, PlayTime, Count };
 
-/// The games under a chip whose title or file name has `search` in it (any case, accents aside),
+/// The games of a system (`light_gun`: only its light gun games) whose title or file name has `search` in it (any case, accents aside),
 /// sorted, as indices of `list->games`.
 std::vector<int> GamesShown(const GamesList& list, Common::SystemFilter chip, GamesSort sort,
-                            const std::string& search);
+                            const std::string& search, bool light_gun = false);
 
 const char* ChipName(Common::SystemFilter chip);
 const char* SystemName(Common::GameSystem system);

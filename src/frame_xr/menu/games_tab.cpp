@@ -35,11 +35,13 @@ namespace {
 
 constexpr float kTopY0 = 36.0f, kTopY1 = 84.0f;   ///< the chips and buttons
 constexpr float kCountCy = 97.0f;                 ///< the count line
-constexpr float kChipGap = 8.0f, kChipMinW = 64.0f, kChipRoom = 44.0f, kChipLeastRoom = 12.0f, kChipRadius = 12.0f;
-constexpr float kSearchChipRoom = 64.0f, kSearchChipMaxW = 137.0f, kSearchChipClose = 48.0f;
+constexpr float kChipGap = 8.0f, kChipRoom = 54.0f, kSystemRoom = 52.0f, kChipRadius = 12.0f;
+constexpr float kSearchChipRoom = 64.0f, kSearchChipMaxW = 260.0f, kSearchChipClose = 48.0f;
 constexpr float kSearchCx = 668.0f, kSortCx = 724.0f, kAddFolderCx = 780.0f; ///< round buttons
 constexpr float kRoundR = 24.0f, kRoundTarget = 28.0f;
 constexpr float kSortMenuW = 220.0f;
+constexpr float kSystemMenuW = 200.0f; ///< a column of it
+constexpr int kSystemMenuRows = 8;     ///< with more, two columns
 constexpr float kBarRight = 822.0f;  ///< what the scrollbar hangs off
 constexpr Type kTitle = Type::RailLabel; ///< 14, Medium
 constexpr float kRing = 3.0f, kRingGap = 2.0f; ///< the focus ring and its distance
@@ -116,47 +118,24 @@ std::string Initials(const std::string& title) {
     return out;
 }
 
-float ChipWidth(const Kit& kit, SystemFilter chip, float room, float least) {
-    return std::max(least, std::ceil(kit.TextWidth(Type::Label, ChipName(chip)) + room));
-}
-
-/// Where the chips are: {GameChip, filter} and {GamesSearchChip}.
-std::vector<std::pair<Target, Rect>> PlaceChips(const Kit& kit, const GamesTabModel& m) {
+/// Where {GamesSystem}, {GamesLightGun} and {GamesSearchChip} are.
+std::vector<std::pair<Target, Rect>> PlaceChips(const Kit& kit, const GamesTabModel& m,
+                                                const GamesView& v) {
     std::vector<std::pair<Target, Rect>> out;
-    // With many systems the chips get narrower, so that the last ends before the round buttons
-    const float end = (m.search.empty() ? kSearchCx : kSortCx) - kRoundR - kChipGap;
-    float room = kChipRoom, least = kChipMinW, wide = 0.0f, text = 0.0f, other = 0.0f;
-    int count = 0;
-    for (const Target& t : GamesTopRow(m)) {
-        if (t.id == Id::GameChip) {
-            const auto chip = static_cast<SystemFilter>(t.index);
-            wide += ChipWidth(kit, chip, room, least) + kChipGap;
-            text += std::ceil(kit.TextWidth(Type::Label, ChipName(chip)));
-            other += kChipGap;
-            count++;
-        } else if (t.id == Id::GamesSearchChip) {
-            const float w = std::min(kSearchChipMaxW, std::ceil(kit.TextWidth(Type::Label, m.search) +
-                                                                kSearchChipRoom)) + kChipGap;
-            wide += w;
-            other += w;
-        }
-    }
-    if (count > 0 && kGamesX0 + wide - kChipGap > end) {
-        room = std::floor((end + kChipGap - kGamesX0 - other - text) / static_cast<float>(count));
-        room = std::max(room, kChipLeastRoom);
-        least = 0.0f;
-    }
     float x = kGamesX0;
     for (const Target& t : GamesTopRow(m)) {
         float w = 0.0f;
-        if (t.id == Id::GameChip) {
-            w = ChipWidth(kit, static_cast<SystemFilter>(t.index), room, least);
+        if (t.id == Id::GamesSystem) {
+            w = kit.TextWidth(Type::Label, ChipName(GameChip(m.list, v.chip, v.light_gun))) +
+                kSystemRoom;
+        } else if (t.id == Id::GamesLightGun) {
+            w = kit.TextWidth(Type::Label, GamesProposed::kLightGun) + kChipRoom;
         } else if (t.id == Id::GamesSearchChip) {
-            w = std::min(kSearchChipMaxW,
-                         std::ceil(kit.TextWidth(Type::Label, m.search) + kSearchChipRoom));
+            w = std::min(kSearchChipMaxW, kit.TextWidth(Type::Label, m.search) + kSearchChipRoom);
         } else {
             continue;
         }
+        w = std::ceil(w);
         out.emplace_back(t, Rect{x, kTopY0, x + w, kTopY1});
         x += w + kChipGap;
     }
@@ -171,18 +150,19 @@ std::string GamesProposed::GameCount(std::size_t n, bool searching) {
 }
 
 std::vector<int> GamesShown(const GamesTabModel& m, const GamesView& v) {
-    return GamesShown(m.list, GameChip(m.list, v.chip), v.sort, m.search);
+    return GamesShown(m.list, GameChip(m.list, v.chip, v.light_gun), v.sort, m.search, v.light_gun);
 }
 
 std::vector<Target> GamesTopRow(const GamesTabModel& m) {
     std::vector<Target> out;
-    if (!m.search.empty()) { // in All's place, and Search's
-        out.push_back({Id::GamesSearchChip});
+    if (!GameChips(m.list).empty()) {
+        out.push_back({Id::GamesSystem});
     }
-    for (const SystemFilter chip : GameChips(m.list)) {
-        if (chip != SystemFilter::All || m.search.empty()) {
-            out.push_back({Id::GameChip, static_cast<int>(chip)});
-        }
+    if (HasLightGunGames(m.list)) {
+        out.push_back({Id::GamesLightGun});
+    }
+    if (!m.search.empty()) { // instead of Search
+        out.push_back({Id::GamesSearchChip});
     }
     if (m.search.empty()) {
         out.push_back({Id::GamesSearch});
@@ -201,7 +181,8 @@ Target GamesFocused(const MenuModel& model, const MenuView& view) {
         return i >= 0 && i < static_cast<int>(list.size()) ? &list[static_cast<std::size_t>(i)]
                                                            : nullptr;
     };
-    if (view.open_menu == Id::GamesSort || view.open_menu == Id::GameOption) {
+    if (view.open_menu == Id::GamesSort || view.open_menu == Id::GameOption ||
+        view.open_menu == Id::GamesSystem) {
         return {view.open_menu, view.games.menu_item};
     }
     if (f.area == Focus::Area::Rail) {
@@ -250,8 +231,14 @@ Focus::Shape GamesShape(const MenuModel& model, const MenuView& view, const Menu
 void GamesMove(Focus::Dir dir, const MenuModel& model, MenuView& view, const MenuLayout& layout) {
     GamesView& v = view.games;
     if (const auto items = GamesMenuItems(model.games, view); !items.empty()) {
+        const int count = static_cast<int>(items.size());
+        const int rows = GamesMenuRows(view, count);
         const int step = dir == Focus::Dir::Up ? -1 : dir == Focus::Dir::Down ? 1 : 0;
-        v.menu_item = std::clamp(v.menu_item + step, 0, static_cast<int>(items.size()) - 1);
+        const int across = dir == Focus::Dir::Left ? -rows : dir == Focus::Dir::Right ? rows : 0;
+        if (across == 0 || (rows < count && v.menu_item + across >= 0 &&
+                            v.menu_item / rows + (across > 0 ? 1 : -1) <= (count - 1) / rows)) {
+            v.menu_item = std::clamp(v.menu_item + step + across, 0, count - 1);
+        }
         v.focus.shown = true;
         return;
     }
@@ -271,7 +258,8 @@ void GamesMove(Focus::Dir dir, const MenuModel& model, MenuView& view, const Men
 }
 
 void GamesChanged(const GamesTabModel& m, GamesView& v) {
-    v.chip = GameChip(m.list, v.chip);
+    v.light_gun = v.light_gun && HasLightGunGames(m.list);
+    v.chip = GameChip(m.list, v.chip, v.light_gun);
     const auto shown = GamesShown(m, v);
     v.focus.top = std::min(v.focus.top, static_cast<int>(GamesTopRow(m).size()) - 1);
     for (std::size_t i = 0; i < shown.size(); i++) {
@@ -401,7 +389,14 @@ int GameAt(const GamesList& list, const std::string& path) {
     return -1;
 }
 
+int GamesMenuRows(const MenuView& view, int items) {
+    return view.open_menu == Id::GamesSystem && items > kSystemMenuRows ? (items + 1) / 2 : items;
+}
+
 std::vector<std::string> GamesMenuItems(const GamesTabModel& m, const MenuView& view) {
+    if (view.open_menu == Id::GamesSystem) {
+        return GameChipItems(m.list, view.games.light_gun);
+    }
     if (view.open_menu == Id::GamesSort) {
         std::vector<std::string> out;
         for (int i = 0; i < static_cast<int>(GamesSort::Count); i++) {
@@ -474,7 +469,8 @@ void DrawArt(Kit& kit, const GameEntry& g, const Rect& box, float opacity) {
                            g.system == Common::GameSystem::NES ||
                            g.system == Common::GameSystem::Genesis ||
                            g.system == Common::GameSystem::SegaCD ||
-                           g.system == Common::GameSystem::Arcade;
+                           g.system == Common::GameSystem::Arcade ||
+                           g.system == Common::GameSystem::SNES;
     if (!drawable(g.icon) || cartridge) {
         constexpr float kSize = 18.0f;
         kit.TextSized(box.Cx(), box.Cy() + kit.CapHeightSized(kSize, true) * 0.5f, kSize, true,
@@ -612,20 +608,23 @@ void TabMenu::DrawGames(Kit& kit, const MenuModel& model, const MenuView& view, 
     }
     layout.games = m.list;
     const Target focused = GamesFocused(model, view);
-    const SystemFilter chosen = GameChip(m.list, view.games.chip);
+    const SystemFilter chosen = GameChip(m.list, view.games.chip, view.games.light_gun);
     const bool searching = !m.search.empty();
 
     // ---- Chips ----
-    const auto chips = PlaceChips(kit, m);
+    const auto chips = PlaceChips(kit, m, view.games);
     for (const auto& [t, r] : chips) {
-        const bool on = t.id == Id::GamesSearchChip || static_cast<int>(chosen) == t.index;
+        const bool on = t.id == Id::GamesSystem     ? chosen != SystemFilter::All
+                        : t.id == Id::GamesLightGun ? view.games.light_gun
+                                                    : true;
         const uint32_t ink = on ? Tok::kOnSecondaryContainer : Tok::kOnSurfaceVariant;
         if (on) {
             kit.Fill(r, kChipRadius, Tok::kSecondaryContainer);
         } else {
             kit.Stroke(r, kChipRadius, 1.0f, Tok::kOutline);
         }
-        kit.StateLayer(r, kChipRadius, ink, StateOf(view, t));
+        kit.StateLayer(r, kChipRadius, ink,
+                       view.open_menu == t.id ? State::Pressed : StateOf(view, t));
         AddHit(r, t, pane);
         if (t.id == Id::GamesSearchChip) {
             const Target close{Id::GamesSearchClear};
@@ -636,14 +635,20 @@ void TabMenu::DrawGames(Kit& kit, const MenuModel& model, const MenuView& view, 
             kit.TextMid(r.x0 + 16.0f, r.Cy(), Type::Label, ink,
                         kit.Fit(Type::Label, m.search, r.W() - kSearchChipRoom));
         } else {
-            const std::string name = ChipName(static_cast<SystemFilter>(t.index));
-            const float tw = kit.TextWidth(Type::Label, name);
-            const bool tick = on && tw + 34.0f <= r.W(); // no room for it in the narrow ones
-            const float x0 = r.Cx() - (tw + (tick ? 22.0f : 0.0f)) * 0.5f;
-            if (tick) {
-                kit.Icon(x0 + 9.0f, r.Cy(), 18.0f, Sym::kCheck, false, ink);
+            const bool system = t.id == Id::GamesSystem;
+            const std::string name = system ? ChipName(chosen) : GamesProposed::kLightGun;
+            if (system) {
+                kit.TextMid(r.x0 + 16.0f, r.Cy(), Type::Label, ink, name);
+                kit.Icon(r.x1 - 20.0f, r.Cy(), 24.0f, Sym::kArrowDropDown, false, ink);
+            } else { // the tick's room is there when it is off too: nothing moves
+                const float tw = kit.TextWidth(Type::Label, name);
+                const float x0 = r.Cx() - (tw + (on ? 22.0f : 0.0f)) * 0.5f;
+                if (on) {
+                    kit.Icon(x0 + 9.0f, r.Cy(), 18.0f, Sym::kCheck, false, ink);
+                }
+                kit.TextMid(x0 + (on ? 22.0f : 0.0f), r.Cy(), Type::Label, ink, name);
             }
-            kit.TextMid(x0 + (tick ? 22.0f : 0.0f), r.Cy(), Type::Label, ink, name);
+            anchors.push_back({t.id, r.x0, r.y1, Lock::None, -1, r.Cx(), {}, true});
         }
         if (focused == t) {
             FocusRing(kit, r, kChipRadius);
@@ -722,14 +727,22 @@ void TabMenu::DrawGames(Kit& kit, const MenuModel& model, const MenuView& view, 
     kit.ClearClip();
     DrawScrollbar(kit, view, list, kBarRight, content_h, layout.max_scroll, scroll);
 
-    // ---- Sort's menu and a tile's Options, over the rest ----
+    // ---- System's and Sort's menus and a tile's Options, over the rest ----
     const auto items = GamesMenuItems(m, view);
     if (!items.empty()) {
         const bool sort = view.open_menu == Id::GamesSort;
-        const float h = Kit::MenuItemHeight() * static_cast<float>(items.size()) + 16.0f;
+        const bool system = view.open_menu == Id::GamesSystem;
+        const int count = static_cast<int>(items.size());
+        const int rows = GamesMenuRows(view, count);
+        const float h = Kit::MenuItemHeight() * static_cast<float>(rows) + 16.0f;
         Rect at{kGamesX1 - kSortMenuW, kTopY1 + 4.0f, kGamesX1, kTopY1 + 4.0f};
         int selected = static_cast<int>(view.games.sort);
-        if (!sort) {
+        if (system) {
+            at = {kGamesX0, kTopY1 + 4.0f, kGamesX0 + kSystemMenuW, kTopY1 + 4.0f};
+            const auto systems = GameChips(m.list, view.games.light_gun);
+            selected = static_cast<int>(std::find(systems.begin(), systems.end(), chosen) -
+                                        systems.begin());
+        } else if (!sort) {
             const Rect& o = games_menu_at_; // under the three dots, above them at the bottom
             const float y = o.y1 + h <= kPanelH - 16.0f ? o.y1 : o.y0 - h;
             const float x0 = std::max(o.x1 - kOptionsMenuW, kGamesX0);
@@ -742,12 +755,23 @@ void TabMenu::DrawGames(Kit& kit, const MenuModel& model, const MenuView& view, 
         const int hover = view.hover.id == view.open_menu ? view.hover.index
                           : view.games.focus.shown        ? view.games.menu_item
                                                           : -1;
-        const Rect box = kit.Menu(at, items, selected, hover);
         const Rect everything{0, 0, kPanelW, kPanelH};
+        const int columns = (count + rows - 1) / rows;
+        const Rect box{at.x0, at.y0, at.x0 + at.W() * static_cast<float>(columns), at.y0 + h};
+        kit.Fill(box, 16.0f, Tok::kSurfaceContainerHigh);
         AddHit(box, {Id::None, kMenuAreaIndex}, everything); // the menu's own area eats clicks
-        for (int i = 0; i < static_cast<int>(items.size()); i++) {
-            const float y = box.y0 + 8.0f + Kit::MenuItemHeight() * static_cast<float>(i);
-            AddHit({box.x0, y, box.x1, y + Kit::MenuItemHeight()}, {view.open_menu, i}, everything);
+        for (int c = 0; c < columns; c++) {
+            const int first = c * rows, last = std::min(count, first + rows);
+            const float x0 = at.x0 + at.W() * static_cast<float>(c);
+            kit.Menu({x0, at.y0, x0 + at.W(), at.y0},
+                     {items.begin() + first, items.begin() + last}, selected - first,
+                     hover >= first ? hover - first : -1);
+            for (int i = first; i < last; i++) {
+                const float y =
+                    box.y0 + 8.0f + Kit::MenuItemHeight() * static_cast<float>(i - first);
+                AddHit({x0, y, x0 + at.W(), y + Kit::MenuItemHeight()}, {view.open_menu, i},
+                       everything);
+            }
         }
     }
 }

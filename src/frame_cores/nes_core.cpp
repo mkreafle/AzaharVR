@@ -27,7 +27,10 @@ static_assert(static_cast<int>(MESEN_A) == static_cast<int>(Common::AltCore::Btn
               static_cast<int>(MESEN_SELECT) == static_cast<int>(Common::AltCore::BtnSelect) &&
               static_cast<int>(MESEN_RIGHT) == static_cast<int>(Common::AltCore::BtnRight) &&
               static_cast<int>(MESEN_DOWN) == static_cast<int>(Common::AltCore::BtnDown));
-constexpr uint32_t kButtons = 0xFF;
+static_assert(static_cast<int>(MESEN_R) == static_cast<int>(Common::AltCore::BtnR) &&
+              static_cast<int>(MESEN_Y) == static_cast<int>(Common::AltCore::BtnY));
+constexpr uint32_t kNesButtons = 0xFF;
+constexpr uint32_t kSnesButtons = 0xFFF;
 
 bool IsZipPath(const std::string& path) {
     std::string ext = FsUtf8(FsPath(path).extension());
@@ -48,13 +51,21 @@ bool ReadRom(const std::string& path, std::vector<uint8_t>& out) {
 } // namespace
 
 struct NesCore::Impl {
+    explicit Impl(Common::AltCore::CoreKind kind)
+        : snes{kind == Common::AltCore::CoreKind::SNES}, caps{Caps()} {}
+    Common::AltCore::Capabilities Caps() const {
+        return snes ? Common::AltCore::Capabilities::ForSNES()
+                    : Common::AltCore::Capabilities::ForNES();
+    }
+
+    const bool snes;
     MesenGame* game = nullptr;
     Common::AltCore::InputState input{};
-    Common::AltCore::Capabilities caps = Common::AltCore::Capabilities::ForNES();
+    Common::AltCore::Capabilities caps;
     AutoFire auto_fire;
 };
 
-NesCore::NesCore() : impl(std::make_unique<Impl>()) {}
+NesCore::NesCore(Common::AltCore::CoreKind kind) : impl(std::make_unique<Impl>(kind)) {}
 
 NesCore::~NesCore() {
     Unload();
@@ -70,15 +81,21 @@ bool NesCore::Load(const std::string& rom_path, const CorePaths& paths,
     }
     std::error_code ec;
     std::filesystem::create_directories(FsPath(paths.game_dir), ec);
-    const std::string name = FsUtf8(FsPath(rom_path).stem()) + ".nes";
-    impl->game = mesen_load(rom.data(), rom.size(), name.c_str(), paths.game_dir.c_str());
+    const std::string name = FsUtf8(FsPath(rom_path).stem()) + (impl->snes ? ".sfc" : ".nes");
+    if (impl->snes) {
+        const auto info = ProbeRom(rom_path);
+        impl->game = mesen_load_snes(rom.data(), rom.size(), name.c_str(), paths.game_dir.c_str(),
+                                     paths.bios_dir.c_str(), info && info->light_gun);
+    } else {
+        impl->game = mesen_load(rom.data(), rom.size(), name.c_str(), paths.game_dir.c_str());
+    }
     if (!impl->game) {
         LOG_ERROR(Core, "NesCore: Mesen2 cannot run {}", rom_path);
         return false;
     }
     impl->input = {};
     impl->auto_fire = {};
-    impl->caps = Common::AltCore::Capabilities::ForNES();
+    impl->caps = impl->Caps();
     impl->caps.has_light_gun = mesen_has_light_gun(impl->game) != 0;
     LOG_INFO(Core, "NesCore: loaded {} ({:.2f} Hz, light gun: {})", rom_path,
              mesen_fps(impl->game), impl->caps.has_light_gun ? "yes" : "no");
@@ -113,7 +130,16 @@ void NesCore::RunFrame(FrameOutput& out) {
                           static_cast<int>(size) - 1);
     };
     MesenInput in{};
-    in.buttons = impl->auto_fire.Frame(impl->input.buttons) & kButtons;
+    if (impl->snes) {
+        using namespace Common::AltCore;
+        const uint32_t held = impl->input.buttons;
+        in.buttons = held & kSnesButtons;
+        in.gun_cursor = (held & (BtnA | BtnB)) != 0;
+        in.gun_turbo = (held & BtnX) != 0;
+        in.gun_pause = (held & BtnStart) != 0;
+    } else {
+        in.buttons = impl->auto_fire.Frame(impl->input.buttons) & kNesButtons;
+    }
     in.gun_on_screen = gun.on_screen;
     in.gun_x = pixel(gun.u, screens.touch_width);
     in.gun_y = pixel(gun.v, screens.touch_height);

@@ -50,6 +50,8 @@ std::string_view RepositoryOf(Common::GameSystem system) {
         return "Sega_-_Mega-CD_-_Sega_CD";
     case Common::GameSystem::Arcade:
         return "MAME";
+    case Common::GameSystem::SNES:
+        return "Nintendo_-_Super_Nintendo_Entertainment_System";
     default:
         return {};
     }
@@ -376,6 +378,8 @@ const char* FolderOf(Common::GameSystem system) {
         return "segacd/";
     case Common::GameSystem::Arcade:
         return "arcade/";
+    case Common::GameSystem::SNES:
+        return "snes/";
     default:
         return "3ds/";
     }

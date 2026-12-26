@@ -1,6 +1,6 @@
 # Light gun games
 
-Which light gun games work with the VR controllers, as of 25 December 2026 (test build 1.6.0-arcade1).
+Which light gun games work with the VR controllers, as of 25 December 2026.
 
 | Mark | Meaning |
 |---|---|
@@ -31,6 +31,25 @@ Point at the screen and pull the trigger. In games that reload by shooting off t
 | Shooting Range | Untried | |
 | To the Earth | Untried | |
 | Wild Gunman | Untried | |
+
+## SNES
+
+These use the Super Scope, and need no extra files. The trigger is Fire, A or B is Cursor, X is Turbo and Menu is Pause. Several games first ask you to shoot a bull's eye; do that with care, because the game corrects your aim by it.
+
+| Game | Status | Notes |
+|---|---|---|
+| Battle Clash | **Checked** | |
+| Operation Thunderbolt | **Checked** | |
+| Super Scope 6 | **Checked** | |
+| T2 - The Arcade Game | **Checked** | |
+| X Zone | **Checked** | |
+| Yoshi's Safari | **Checked** | |
+| Metal Combat - Falcon's Revenge | **Checked** | |
+| Bazooka Blitzkrieg | Untried | |
+| Hunt for Red October, The | Untried | Gun in bonus stages only |
+| Tin Star | Untried | |
+
+Revolution X runs, but it does not read the Super Scope: play it with the buttons, or play the arcade version with the gun. Games for the Justifier (Lethal Enforcers) have no gun here.
 
 ## Genesis
 
@@ -73,14 +92,11 @@ Needs the MAME 2003-Plus core and zips of the set that goes with it, with the na
 
 | Game | Status | Notes |
 |---|---|---|
-| Point Blank | **Checked** | Aim measured on a PC, within 2 pixels |
+| Area 51 | **Played** | Two coins a game |
+| Point Blank | **Played** | No sound: MAME 2003-Plus does not have this game's sound chip. Aim also measured on a PC |
 
 These load on a PC, many of them as far as the game itself. Their aim was not checked, so all of them are **Starts** at best:
 
-Alien3: The Gun, Area 51 (two coins a game), Bang!, Beast Busters, CarnEvil, Cheyenne, Chiller, Clay Pigeon, Combat, Crossbow, Crypt Killer, Cycle Shooting, Dragon Gun, Golgo 13, Great Guns, Gunbuster, Hit 'n Miss, Jurassic Park, Lethal Enforcers, Lethal Enforcers II, Lethal Justice, Locked 'n Loaded, Lucky & Wild, Maximum Force, Mechanized Attack, Mobile Suit Gundam: Final Shooting, N.Y. Captor, Night Stocker, One Shot One Kill, Operation Thunderbolt, Operation Wolf 3, Police Trainer, Revolution X, Sharpshooter, Showdown, Space Gun, Steel Gunner, Steel Gunner 2, Target Hits, Terminator 2: Judgment Day, Tickee Tickats, Turkey Shoot, Under Fire, Vs. Duck Hunt, Vs. Gumshoe, Vs. Hogan's Alley, Who Dunit, Zero Point, Zero Point 2, Zombie Raid, and the PlayChoice-10 versions of Duck Hunt, Hogan's Alley and Wild Gunman.
+Alien3: The Gun, Bang!, Beast Busters, CarnEvil, Cheyenne, Chiller, Clay Pigeon, Combat, Crossbow, Crypt Killer (after a long self-test), Cycle Shooting, Dragon Gun, Golgo 13, Great Guns, Gunbuster, Hit 'n Miss, Jurassic Park, Lethal Enforcers, Lethal Enforcers II, Lethal Justice, Locked 'n Loaded, Lucky & Wild, Maximum Force, Mechanized Attack, Mobile Suit Gundam: Final Shooting, N.Y. Captor, Night Stocker, One Shot One Kill, Operation Thunderbolt, Police Trainer, Revolution X, Sharpshooter, Showdown, Space Gun, Steel Gunner, Steel Gunner 2, Target Hits, Terminator 2: Judgment Day, Tickee Tickats, Turkey Shoot, Under Fire, Vs. Duck Hunt, Vs. Gumshoe, Vs. Hogan's Alley, Who Dunit, Zero Point, Zero Point 2, Zombie Raid, and the PlayChoice-10 versions of Duck Hunt, Hogan's Alley and Wild Gunman.
 
-These did not load from the files tried: Laser Ghost, Line of Fire and Operation Wolf (another version of the game than the core expects) and Time Crisis (not in this core).
-
-## Not working yet
-
-**SNES (Super Scope and Justifier):** Battle Clash, Metal Combat, Operation Thunderbolt, Revolution X, Super Scope 6, T2 - The Arcade Game, X Zone, Yoshi's Safari.
+These did not load from the files tried: Laser Ghost, Line of Fire and Operation Wolf (another version of the game than the core expects) and Time Crisis (not in this core). Operation Wolf 3 loads but stays on a black screen.

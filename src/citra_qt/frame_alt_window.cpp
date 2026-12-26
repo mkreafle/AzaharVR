@@ -51,6 +51,8 @@ Layout::AltScreens StartScreens(Common::AltCore::CoreKind kind) {
         return {240, 160, 0, 0};
     case CoreKind::NES:
         return {256, 240, 0, 0};
+    case CoreKind::SNES:
+        return {256, 224, 0, 0};
     case CoreKind::Genesis:
     case CoreKind::SegaCD:
     case CoreKind::Arcade:

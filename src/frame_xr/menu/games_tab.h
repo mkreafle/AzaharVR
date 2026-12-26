@@ -32,6 +32,9 @@ struct Target;
 namespace GamesProposed {
 inline constexpr const char* kSearch = "Search"; ///< the button's tooltip, the keyboard's button
 inline constexpr const char* kSort = "Sort";     ///< the button's tooltip
+inline constexpr const char* kSystem = "System"; ///< the button's tooltip
+inline constexpr const char* kLightGun = "Light Gun";
+inline constexpr const char* kLightGunTip = "Only Light Gun Games";
 std::string GameCount(std::size_t n, bool searching); ///< "42 Games", "1 Game", "2 Matches"
 } // namespace GamesProposed
 
@@ -52,10 +55,11 @@ struct GamesTabModel {
 /// What the tab looks like now.
 struct GamesView {
     Common::SystemFilter chip = Common::SystemFilter::All;
+    bool light_gun = false; ///< only the light gun games
     GamesSort sort = GamesSort::RecentlyPlayed;
     Focus::GridFocus focus;
     std::string focus_game; ///< the focused tile's path: the focus stays on it in a changed list
-    int menu_item = 0;      ///< the focused item of the open menu (Sort's or a tile's Options)
+    int menu_item = 0;      ///< the focused item of the open menu (System's, Sort's or a tile's Options)
     std::string menu_game;  ///< whose Options is open: its path
     bool menu_covers = false; ///< it shows Choose Another Cover's items
     float title_scroll = 0.0f; ///< how far the pointed at tile's cut title has moved up (dp)
@@ -76,7 +80,7 @@ enum class GameAction : int { Play, Favourite, AnotherCover, NoCover, OwnImage, 
 
 /// The games that show now, as indices of the list.
 std::vector<int> GamesShown(const GamesTabModel& m, const GamesView& v);
-/// The chips and buttons over the grid, left to right: {GameChip, filter}, {GamesSearchChip},
+/// The chips and buttons over the grid, left to right: {GamesSystem}, {GamesLightGun}, {GamesSearchChip},
 /// {GamesSearch}, {GamesSort}, {GamesAddFolder}.
 std::vector<Target> GamesTopRow(const GamesTabModel& m);
 /// What the focus is on ({Id::None} while it is hidden).
@@ -104,8 +108,10 @@ float GamesRestScroll(float scroll, float max_scroll);
 /// How far a title `overflow` dp too high has moved after `t` seconds: it waits, moves up slowly,
 /// waits, starts again.
 float TitleScroll(float t, float overflow);
-/// The items of the open menu: Sort's, or Options' of the game it is open for.
+/// The items of the open menu: System's, Sort's, or Options' of the game it is open for.
 std::vector<std::string> GamesMenuItems(const GamesTabModel& m, const MenuView& view);
+/// How many of the open menu's `items` are in one column: a long System menu has two.
+int GamesMenuRows(const MenuView& view, int items);
 /// The game of `path` as an index of the list, -1 not there.
 int GameAt(const GamesList& list, const std::string& path);
 

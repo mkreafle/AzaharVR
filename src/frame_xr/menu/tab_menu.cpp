@@ -3626,6 +3626,10 @@ std::string ExplainFor(Id id) {
         return GamesProposed::kSearch;
     case Id::GamesSort:
         return GamesProposed::kSort;
+    case Id::GamesSystem:
+        return GamesProposed::kSystem;
+    case Id::GamesLightGun:
+        return GamesProposed::kLightGunTip;
     case Id::GamesAddFolder:
         return "Add Folder";
     case Id::DownloadGameCovers:

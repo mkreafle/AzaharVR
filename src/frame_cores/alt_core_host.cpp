@@ -97,7 +97,8 @@ std::unique_ptr<CoreBackend> CreateBackend(Common::AltCore::CoreKind kind) {
         return std::make_unique<GbCore>();
 #ifdef HAVE_MESEN
     case Common::AltCore::CoreKind::NES:
-        return std::make_unique<NesCore>();
+    case Common::AltCore::CoreKind::SNES:
+        return std::make_unique<NesCore>(kind);
 #endif
 #ifdef HAVE_LIBRETRO_CORES
     case Common::AltCore::CoreKind::Genesis:

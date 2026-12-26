@@ -1310,6 +1310,7 @@ void QtConfig::ReadUIGameListValues() {
 #ifdef ENABLE_ALT_CORES
     ReadBasicSetting(UISettings::values.show_system_column);
     ReadBasicSetting(UISettings::values.game_list_system_filter);
+    ReadBasicSetting(UISettings::values.game_list_light_gun);
     ReadBasicSetting(UISettings::values.download_covers);
 #endif
 
@@ -2105,6 +2106,7 @@ void QtConfig::SaveUIGameListValues() {
     };
     write_if_changed(UISettings::values.show_system_column);
     write_if_changed(UISettings::values.game_list_system_filter);
+    write_if_changed(UISettings::values.game_list_light_gun);
     write_if_changed(UISettings::values.download_covers);
 #endif
 

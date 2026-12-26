@@ -426,7 +426,8 @@ enum class Id : int {
     GameTile, ///< index: the game in MenuModel::games.list
     GameOptions, ///< a tile's three dots; index as GameTile's
     GameOption,  ///< an item of its menu; index: GameAction
-    GameChip,    ///< index: Common::SystemFilter
+    GamesSystem, ///< its menu; index: a place in GameChips
+    GamesLightGun, ///< a switch: only the light gun games
     GamesSearch,      ///< the menu's keyboard
     GamesSearchChip,  ///< the same, with the text
     GamesSearchClear, ///< the chip's close glyph, and No Matches' button

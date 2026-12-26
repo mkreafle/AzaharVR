@@ -142,6 +142,28 @@ TEST_CASE("Games list: chips and what they show", "[frame_xr][games]") {
     CHECK(GameChip(list, F::GB) == F::GB);
     CHECK(GameChip(list, F::DS) == F::All); // its chip went with a new list
     CHECK(std::string(ChipName(F::GB)) == "GB/GBC");
+    CHECK(GameChipItems(list, false) ==
+          std::vector<std::string>{"All Systems (4)", "3DS (1)", "GBA (1)", "GB/GBC (2)"});
+    CHECK_FALSE(HasLightGunGames(list));
+}
+
+TEST_CASE("Games list: the light gun games of a system", "[frame_xr][games]") {
+    using F = SystemFilter;
+    GameEntry duck = Game("Duck", GameSystem::NES), scope = Game("Scope", GameSystem::SNES);
+    duck.light_gun = scope.light_gun = true;
+    const auto list = Listed({Game("Art", GameSystem::GBA), duck, Game("Mario", GameSystem::NES),
+                              scope});
+    CHECK(HasLightGunGames(list));
+    CHECK(GameChips(list, true) == std::vector<F>{F::All, F::NES, F::SNES});
+    CHECK(GameChipItems(list, true) ==
+          std::vector<std::string>{"All Systems (2)", "NES (1)", "SNES (1)"});
+    CHECK(GameChip(list, F::GBA, true) == F::All); // it has none
+    const auto shown = [&list](F chip, bool gun) {
+        return GamesShown(list, chip, GamesSort::RecentlyPlayed, {}, gun).size();
+    };
+    CHECK(shown(F::All, true) == 2);
+    CHECK(shown(F::NES, true) == 1);
+    CHECK(shown(F::NES, false) == 2);
 }
 
 TEST_CASE("Games list: the small line", "[frame_xr][games]") {
@@ -372,33 +394,70 @@ TEST_CASE("Games tab: the rail is as it was without other systems' games", "[fra
     CHECK(tabs[7].r.y1 == kPanelH - 24.0f);
 }
 
-TEST_CASE("Games tab: every system's chip and Light Gun fit beside the buttons",
-          "[frame_xr][games]") {
+TEST_CASE("Games tab: every system fits in System's menu, beside Light Gun", "[frame_xr][games]") {
     Drawn d;
-    GameEntry gun = Game("Duck", GameSystem::NES);
-    gun.light_gun = true;
     MenuModel m = TabModel();
-    m.games.list = Listed({Game("A", GameSystem::N3DS), Game("B", GameSystem::DS),
-                           Game("C", GameSystem::GBA), Game("D", GameSystem::GB),
-                           Game("E", GameSystem::NES),
-                           Game("F", GameSystem::SegaCD), gun});
+    std::vector<GameEntry> games;
+    for (const GameSystem system :
+         {GameSystem::N3DS, GameSystem::DS, GameSystem::GBA, GameSystem::GB, GameSystem::NES,
+          GameSystem::SNES, GameSystem::Genesis, GameSystem::SegaCD, GameSystem::Arcade}) {
+        games.push_back(Game(SystemName(system), system));
+        games.back().light_gun = system == GameSystem::Arcade;
+    }
+    m.games.list = Listed(games);
     MenuView v = TabView();
-    v.games.chip = SystemFilter::LightGun;
-    const auto shown = GamesShown(m.games, v.games);
-    REQUIRE(shown.size() == 1);
-    CHECK(m.games.list->games[static_cast<std::size_t>(shown[0])].title == "Duck");
-    for (const char* search : {"", "a long search text"}) {
+    v.games.chip = SystemFilter::GB; // the widest name but All Systems
+    for (const char* search : {"", "a long search text that has to be cut somewhere"}) {
         m.games.search = search;
         d.Draw(m, v);
-        const auto chips = d.Of(Id::GameChip);
-        REQUIRE(chips.size() == (*search ? 7u : 8u)); // a search takes All's place
-        const auto next = d.Of(*search ? Id::GamesSort : Id::GamesSearch);
-        REQUIRE(next.size() == 1);
-        for (std::size_t i = 0; i < chips.size(); i++) {
-            CHECK(chips[i].r.W() >= 32.0f);
-            CHECK(chips[i].r.x1 < (i + 1 < chips.size() ? chips[i + 1].r.x0 : next[0].r.x0));
+        std::vector<Rect> row;
+        for (const Id id : {Id::GamesSystem, Id::GamesLightGun, Id::GamesSearchChip, Id::GamesSearch,
+                            Id::GamesSort, Id::GamesAddFolder}) {
+            if (const auto hits = d.Of(id); !hits.empty()) {
+                row.push_back(hits[0].r);
+            }
+        }
+        REQUIRE(row.size() == 5);
+        for (std::size_t i = 1; i < row.size(); i++) {
+            CHECK(row[i - 1].x1 <= row[i].x0);
         }
     }
+    m.games.search.clear();
+    v.open_menu = Id::GamesSystem;
+    d.Draw(m, v);
+    int items = 0;
+    for (const auto& h : d.Of(Id::GamesSystem)) {
+        if (h.t.index >= 0) {
+            items++;
+            CHECK((h.r.x0 >= 0.0f && h.r.x1 <= kPanelW && h.r.y1 <= kPanelH));
+            CHECK(d.menu.Layout().HitTest(h.r.Cx(), h.r.Cy()) == h.t);
+        }
+    }
+    CHECK(items == Common::kSystemFilters);
+    CHECK(d.Says("Arcade (1)"));
+
+    // two columns of five: up, down and across, never off the end
+    using Focus::Dir;
+    v.games.menu_item = 0;
+    const auto move = [&](Dir dir) {
+        GamesMove(dir, m, v, d.menu.Layout());
+        return v.games.menu_item;
+    };
+    CHECK(move(Dir::Left) == 0);
+    CHECK(move(Dir::Down) == 1);
+    CHECK(move(Dir::Right) == 6);
+    CHECK(move(Dir::Right) == 6);
+    CHECK(GamesFocused(m, v) == Target{Id::GamesSystem, 6});
+    CHECK(move(Dir::Left) == 1);
+
+    v.open_menu = Id::None;
+    v.games.light_gun = true;
+    v.games.chip = SystemFilter::Arcade;
+    CHECK(GamesShown(m.games, v.games).size() == 1);
+    m.games.list = Listed({Game("A", GameSystem::DS), Game("B", GameSystem::GB)}); // no gun games
+    GamesChanged(m.games, v.games);
+    CHECK_FALSE(v.games.light_gun);
+    CHECK(v.games.chip == SystemFilter::All);
 }
 
 TEST_CASE("Games tab: tiles, chips and buttons", "[frame_xr][games]") {
@@ -413,12 +472,13 @@ TEST_CASE("Games tab: tiles, chips and buttons", "[frame_xr][games]") {
     CHECK(tiles[0].r.H() == 200.0f);
     CHECK(tiles[3].r.x0 == 644.0f);
     CHECK(tiles[4].r.y0 == 324.0f);
-    const auto chips = d.Of(Id::GameChip);
-    REQUIRE(chips.size() == 5);
-    CHECK(chips[0].r.W() == 64.0f);
+    const auto system = d.Of(Id::GamesSystem);
+    REQUIRE(system.size() == 1);
+    CHECK(d.Of(Id::GamesLightGun).empty()); // none of them
+    CHECK(d.Says("All Systems"));
     const auto search = d.Of(Id::GamesSearch), sort = d.Of(Id::GamesSort);
     REQUIRE((search.size() == 1 && sort.size() == 1));
-    CHECK(chips[4].r.x1 < search[0].r.x0);
+    CHECK(system[0].r.x1 < search[0].r.x0);
     CHECK(search[0].r.x1 <= sort[0].r.x0);
     for (const auto& h : d.menu.Hits()) {
         if (h.t.id == Id::Scrollbar) {
@@ -676,19 +736,18 @@ TEST_CASE("Games tab: a search", "[frame_xr][games]") {
     CHECK(d.Of(Id::GamesSearch).empty());
     CHECK(d.Of(Id::GamesSearchChip).size() == 1);
     CHECK(d.Of(Id::GamesSearchClear).size() == 1);
-    CHECK(d.Of(Id::GameChip).size() == 4); // no All
+    CHECK(d.Of(Id::GamesSystem).size() == 1);
     REQUIRE(d.Of(Id::GameTile).size() == 1);
     CHECK(d.Of(Id::GameTile)[0].t.index == PlaceOf(m, "/gbc"));
     CHECK(d.Says("1 Match · Recently Played") == kGamesCountLine);
     const auto close = d.Of(Id::GamesSearchClear)[0].r;
     CHECK(d.menu.Layout().HitTest(close.Cx(), close.Cy()) == Target{Id::GamesSearchClear});
-    for (const auto& h : d.Of(Id::GameChip)) {
-        CHECK(h.r.x1 < d.Of(Id::GamesSort)[0].r.x0);
-    }
+    CHECK(d.Of(Id::GamesSystem)[0].r.x1 < d.Of(Id::GamesSearchChip)[0].r.x0);
+    CHECK(d.Of(Id::GamesSearchChip)[0].r.x1 < d.Of(Id::GamesSort)[0].r.x0);
 
     m.games.search = "a very long search that has to be cut";
     d.Draw(m, v);
-    CHECK(d.Of(Id::GamesSearchChip)[0].r.W() <= 137.0f);
+    CHECK(d.Of(Id::GamesSearchChip)[0].r.W() <= 260.0f);
     CHECK(d.Says("No Matches"));
     CHECK(d.Says("Clear Search"));
     CHECK(d.Of(Id::GameTile).empty());
@@ -766,9 +825,7 @@ TEST_CASE("Games tab: up goes to what is above", "[frame_xr][games]") {
     v.games.focus.tile = 0;
     GamesMove(Focus::Dir::Up, m, v, d.menu.Layout());
     CHECK(GamesFocused(m, v) ==
-          Target{Id::GameChip, static_cast<int>(SystemFilter::N3DS)}); // All ends before its middle
-    for (int i = 0; i < 2; i++) {
-        GamesMove(Focus::Dir::Left, m, v, d.menu.Layout());
-    }
+          Target{Id::GamesSystem});
+    GamesMove(Focus::Dir::Left, m, v, d.menu.Layout());
     CHECK(GamesFocused(m, v).id == Id::TabButton);
 }

@@ -34,10 +34,11 @@ std::string Folded(const std::string& s) {
     return out;
 }
 
-bool HasSystem(const GamesList& list, SystemFilter chip) {
-    return std::any_of(list->games.begin(), list->games.end(), [chip](const GameEntry& g) {
-        return Common::FilterMatches(chip, g.system, g.light_gun);
-    });
+int CountOf(const GamesList& list, SystemFilter chip, bool light_gun) {
+    return static_cast<int>(
+        std::count_if(list->games.begin(), list->games.end(), [&](const GameEntry& g) {
+            return Common::FilterMatches(chip, g.system) && (!light_gun || g.light_gun);
+        }));
 }
 
 } // namespace
@@ -98,30 +99,43 @@ bool GamesTabApplies(const GamesList& list) {
            });
 }
 
-std::vector<SystemFilter> GameChips(const GamesList& list) {
+std::vector<SystemFilter> GameChips(const GamesList& list, bool light_gun) {
     std::vector<SystemFilter> chips;
     if (!list) {
         return chips;
     }
+    int systems = 0;
+    chips.push_back(SystemFilter::All);
     for (int i = 1; i < Common::kSystemFilters; i++) {
-        if (HasSystem(list, static_cast<SystemFilter>(i))) {
-            chips.push_back(static_cast<SystemFilter>(i));
+        const auto chip = static_cast<SystemFilter>(i);
+        systems += CountOf(list, chip, false) > 0 ? 1 : 0;
+        if (CountOf(list, chip, light_gun) > 0) {
+            chips.push_back(chip);
         }
     }
-    if (chips.size() < 2) {
-        return {};
-    }
-    chips.insert(chips.begin(), SystemFilter::All);
-    return chips;
+    return systems < 2 ? std::vector<SystemFilter>{} : chips;
 }
 
-SystemFilter GameChip(const GamesList& list, SystemFilter wanted) {
-    const auto chips = GameChips(list);
+SystemFilter GameChip(const GamesList& list, SystemFilter wanted, bool light_gun) {
+    const auto chips = GameChips(list, light_gun);
     return std::find(chips.begin(), chips.end(), wanted) != chips.end() ? wanted : SystemFilter::All;
 }
 
+std::vector<std::string> GameChipItems(const GamesList& list, bool light_gun) {
+    std::vector<std::string> out;
+    for (const SystemFilter chip : GameChips(list, light_gun)) {
+        out.push_back(std::string(ChipName(chip)) + " (" +
+                      std::to_string(CountOf(list, chip, light_gun)) + ")");
+    }
+    return out;
+}
+
+bool HasLightGunGames(const GamesList& list) {
+    return list && CountOf(list, SystemFilter::All, true) > 0;
+}
+
 std::vector<int> GamesShown(const GamesList& list, SystemFilter chip, GamesSort sort,
-                            const std::string& search) {
+                            const std::string& search, bool light_gun) {
     std::vector<int> out;
     if (!list) {
         return out;
@@ -130,7 +144,7 @@ std::vector<int> GamesShown(const GamesList& list, SystemFilter chip, GamesSort 
     const std::string wanted = Folded(search);
     for (std::size_t i = 0; i < games.size(); i++) {
         const GameEntry& g = games[i];
-        if (Common::FilterMatches(chip, g.system, g.light_gun) &&
+        if (Common::FilterMatches(chip, g.system) && (!light_gun || g.light_gun) &&
             (wanted.empty() || Folded(g.title).find(wanted) != std::string::npos ||
              Folded(g.file_name).find(wanted) != std::string::npos)) {
             out.push_back(static_cast<int>(i));
@@ -156,7 +170,8 @@ std::vector<int> GamesShown(const GamesList& list, SystemFilter chip, GamesSort 
 
 const char* ChipName(SystemFilter chip) {
     static constexpr std::array<const char*, Common::kSystemFilters> kNames{
-        "All", "3DS", "DS", "GBA", "GB/GBC", "NES", "Sega", "Light Gun"};
+        "All Systems", "3DS",  "DS",      "GBA",     "GB/GBC",
+        "NES",         "SNES", "Genesis", "Sega CD", "Arcade"};
     return kNames[static_cast<std::size_t>(chip)];
 }
 
@@ -172,6 +187,8 @@ const char* SystemName(GameSystem system) {
         return "GBC";
     case GameSystem::NES:
         return "NES";
+    case GameSystem::SNES:
+        return "SNES";
     case GameSystem::Genesis:
         return "Genesis";
     case GameSystem::SegaCD:

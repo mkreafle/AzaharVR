@@ -36,12 +36,12 @@ struct Bindings : HelpBindings {
     bool Sega() const {
         return Common::AltCore::IsSega(console);
     }
-    /// A game with a D-pad and no second screen: GBA, Game Boy, NES, Genesis, Sega CD or arcade.
+    /// A game with a D-pad and no second screen: GBA, Game Boy, NES, SNES, Genesis, Sega CD or arcade.
     bool Handheld() const {
         return console == CoreKind::GBA || GameBoy() || Common::AltCore::HasSixButtons(console);
     }
     std::string Console() const {
-        return console == CoreKind::Arcade ? "Arcade " : Sega() ? "Genesis " : console == CoreKind::NES ? "NES " : GameBoy() ? "Game Boy " : Handheld() ? "GBA " : "3DS ";
+        return console == CoreKind::Arcade ? "Arcade " : Sega() ? "Genesis " : console == CoreKind::NES ? "NES " : console == CoreKind::SNES ? "SNES " : GameBoy() ? "Game Boy " : Handheld() ? "GBA " : "3DS ";
     }
 };
 

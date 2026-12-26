@@ -261,6 +261,7 @@ if (ENABLE_QT)
         "show_play_time_column"
         "show_system_column"
         "game_list_system_filter"
+        "game_list_light_gun"
         "download_covers"
         "screenshot_resolution_factor"
         "screenshotPath"

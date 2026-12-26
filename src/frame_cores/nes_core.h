@@ -12,11 +12,12 @@
 
 namespace FrameCores {
 
-/// NES games, for their light gun (the Zapper): InputState::gun is where it points. Mesen2 through
+/// NES and SNES games, for their light guns (Zapper, Super Scope): InputState::gun is where it
+/// points. Mesen2 through
 /// externals/mesen_cmake/mesen_core.h, one frame per RunFrame on the caller's thread.
 class NesCore final : public CoreBackend {
 public:
-    NesCore();
+    explicit NesCore(Common::AltCore::CoreKind kind = Common::AltCore::CoreKind::NES);
     ~NesCore() override;
 
     NesCore(const NesCore&) = delete;

@@ -3,6 +3,7 @@
 // Refer to the LICENSE.txt file included.
 
 #include <iostream>
+#include <QComboBox>
 #include <QActionGroup>
 #include <QApplication>
 #include <QDir>
@@ -1381,14 +1382,10 @@ void GameList::RetranslateUI() {
     item_model->setHeaderData(COLUMN_PLAY_TIME, Qt::Horizontal, tr("Play time"));
 #ifdef ENABLE_ALT_CORES
     item_model->setHeaderData(COLUMN_SYSTEM, Qt::Horizontal, tr("System"));
-    if (chips.size() == Common::kSystemFilters) {
-        const QString labels[Common::kSystemFilters] = {
-            tr("All"), tr("3DS"), tr("DS"), tr("Game Boy Advance"), tr("Game Boy / Color"),
-            tr("NES"), tr("Genesis / Sega CD"), tr("Light Gun")};
-        for (int i = 0; i < Common::kSystemFilters; ++i) {
-            chips[i]->setText(labels[i]);
-            chips[i]->setAccessibleName(labels[i]);
-        }
+    if (gun_chip) {
+        system_box->setAccessibleName(tr("System"));
+        gun_chip->setText(tr("Light Gun"));
+        FillSystemBox();
     }
 #endif
 }
@@ -1497,7 +1494,7 @@ const QStringList GameList::supported_file_extensions = {
     QStringLiteral("nds"),  QStringLiteral("dsi"),  QStringLiteral("gba"),   QStringLiteral("gb"),
     QStringLiteral("gbc"),  QStringLiteral("zip"),
 #ifdef HAVE_MESEN
-    QStringLiteral("nes"),
+    QStringLiteral("nes"),  QStringLiteral("sfc"),  QStringLiteral("smc"),
 #endif
 #ifdef HAVE_LIBRETRO_CORES
     QStringLiteral("md"),   QStringLiteral("gen"),  QStringLiteral("bin"),   QStringLiteral("cue"),
@@ -1549,17 +1546,28 @@ bool GameList::RefreshIfPending(bool force) {
 }
 
 #ifdef ENABLE_ALT_CORES
-namespace {
-constexpr int kChipCount = Common::kSystemFilters;
-} // Anonymous namespace
-
 void GameList::BuildSystemChips() {
     chip_bar = new QWidget(this);
     chip_bar->setVisible(false);
     auto* row = new QHBoxLayout(chip_bar);
     row->setContentsMargins(8, 6, 8, 6);
     row->setSpacing(8);
-    chip_bar->setStyleSheet(QStringLiteral(
+    system_box = new QComboBox(chip_bar);
+    system_box->setMinimumHeight(28);
+    system_box->setMaxVisibleItems(Common::kSystemFilters);
+    system_box->setSizeAdjustPolicy(QComboBox::AdjustToContents);
+    row->addWidget(system_box);
+    connect(system_box, &QComboBox::activated, this, [this](int index) {
+        system_filter = static_cast<FrameCores::SystemFilter>(system_box->itemData(index).toInt());
+        UISettings::values.game_list_system_filter.SetValue(static_cast<int>(system_filter));
+        ApplySystemFilter();
+    });
+    gun_chip = new QToolButton(chip_bar);
+    gun_chip->setCheckable(true);
+    gun_chip->setFocusPolicy(Qt::TabFocus);
+    gun_chip->setMinimumHeight(28);
+    gun_chip->setCursor(Qt::PointingHandCursor);
+    gun_chip->setStyleSheet(QStringLiteral(
         "QToolButton{ border: 1px solid palette(mid); border-radius: 14px; padding: 4px 14px;"
         " background: transparent; }"
         "QToolButton:hover{ background: palette(alternate-base); }"
@@ -1567,71 +1575,78 @@ void GameList::BuildSystemChips() {
         " border-color: palette(highlight); }"
         "QToolButton:focus{ border-color: palette(text); }"
         "QToolButton:checked:focus{ border-color: palette(highlighted-text); }"));
-    for (int i = 0; i < kChipCount; ++i) {
-        auto* chip = new QToolButton(chip_bar);
-        chip->setCheckable(true);
-        chip->setAutoExclusive(true); // arrow keys move between chips, Space picks one
-        chip->setFocusPolicy(Qt::TabFocus);
-        chip->setMinimumHeight(28);
-        chip->setCursor(Qt::PointingHandCursor);
-        chips.append(chip);
-        row->addWidget(chip);
-        connect(chip, &QToolButton::toggled, this, [this, i](bool checked) {
-            if (!checked) {
-                return;
-            }
-            system_filter = static_cast<FrameCores::SystemFilter>(i);
-            UISettings::values.game_list_system_filter.SetValue(i);
-            ApplySystemFilter();
-        });
-    }
+    row->addWidget(gun_chip);
+    connect(gun_chip, &QToolButton::clicked, this, [this](bool checked) {
+        UISettings::values.game_list_light_gun.SetValue(checked);
+        only_light_gun = checked;
+        FillSystemBox();
+        ApplySystemFilter();
+    });
     row->addStretch();
-    {
-        const QSignalBlocker blocker(chips[0]); // the saved choice is kept: UpdateSystemChips
-        chips[0]->setChecked(true);
-    }
     layout->addWidget(chip_bar);
-    RetranslateUI(); // the chips' labels
+    RetranslateUI(); // the labels
 }
 
-void GameList::UpdateSystemChips() {
-    // how many games each chip would show
-    int counts[kChipCount] = {};
+void GameList::FillSystemBox() {
+    const QString labels[Common::kSystemFilters] = {
+        tr("All Systems"), tr("3DS"),  tr("DS"),      tr("Game Boy Advance"), tr("Game Boy / Color"),
+        tr("NES"),         tr("SNES"), tr("Genesis"), tr("Sega CD"),          tr("Arcade")};
+    // how many games each choice would show
+    int counts[Common::kSystemFilters] = {};
+    int all = 0, gun = 0, n3ds = 0;
     for (int i = 1; i < item_model->rowCount(); ++i) {
         const QStandardItem* folder = item_model->item(i, 0);
         for (int j = 0; j < folder->rowCount(); ++j) {
             const QStandardItem* child = folder->child(j, 0);
             const auto system = static_cast<FrameCores::GameSystem>(
                 child->data(GameListItemPath::SystemRole).toInt());
-            ++counts[0];
-            for (int f = 1; f < kChipCount; ++f) {
-                counts[f] += FrameCores::FilterMatches(
-                                 static_cast<FrameCores::SystemFilter>(f), system,
-                                 child->data(GameListItemPath::LightGunRole).toBool())
-                                 ? 1
-                                 : 0;
+            const bool light_gun = child->data(GameListItemPath::LightGunRole).toBool();
+            ++all;
+            gun += light_gun ? 1 : 0;
+            n3ds += system == FrameCores::GameSystem::N3DS ? 1 : 0;
+            for (int f = 0; f < Common::kSystemFilters && (light_gun || !only_light_gun); ++f) {
+                counts[f] +=
+                    FrameCores::FilterMatches(static_cast<FrameCores::SystemFilter>(f), system);
             }
         }
     }
-    has_alt_games = counts[0] > counts[1];
-    for (int f = 0; f < kChipCount; ++f) {
-        chips[f]->setVisible(f == 0 || counts[f] > 0);
+    has_alt_games = all > n3ds;
+    gun_chip->setVisible(gun > 0);
+    if (only_light_gun && gun == 0) { // the last of them went: every game again
+        only_light_gun = false;
+        FillSystemBox();
+        return;
     }
+    gun_chip->setChecked(only_light_gun);
 
     // the saved choice, when something shows under it
     int chosen = UISettings::values.game_list_system_filter.GetValue();
-    if (!has_alt_games || chosen < 0 || chosen >= kChipCount || counts[chosen] == 0) {
+    if (!has_alt_games || chosen < 0 || chosen >= Common::kSystemFilters || counts[chosen] == 0) {
         chosen = 0;
     }
     system_filter = static_cast<FrameCores::SystemFilter>(chosen);
-    chips[chosen]->blockSignals(true);
-    chips[chosen]->setChecked(true);
-    chips[chosen]->blockSignals(false);
+    const QSignalBlocker blocker(system_box);
+    system_box->clear();
+    for (int f = 0; f < Common::kSystemFilters; ++f) {
+        if (f == 0 || counts[f] > 0) {
+            system_box->addItem(QStringLiteral("%1 (%2)").arg(labels[f]).arg(counts[f]), f);
+        }
+    }
+    system_box->setCurrentIndex(system_box->findData(chosen));
+}
+
+void GameList::UpdateSystemChips() {
+    only_light_gun = UISettings::values.game_list_light_gun.GetValue();
+    FillSystemBox();
     chip_bar->setVisible(has_alt_games);
     UpdateColumnVisibility();
-    if (system_filter != FrameCores::SystemFilter::All) {
+    if (FiltersSystems()) {
         ApplySystemFilter();
     }
+}
+
+bool GameList::FiltersSystems() const {
+    return system_filter != FrameCores::SystemFilter::All || only_light_gun;
 }
 
 void GameList::ApplySystemFilter() {
@@ -1639,13 +1654,12 @@ void GameList::ApplySystemFilter() {
 }
 
 bool GameList::PassesSystemFilter(const QStandardItem* item) const {
-    if (system_filter == FrameCores::SystemFilter::All) {
-        return true;
+    if (only_light_gun && !item->data(GameListItemPath::LightGunRole).toBool()) {
+        return false;
     }
     return FrameCores::FilterMatches(
         system_filter,
-        static_cast<FrameCores::GameSystem>(item->data(GameListItemPath::SystemRole).toInt()),
-        item->data(GameListItemPath::LightGunRole).toBool());
+        static_cast<FrameCores::GameSystem>(item->data(GameListItemPath::SystemRole).toInt()));
 }
 
 void GameList::SetAltGameRunning(bool running) {
@@ -1725,7 +1739,7 @@ void GameList::ToggleFavorite(u64 program_id) {
         item_model->sort(tree_view->header()->sortIndicatorSection(),
                          tree_view->header()->sortIndicatorOrder());
 #ifdef ENABLE_ALT_CORES
-        if (system_filter != FrameCores::SystemFilter::All) {
+        if (FiltersSystems()) {
             ApplySystemFilter();
         }
 #endif
