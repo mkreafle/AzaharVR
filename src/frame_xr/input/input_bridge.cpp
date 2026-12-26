@@ -54,7 +54,11 @@ const MapperOutput& InputBridge::Process(const InputFrame& frame, const PanelGeo
         PcScheme::Merge(pc_out_, last_);
         // AzaharVR trigswap: the triggers are L and R, the grips ZL and ZR; with Aiming on, Kid
         // Icarus' trigger layouts below take them as they were.
-        PcScheme::ForGame(pc_.scheme(), gyro_aim && gyro_aim->mode != GyroAimMode::Off,
+        // AzaharVR lightgun: and in a light gun game: the trigger is the gun's, not a grip.
+        const bool light_gun =
+            FrameXr::HasAltInputSink() && FrameXr::GetCoreCapabilities().has_light_gun;
+        PcScheme::ForGame(pc_.scheme(),
+                          light_gun || (gyro_aim && gyro_aim->mode != GyroAimMode::Off),
                           last_.controls);
     } else {
         pc_out_ = {};

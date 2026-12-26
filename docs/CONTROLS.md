@@ -39,7 +39,7 @@ A tap of **Menu** is Start and a tap of **View** is Select, sent when you let go
 
 On a PC and on a standalone headset, Azahar VR plays with Meta Quest (Touch and Touch Plus), Valve Index and Vive XR Elite / Focus 3 controllers. The controls are the same on both. It picks the layout from the controllers the headset reports. If it picks the wrong one, choose yours in **Controllers** on the in-game menu's **Controls** tab: **Automatic**, **Steam Frame**, **Meta Quest**, **Valve Index** or **Vive XR Elite / Focus 3**. The controls help and the **Controls** tab draw your controllers, made from SteamVR's own models, with a line from each button to what it does.
 
-The face buttons always go by their labels. The triggers are L and R and the grips ZL and ZR, so screens move with **Move Screens** instead (below). With **Aiming** on in Angel's Aim, the triggers follow **Trigger Layout** instead. The Meta, Index System and Vive buttons belong to SteamVR and are never bound.
+The face buttons always go by their labels. The triggers are L and R and the grips ZL and ZR, so screens move with **Move Screens** instead (below). With **Aiming** on in Angel's Aim, the triggers follow **Trigger Layout** instead. In a light gun game the triggers fire the gun and the grips are L and R. The Meta, Index System and Vive buttons belong to SteamVR and are never bound.
 
 ### Meta Quest and Vive XR Elite
 

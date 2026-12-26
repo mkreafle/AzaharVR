@@ -104,7 +104,7 @@ public:
     /// AzaharVR trigswap: what the game sees: the triggers as L and R, the grips as ZL and ZR
     /// (triggers_are_lr), after Merge. The shortcuts, pointing and touch were taken from the
     /// physical controls before; with Aiming on (`aiming`) Kid Icarus' layouts keep them as
-    /// they were.
+    /// they were, and so does a console's light gun game: the trigger fires, the grips are L and R.
     static void ForGame(ControllerScheme scheme, bool aiming, ControlState& c);
     static void Merge(const PcSchemeOut& pc, MapperOutput& out);
 
