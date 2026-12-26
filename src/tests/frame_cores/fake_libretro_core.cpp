@@ -5,7 +5,7 @@
 // A libretro core for libretro_core_tests.cpp. Its picture is 4 x 2 RGB565 pixels: white where the
 // gun points with its trigger held, else (0, 0) red while pad B is held, (1, 0) green while the
 // option came as asked, (2, 0) blue while Start is held on pad and gun. From the third frame on it
-// is 2 x 2. Its state and its save are the number of frames.
+// is 2 x 2. The gun is in the second port, in the first for a game that says ARCADE. Its state and its save are the number of frames.
 
 #include <cstring>
 #include <string>
@@ -20,6 +20,7 @@ unsigned frames;
 unsigned save;
 bool gun;
 bool option;
+unsigned gun_port;
 } // namespace
 
 extern "C" {
@@ -66,6 +67,15 @@ RETRO_API bool retro_load_game(const retro_game_info* game) {
              std::strcmp(variable.value, "first") == 0;
     const std::string bytes(static_cast<const char*>(game->data), game->size);
     gun = bytes.find("MENACER") != std::string::npos;
+    gun_port = bytes.find("ARCADE") != std::string::npos ? 0 : 1;
+    if (bytes.find("INCOMPLETE") != std::string::npos) {
+        retro_log_callback log{};
+        environment(RETRO_ENVIRONMENT_GET_LOG_INTERFACE, &log);
+        log.log(RETRO_LOG_INFO, "[Fake] OPTIONAL extra.bin NOT FOUND\n");
+        log.log(RETRO_LOG_ERROR, "[Fake] one.bin NOT FOUND\n");
+        log.log(RETRO_LOG_ERROR, "[Fake] two.bin NOT FOUND\n");
+        return false;
+    }
     frames = save = 0;
     return true;
 }
@@ -74,7 +84,7 @@ RETRO_API void retro_run() {
     ++frames;
     ++save;
     const auto pad = [](unsigned id) { return input(0, RETRO_DEVICE_JOYPAD, 0, id) != 0; };
-    const auto aim = [](unsigned id) { return int{input(1, RETRO_DEVICE_LIGHTGUN, 0, id)}; };
+    const auto aim = [](unsigned id) { return int{input(gun_port, RETRO_DEVICE_LIGHTGUN, 0, id)}; };
     const unsigned w = frames < 3 ? 4 : 2;
     unsigned short picture[2][8]{}; // lines are longer than the picture
     if (pad(RETRO_DEVICE_ID_JOYPAD_B)) {

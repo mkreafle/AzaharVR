@@ -7,7 +7,7 @@
 namespace Common {
 
 /// What the game lists call a game's system (a DSi game is a DS game there).
-enum class GameSystem { N3DS, DS, GBA, GB, GBC, NES, Genesis, SegaCD };
+enum class GameSystem { N3DS, DS, GBA, GB, GBC, NES, Genesis, SegaCD, Arcade };
 
 /// The lists' filter choices; Game Boy covers Game Boy Color too,
 /// Genesis the Sega CD, and Light Gun the light gun games of every system.

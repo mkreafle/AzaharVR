@@ -36,12 +36,12 @@ struct Bindings : HelpBindings {
     bool Sega() const {
         return Common::AltCore::IsSega(console);
     }
-    /// A game with a D-pad and no second screen: GBA, Game Boy, NES, Genesis or Sega CD.
+    /// A game with a D-pad and no second screen: GBA, Game Boy, NES, Genesis, Sega CD or arcade.
     bool Handheld() const {
-        return console == CoreKind::GBA || GameBoy() || Sega();
+        return console == CoreKind::GBA || GameBoy() || Common::AltCore::HasSixButtons(console);
     }
     std::string Console() const {
-        return Sega() ? "Genesis " : console == CoreKind::NES ? "NES " : GameBoy() ? "Game Boy " : Handheld() ? "GBA " : "3DS ";
+        return console == CoreKind::Arcade ? "Arcade " : Sega() ? "Genesis " : console == CoreKind::NES ? "NES " : GameBoy() ? "Game Boy " : Handheld() ? "GBA " : "3DS ";
     }
 };
 
@@ -68,7 +68,7 @@ bool Has(const Bindings& b, int button) {
 }
 
 bool IsAutoFire(const Bindings& b, int button) {
-    return b.Handheld() && !b.Sega() && (button == NB::X || button == NB::Y);
+    return b.Handheld() && !Common::AltCore::HasSixButtons(b.console) && (button == NB::X || button == NB::Y);
 }
 
 const char* ButtonName(int button) {
@@ -162,6 +162,7 @@ std::string Names(const Bindings& b, const std::vector<int>& buttons) {
             s += " + ";
         }
         s += b.Sega()                 ? SegaButtonName(button)
+             : b.console == CoreKind::Arcade && button == NB::Select ? "Coin"
              : !IsAutoFire(b, button) ? ButtonName(button)
              : button == NB::X      ? Common::AltCore::kAutoFireALabel
                                     : Common::AltCore::kAutoFireBLabel;

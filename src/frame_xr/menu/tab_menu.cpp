@@ -4551,7 +4551,7 @@ void TabMenu::DrawEditControls(Kit& kit, const MenuModel& model, const MenuView&
         if (t == DsButton::TurnPage) {
             return "Turn Secondary Screen Page: " + (name.empty() ? std::string("None") : name);
         }
-        if (gba && !Common::AltCore::IsSega(model.core.kind) &&
+        if (gba && !Common::AltCore::HasSixButtons(model.core.kind) &&
             (t == DsButton::X || t == DsButton::Y)) {
             return std::string(t == DsButton::X ? Common::AltCore::kAutoFireALabel
                                                 : Common::AltCore::kAutoFireBLabel) +

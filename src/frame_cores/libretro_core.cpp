@@ -30,7 +30,7 @@ namespace {
 using Common::AltCore::CoreKind;
 namespace fs = std::filesystem;
 
-const std::array<LibretroSystem, 4> kSystems{{
+const std::array<LibretroSystem, 5> kSystems{{
     {CoreKind::Genesis, false, "Genesis", "Genesis Plus GX", "genesis_plus_gx_libretro.so", {}},
     {CoreKind::SegaCD,
      false,
@@ -47,6 +47,7 @@ const std::array<LibretroSystem, 4> kSystems{{
      "PicoDrive",
      "picodrive_libretro.so",
      {"bios_CD_U.bin", "bios_CD_E.bin", "bios_CD_J.bin"}},
+    {CoreKind::Arcade, false, "Arcade", "MAME 2003-Plus", "mame2003_plus_libretro.so", {}},
 }};
 
 /// Answers that are not a core's own default.
@@ -54,6 +55,9 @@ const std::map<std::string, std::string, std::less<>> kOptions{
     {"genesis_plus_gx_gun_input", "lightgun"}, // else the gun is a touch screen
     {"genesis_plus_gx_gun_cursor", "disabled"},
     {"picodrive_input1", "6 button pad"},
+    {"mame2003-plus_xy_device", "lightgun"}, // else a mouse
+    {"mame2003-plus_skip_disclaimer", "enabled"},
+    {"mame2003-plus_skip_warnings", "enabled"},
 };
 
 struct Functions {
@@ -79,6 +83,23 @@ struct Functions {
     decltype(&::retro_get_memory_size) get_memory_size;
 };
 
+/// The first files an arcade game's zip has not, as its emulator says while it starts one.
+std::string missing_files;
+
+/// "[MAME 2003+] gn1-spr0.bin NOT FOUND"
+void NoteMissing(std::string_view line) {
+    constexpr std::string_view kEnd = " NOT FOUND";
+    if (!line.ends_with(kEnd) || line.find("OPTIONAL") != std::string_view::npos) {
+        return;
+    }
+    line.remove_suffix(kEnd.size());
+    if (std::count(missing_files.begin(), missing_files.end(), ',') >= 2) {
+        return; // three say enough
+    }
+    missing_files += (missing_files.empty() ? "" : ", ") +
+                     std::string(line.substr(line.rfind(' ') + 1));
+}
+
 void CoreLog(enum retro_log_level level, const char* format, ...) {
     std::array<char, 1024> text{};
     va_list args;
@@ -92,6 +113,7 @@ void CoreLog(enum retro_log_level level, const char* format, ...) {
     if (line.empty()) {
         return;
     }
+    NoteMissing(line);
     if (level >= RETRO_LOG_ERROR) {
         LOG_ERROR(Core, "libretro: {}", line);
     } else if (level == RETRO_LOG_WARN) {
@@ -377,14 +399,22 @@ int16_t LibretroCore::Impl::InputOf(unsigned port, unsigned device, unsigned id)
         return 0;
     }
     gun_read = true;
-    if (port != 1) { // a Genesis's gun is in its second port; a second gun nobody holds
+    // A Genesis's gun is in its second port. A second gun nobody holds
+    if (port != (caps.kind == CoreKind::Arcade ? 0u : 1u)) {
         return id == RETRO_DEVICE_ID_LIGHTGUN_IS_OFFSCREEN ? 1 : 0;
     }
-    const auto axis = [this](float share) {
-        return input.gun.on_screen
-                   ? static_cast<int16_t>(std::lround(std::clamp(share, 0.0f, 1.0f) * 65534.0f) -
-                                          32767)
-                   : int16_t{0};
+    const auto axis = [this](float share) -> int16_t {
+        if (!input.gun.on_screen) {
+            return 0;
+        }
+        const long at = std::lround(std::clamp(share, 0.0f, 1.0f) * 65534.0f) - 32767;
+        // MAME 2003-Plus makes 128 steps of each half and takes step 0, the middle, for no gun:
+        // the shot went to the edge
+        constexpr long kStep = 256;
+        if (caps.kind == CoreKind::Arcade && std::labs(at) < kStep) {
+            return static_cast<int16_t>(at < 0 ? -kStep : kStep);
+        }
+        return static_cast<int16_t>(at);
     };
     switch (id) {
     case RETRO_DEVICE_ID_LIGHTGUN_IS_OFFSCREEN:
@@ -529,6 +559,7 @@ bool LibretroCore::Load(const std::string& rom_path, const CorePaths& paths,
     const auto kind = s.caps.kind;
     s.caps = Common::AltCore::Capabilities::ForSega(kind);
     s.error.clear();
+    missing_files.clear();
     s.options.clear();
     s.format = RETRO_PIXEL_FORMAT_0RGB1555;
     s.rotation = 0;
@@ -575,7 +606,9 @@ bool LibretroCore::Load(const std::string& rom_path, const CorePaths& paths,
     std::string game_path = rom_path;
     std::vector<uint8_t> rom;
     std::string inner;
-    if (FsPath(rom_path).extension() == ".zip" || FsPath(rom_path).extension() == ".ZIP") {
+    // (an arcade game is its zip)
+    if (kind != CoreKind::Arcade &&
+        (FsPath(rom_path).extension() == ".zip" || FsPath(rom_path).extension() == ".ZIP")) {
         if (!ExtractRomFromZip(rom_path, rom, &inner) || rom.empty()) {
             return s.Fail(fmt::format("{} could not be read", rom_path));
         }
@@ -610,7 +643,12 @@ bool LibretroCore::Load(const std::string& rom_path, const CorePaths& paths,
                                bytes.size(), nullptr};
     if (!s.core.load_game(&game)) {
         s.Close();
-        return s.Fail(fmt::format("{} cannot run this game.", s.system->core_name));
+        std::string why = fmt::format("{} cannot run this game.", s.system->core_name);
+        if (!missing_files.empty()) {
+            why += "\nIts zip is of another version, or needs another zip beside it. Missing: " +
+                   missing_files;
+        }
+        return s.Fail(why);
     }
     s.loaded = true;
     s.core.get_system_av_info(&s.av);

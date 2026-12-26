@@ -53,6 +53,7 @@ Layout::AltScreens StartScreens(Common::AltCore::CoreKind kind) {
         return {256, 240, 0, 0};
     case CoreKind::Genesis:
     case CoreKind::SegaCD:
+    case CoreKind::Arcade:
         return {320, 224, 0, 0};
     default:
         return {160, 144, 0, 0};

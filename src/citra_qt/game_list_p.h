@@ -164,6 +164,8 @@ static QString SystemDisplayName(FrameCores::GameSystem system) {
         return QObject::tr("Genesis");
     case FrameCores::GameSystem::SegaCD:
         return QObject::tr("Sega CD");
+    case FrameCores::GameSystem::Arcade:
+        return QObject::tr("Arcade");
     default:
         return QObject::tr("Nintendo 3DS");
     }

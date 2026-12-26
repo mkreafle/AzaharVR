@@ -147,6 +147,13 @@ Common::AltCore::CoreKind SegaKind(const std::string& path) {
     const std::string ext = ExtensionOf(path);
     using Common::AltCore::CoreKind;
     if (ext == ".chd") {
+        // An arcade game's disc is in a folder of the game's name, beside the game's zip
+        std::error_code ec;
+        std::filesystem::path zip = FsPath(path).parent_path();
+        zip += ".zip";
+        if (std::filesystem::exists(zip, ec)) {
+            return CoreKind::N3DS;
+        }
         return IsCdChd(path) ? CoreKind::SegaCD : CoreKind::N3DS;
     }
     if (ext == ".cue" || ext == ".iso") {
@@ -170,6 +177,101 @@ bool NamesSegaGunGame(std::string_view name) {
     return std::any_of(kNames.begin(), kNames.end(), [&lower](std::string_view n) {
         return lower.find(n) != std::string::npos;
     });
+}
+
+struct ArcadeGame {
+    std::string_view name; ///< the zip's
+    std::string_view title;
+};
+/// Light gun games, by the names MAME gives their zips.
+constexpr std::array kArcadeGunGames{
+    ArcadeGame{"alien3", "Alien3: The Gun"},
+    ArcadeGame{"area51", "Area 51"},
+    ArcadeGame{"a51mxr3k", "Area 51 / Maximum Force Duo"},
+    ArcadeGame{"bang", "Bang!"},
+    ArcadeGame{"bbusters", "Beast Busters"},
+    ArcadeGame{"carnevil", "CarnEvil"},
+    ArcadeGame{"cheyenne", "Cheyenne"},
+    ArcadeGame{"chiller", "Chiller"},
+    ArcadeGame{"claypign", "Clay Pigeon"},
+    ArcadeGame{"combat", "Combat"},
+    ArcadeGame{"crossbow", "Crossbow"},
+    ArcadeGame{"cryptklr", "Crypt Killer"},
+    ArcadeGame{"cyclshtg", "Cycle Shooting"},
+    ArcadeGame{"dragngun", "Dragon Gun"},
+    ArcadeGame{"duckhunt", "Vs. Duck Hunt"},
+    ArcadeGame{"gdfs", "Mobile Suit Gundam: Final Shooting"},
+    ArcadeGame{"golgo13", "Golgo 13"},
+    ArcadeGame{"greatgun", "Great Guns"},
+    ArcadeGame{"gunbulet", "Gun Bullet"},
+    ArcadeGame{"gunbustr", "Gunbuster"},
+    ArcadeGame{"hitnmiss", "Hit 'n Miss"},
+    ArcadeGame{"hogalley", "Vs. Hogan's Alley"},
+    ArcadeGame{"jpark", "Jurassic Park"},
+    ArcadeGame{"le2u", "Lethal Enforcers II: Gun Fighters"},
+    ArcadeGame{"lethalen", "Lethal Enforcers"},
+    ArcadeGame{"lethalj", "Lethal Justice"},
+    ArcadeGame{"lghost", "Laser Ghost"},
+    ArcadeGame{"lockload", "Locked 'n Loaded"},
+    ArcadeGame{"loffire", "Line of Fire"},
+    ArcadeGame{"luckywld", "Lucky & Wild"},
+    ArcadeGame{"maxforce", "Maximum Force"},
+    ArcadeGame{"mechatt", "Mechanized Attack"},
+    ArcadeGame{"nstocker", "Night Stocker"},
+    ArcadeGame{"nycaptor", "N.Y. Captor"},
+    ArcadeGame{"oneshot", "One Shot One Kill"},
+    ArcadeGame{"opwolf", "Operation Wolf"},
+    ArcadeGame{"opwolf3u", "Operation Wolf 3"},
+    ArcadeGame{"othunder", "Operation Thunderbolt"},
+    ArcadeGame{"pc_duckh", "Duck Hunt (PlayChoice-10)"},
+    ArcadeGame{"pc_hgaly", "Hogan's Alley (PlayChoice-10)"},
+    ArcadeGame{"pc_wgnmn", "Wild Gunman (PlayChoice-10)"},
+    ArcadeGame{"policetr", "Police Trainer"},
+    ArcadeGame{"ptblank", "Point Blank"},
+    ArcadeGame{"revx", "Revolution X"},
+    ArcadeGame{"sgunner", "Steel Gunner"},
+    ArcadeGame{"sgunner2", "Steel Gunner 2"},
+    ArcadeGame{"showdown", "Showdown"},
+    ArcadeGame{"spacegun", "Space Gun"},
+    ArcadeGame{"sshooter", "Sharpshooter"},
+    ArcadeGame{"targeth", "Target Hits"},
+    ArcadeGame{"term2", "Terminator 2: Judgment Day"},
+    ArcadeGame{"tickee", "Tickee Tickats"},
+    ArcadeGame{"timecrsa", "Time Crisis"},
+    ArcadeGame{"tshoot", "Turkey Shoot"},
+    ArcadeGame{"undrfiru", "Under Fire"},
+    ArcadeGame{"vsgshoe", "Vs. Gumshoe"},
+    ArcadeGame{"whodunit", "Who Dunit"},
+    ArcadeGame{"zeropnt", "Zero Point"},
+    ArcadeGame{"zeropnt2", "Zero Point 2"},
+    ArcadeGame{"zombraid", "Zombie Raid"},
+};
+
+const ArcadeGame* ArcadeGunGameOf(std::string_view stem) {
+    const auto it = std::find_if(kArcadeGunGames.begin(), kArcadeGunGames.end(),
+                                 [&](const ArcadeGame& g) { return g.name == stem; });
+    return it == kArcadeGunGames.end() ? nullptr : &*it;
+}
+
+/// A zip that holds no console's game: an arcade game when it has a known name, or when it is in
+/// a folder of such games and has a name as MAME gives them.
+bool IsArcadeZip(const std::string& path) {
+    const std::filesystem::path file = FsPath(path);
+    const std::string stem = FsUtf8(file.stem());
+    if (ArcadeGunGameOf(stem)) {
+        return true;
+    }
+    const std::string folder = ToLowerAscii(FsUtf8(file.parent_path().filename()));
+    const bool of_arcade_games = folder.find("mame") != std::string::npos ||
+                                 folder.find("arcade") != std::string::npos;
+    static constexpr std::array<std::string_view, 5> kNoGames{"neogeo", "pgm", "playch10",
+                                                              "skns", "stvbios"}; // BIOS files
+    return of_arcade_games && !stem.empty() && stem.size() <= 16 &&
+           std::all_of(stem.begin(), stem.end(),
+                       [](char c) {
+                           return (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '_';
+                       }) &&
+           std::find(kNoGames.begin(), kNoGames.end(), stem) == kNoGames.end();
 }
 #endif
 
@@ -429,7 +531,7 @@ std::vector<uint8_t> MakeDeterministicTileIcon(Common::AltCore::CoreKind kind, u
                        : std::array<uint8_t, 3>{0x7D, 0x87, 0x70};
     } else if (kind == Common::AltCore::CoreKind::NES) {
         shell = {0x8A, 0x8A, 0x8E};
-    } else if (Common::AltCore::IsSega(kind)) {
+    } else if (Common::AltCore::HasSixButtons(kind)) {
         shell = {0x22, 0x22, 0x26};
     } else {
         shell = {0x2E, 0x32, 0x3E};
@@ -527,6 +629,11 @@ Common::AltCore::CoreKind DetectCoreKind(const std::string& path) {
         if (const auto entry = FindRomEntryInZip(path); entry.has_value()) {
             return entry->kind;
         }
+#ifdef HAVE_LIBRETRO_CORES
+        if (IsArcadeZip(path)) {
+            return Common::AltCore::CoreKind::Arcade;
+        }
+#endif
     }
 #ifdef HAVE_LIBRETRO_CORES
     return SegaKind(path);
@@ -674,6 +781,23 @@ std::optional<RomInfo> ProbeRomUncached(const std::string& path) {
     if (detected == Common::AltCore::CoreKind::N3DS) {
         return std::nullopt;
     }
+
+#ifdef HAVE_LIBRETRO_CORES
+    if (detected == Common::AltCore::CoreKind::Arcade) {
+        // Known by the zip's name alone, as it is to its emulator
+        const std::string stem = FsUtf8(FsPath(path).stem());
+        const ArcadeGame* const gun = ArcadeGunGameOf(stem);
+        RomInfo info{};
+        info.kind = detected;
+        info.icon_w = info.icon_h = 32;
+        info.title = gun ? std::string(gun->title) : stem;
+        info.light_gun = gun != nullptr;
+        info.crc32 = ComputeCrc32(reinterpret_cast<const uint8_t*>(stem.data()), stem.size());
+        info.icon_rgba = MakeDeterministicTileIcon(detected, info.crc32);
+        info.title_id = Common::AltCore::MakeKey(Common::AltCore::kTagArcade, 0, info.crc32);
+        return info;
+    }
+#endif
 
     const bool is_zip = IsZipExtension(path);
     std::vector<uint8_t> head;
@@ -893,6 +1017,8 @@ GameSystem SystemOf(const RomInfo& info) {
         return GameSystem::Genesis;
     case Common::AltCore::CoreKind::SegaCD:
         return GameSystem::SegaCD;
+    case Common::AltCore::CoreKind::Arcade:
+        return GameSystem::Arcade;
     case Common::AltCore::CoreKind::NDS:
     case Common::AltCore::CoreKind::DSi:
         return GameSystem::DS;
@@ -1044,8 +1170,8 @@ std::string NameOfFile(const std::string& path) {
 }
 
 std::string DisplayTitle(const RomInfo& info, const std::string& path) {
-    if (Common::AltCore::IsDs(info.kind)) {
-        return info.title; // a DS game's banner names it well
+    if (Common::AltCore::IsDs(info.kind) || info.kind == Common::AltCore::CoreKind::Arcade) {
+        return info.title; // a DS game's banner names it well, and an arcade game's zip does not
     }
     const std::string name = NameOfFile(path);
     return name.empty() ? info.title : name;
@@ -1063,6 +1189,8 @@ const char* CoreFolder(Common::AltCore::CoreKind kind) {
         return "genesis";
     case Common::AltCore::CoreKind::SegaCD:
         return "segacd";
+    case Common::AltCore::CoreKind::Arcade:
+        return "arcade";
     default:
         return "ds";
     }

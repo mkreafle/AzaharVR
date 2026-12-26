@@ -102,6 +102,7 @@ std::unique_ptr<CoreBackend> CreateBackend(Common::AltCore::CoreKind kind) {
 #ifdef HAVE_LIBRETRO_CORES
     case Common::AltCore::CoreKind::Genesis:
     case Common::AltCore::CoreKind::SegaCD:
+    case Common::AltCore::CoreKind::Arcade:
         return std::make_unique<LibretroCore>(kind);
 #endif
     case Common::AltCore::CoreKind::NDS:

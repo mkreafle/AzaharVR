@@ -176,6 +176,8 @@ const char* SystemName(GameSystem system) {
         return "Genesis";
     case GameSystem::SegaCD:
         return "Sega CD";
+    case GameSystem::Arcade:
+        return "Arcade";
     default:
         return "3DS";
     }

@@ -5,8 +5,8 @@
 #   --host [USER@]ADDRESS   the headset; remembered in ~/.config/azaharframe-dev/frame-host
 #   --rom FILE              also copy a game to ~/Games/roms on the headset (may be given again)
 #   --cores                 only put the libretro cores on the headset (not part of any release): Genesis
-#                           Plus GX from libretro's own server, for Genesis and Sega CD games, and
-#                           PicoDrive with a light gun, for 32X games (built here: build-cores.sh)
+#                           Plus GX (Genesis and Sega CD) and MAME 2003-Plus (arcade) from libretro's
+#                           own server, and PicoDrive with a light gun, for 32X games (built here: build-cores.sh)
 #   --logs                  only fetch the headset's latest logs, into ./frame-logs
 #   --restore               only put back the program that was there before the first deploy
 # Without a tarball: the newest in ~/.cache/azaharframe/pc/release (or $AZAHARFRAME_OUT).
@@ -58,13 +58,13 @@ case "$MODE" in
     T=$CTL/cores; mkdir "$T"
     "$(dirname "$0")/build-cores.sh"
     cp "${AZAHARFRAME_PORTABLE_CACHE:-$HOME/.cache/azaharframe/pc}/cores/picodrive_libretro.so" "$T/"
-    for c in genesis_plus_gx; do
+    for c in genesis_plus_gx mame2003_plus; do
       echo "downloading $c"
       curl -fsSL --max-time 300 -o "$T/$c.zip" \
         "https://buildbot.libretro.com/nightly/linux/aarch64/latest/${c}_libretro.so.zip" || die "$c was not downloaded"
       unzip -q -o "$T/$c.zip" "${c}_libretro.so" -d "$T"
     done
-    for c in genesis_plus_gx picodrive; do
+    for c in genesis_plus_gx mame2003_plus picodrive; do
       [ "$(head -c 20 "$T/${c}_libretro.so" | od -An -tx1 -j18 -N1 | tr -d ' ')" = b7 ] || die "$c is not an ARM64 program"
       # beside it first: a game may have the old one open
       "${SSH[@]}" "$HOST" "D=\$HOME/.local/share/AzaharFrame/user/cores; mkdir -p \"\$D\" && cat > \"\$D/$c.new\" && mv \"\$D/$c.new\" \"\$D/${c}_libretro.so\" && ls -l \"\$D/${c}_libretro.so\"" < "$T/${c}_libretro.so"

@@ -1,6 +1,6 @@
 # Light gun games
 
-Which light gun games work with the VR controllers, as of 25 December 2026 (test build 1.6.0-sega2).
+Which light gun games work with the VR controllers, as of 25 December 2026 (test build 1.6.0-arcade1).
 
 | Mark | Meaning |
 |---|---|
@@ -65,14 +65,22 @@ Needs the PicoDrive core with the gun patch (`steam-frame/dev/build-cores.sh`) a
 
 | Game | Status | Notes |
 |---|---|---|
-| Corpse Killer | **Played** | Aim also measured on a PC. The crosshair following the gun without a shot is newer than 1.6.0-sega2: checked on a PC only |
+| Corpse Killer | **Played** | Aim also measured on a PC. The crosshair follows the gun without a shot |
+
+## Arcade
+
+Needs the MAME 2003-Plus core and zips of the set that goes with it, with the names MAME gives them. A game's disc (CHD) goes in a folder of the game's name beside its zip. View is the coin, Menu is Start.
+
+| Game | Status | Notes |
+|---|---|---|
+| Point Blank | **Checked** | Aim measured on a PC, within 2 pixels |
+
+These load on a PC, many of them as far as the game itself. Their aim was not checked, so all of them are **Starts** at best:
+
+Alien3: The Gun, Area 51 (two coins a game), Bang!, Beast Busters, CarnEvil, Cheyenne, Chiller, Clay Pigeon, Combat, Crossbow, Crypt Killer, Cycle Shooting, Dragon Gun, Golgo 13, Great Guns, Gunbuster, Hit 'n Miss, Jurassic Park, Lethal Enforcers, Lethal Enforcers II, Lethal Justice, Locked 'n Loaded, Lucky & Wild, Maximum Force, Mechanized Attack, Mobile Suit Gundam: Final Shooting, N.Y. Captor, Night Stocker, One Shot One Kill, Operation Thunderbolt, Operation Wolf 3, Police Trainer, Revolution X, Sharpshooter, Showdown, Space Gun, Steel Gunner, Steel Gunner 2, Target Hits, Terminator 2: Judgment Day, Tickee Tickats, Turkey Shoot, Under Fire, Vs. Duck Hunt, Vs. Gumshoe, Vs. Hogan's Alley, Who Dunit, Zero Point, Zero Point 2, Zombie Raid, and the PlayChoice-10 versions of Duck Hunt, Hogan's Alley and Wild Gunman.
+
+These did not load from the files tried: Laser Ghost, Line of Fire and Operation Wolf (another version of the game than the core expects) and Time Crisis (not in this core).
 
 ## Not working yet
 
 **SNES (Super Scope and Justifier):** Battle Clash, Metal Combat, Operation Thunderbolt, Revolution X, Super Scope 6, T2 - The Arcade Game, X Zone, Yoshi's Safari.
-
-**Arcade:** there is no arcade core yet. Point Blank comes first. Collected so far:
-
-Alien3: The Gun, Area 51, Area 51 / Maximum Force Duo, Bang!, Beast Busters, Carnevil, Cheyenne, Chiller, Clay Pigeon, Combat, Crossbow, Crypt Killer, Cycle Shooting, Dragon Gun, Golgo 13, Great Guns, Gunbuster, Hit 'n Miss, Jurassic Park, Laser Ghost, Lethal Enforcers, Lethal Enforcers II, Lethal Justice, Line of Fire, Locked 'n Loaded, Lucky & Wild, Maximum Force, Mechanized Attack, Mobile Suit Gundam Final Shooting, N.Y. Captor, Night Stocker, One Shot One Kill, Operation Thunderbolt, Operation Wolf, Operation Wolf 3, Point Blank, Police Trainer, Revolution X, Sharpshooter, Showdown, Space Gun, Steel Gunner, Steel Gunner 2, Target Hits, Terminator 2, Tickee Tickats, Time Crisis, Turkey Shoot, Under Fire, Vs. Duck Hunt, Vs. Gumshoe, Vs. Hogan's Alley, Who Dunit, Zero Point, Zero Point 2, Zombie Raid, and the PlayChoice-10 versions of Duck Hunt, Hogan's Alley and Wild Gunman.
-
-Golgo 13 and the PlayChoice-10 games also need a BIOS file each (`coh1002e.zip` and `playch10.zip`).

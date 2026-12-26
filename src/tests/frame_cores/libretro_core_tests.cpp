@@ -230,6 +230,56 @@ TEST_CASE("libretro core: picture, controls, light gun, states and saves",
     CHECK(read() == 5);
 }
 
+TEST_CASE("Arcade games: known by their zip's name, with the gun as the first player",
+          "[frame_cores][sega]") {
+    const Folder folder;
+    const auto file = [&folder](const std::string& name, const std::string& bytes) {
+        fs::create_directories((folder.path / name).parent_path());
+        Write(folder.path / name, bytes);
+        return (folder.path / name).string();
+    };
+    const auto rom = file("games/ptblank.zip", Cartridge("MENACER ARCADE"));
+    const auto info = ProbeRom(rom);
+    REQUIRE(info);
+    CHECK(info->kind == CoreKind::Arcade);
+    CHECK(SystemOf(*info) == GameSystem::Arcade);
+    CHECK(DisplayTitle(*info, rom) == "Point Blank");
+    CHECK(info->light_gun);
+    CHECK(IsAltKey(info->title_id));
+    // Others only in a folder of arcade games
+    const auto other = ProbeRom(file("MAME (Lightgun)/pacman.zip", "x"));
+    REQUIRE(other);
+    CHECK_FALSE(other->light_gun);
+    CHECK(other->title_id != info->title_id);
+    CHECK(DetectCoreKind(file("games/pacman.zip", "x")) == CoreKind::N3DS);
+    CHECK(DetectCoreKind(file("mame/My Photos.zip", "x")) == CoreKind::N3DS);
+    CHECK(DetectCoreKind(file("mame/neogeo.zip", "x")) == CoreKind::N3DS);
+    // An arcade game's disc is no Sega CD game
+    const std::string disc = At(0x100, {{0, "MComprHD"}, {15, "\x05"}, {55, "\x80"}, {0x80, "CHT2"}});
+    file("mame/cryptklr.zip", "x");
+    CHECK(DetectCoreKind(file("mame/cryptklr/420uaa04.chd", disc)) == CoreKind::N3DS);
+    CHECK(DetectCoreKind(file("mame/420uaa04.chd", disc)) == CoreKind::SegaCD);
+
+    CorePaths paths = WithCore(folder);
+    fs::copy_file(folder.path / "user" / "cores" / "genesis_plus_gx_libretro.so",
+                  folder.path / "user" / "cores" / "mame2003_plus_libretro.so");
+    LibretroCore core{CoreKind::Arcade};
+    REQUIRE(core.Load(rom, paths, {}));
+    CHECK_FALSE(fs::exists(fs::path(paths.game_dir) / "ptblank.zip")); // not unpacked or copied
+    InputState input;
+    input.gun = {true, 0.9f, 0.9f, true};
+    core.SetInput(input);
+    FrameOutput out;
+    core.RunFrame(out);
+    CHECK(core.GetCapabilities().has_light_gun);
+    CHECK(out.primary.pixels[7] == kWhite);
+    core.Unload();
+
+    CHECK_FALSE(core.Load(file("mame/area51.zip", Cartridge("INCOMPLETE")), paths, {}));
+    CHECK(core.LoadError().find("Missing: one.bin, two.bin") != std::string::npos);
+    CHECK(core.LoadError().find("extra.bin") == std::string::npos);
+}
+
 // With the real core and games: AZAHARFRAME_TEST_SEGA is a folder with cores/, bios/ and roms/.
 // Lethal Enforcers' first gunman stands 40 to 48 % across and 30 to 42 % down.
 TEST_CASE("Genesis Plus GX: shots land where the gun points", "[frame_cores][sega][real]") {
@@ -345,6 +395,41 @@ TEST_CASE("Genesis Plus GX: shots land where the gun points", "[frame_cores][seg
             run(4, aim);
             CHECK(white(0.62f, 0.32f));
             follows(0.44f, 0.66f);
+        }
+        if (path.find("ptblank.zip") != std::string::npos) {
+            // Coin, start, then a shot at a course opens its stages; one at the ground does not
+            InputState coin;
+            coin.buttons = BtnSelect;
+            run(300);
+            run(6, coin);
+            run(60);
+            run(6, start);
+            run(150);
+            std::vector<uint8_t> state;
+            REQUIRE(core.SaveStateToMemory(state));
+            const auto after_shot = [&](float u, float v) {
+                REQUIRE(core.LoadStateFromMemory(state.data(), state.size()));
+                InputState aim;
+                aim.gun = {true, u, v, false};
+                run(10, aim);
+                aim.gun.trigger = true;
+                run(12, aim);
+                aim.gun.trigger = false;
+                run(90, aim);
+                return std::vector<uint32_t>(
+                    out.primary.pixels,
+                    out.primary.pixels + out.primary.stride_pixels * out.primary.height);
+            };
+            const auto changed = [](const std::vector<uint32_t>& a, const std::vector<uint32_t>& b) {
+                std::size_t n = 0;
+                for (std::size_t i = 0; i < a.size() && i < b.size(); i++) {
+                    n += a[i] != b[i];
+                }
+                return static_cast<double>(n) / static_cast<double>(a.size());
+            };
+            const auto ground = after_shot(0.35f, 0.95f);
+            CHECK(changed(ground, after_shot(0.65f, 0.95f)) < 0.05);
+            CHECK(changed(ground, after_shot(0.50f, 0.45f)) > 0.20);
         }
         std::cout << "ran " << path << '\n';
         games++;

@@ -85,6 +85,9 @@ void GameListWorker::AddFstEntriesToGameList(const std::string& dir_path, unsign
                 case Common::AltCore::CoreKind::SegaCD:
                     type_label = "CD";
                     break;
+                case Common::AltCore::CoreKind::Arcade:
+                    type_label = "ARC";
+                    break;
                 default:
                     type_label = "NDS";
                     break;

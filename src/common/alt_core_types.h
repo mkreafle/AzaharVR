@@ -19,6 +19,7 @@ enum class CoreKind : uint8_t {
     NES = 5,
     Genesis = 6,
     SegaCD = 7,
+    Arcade = 8,
 };
 
 struct ScreenMetrics {
@@ -166,7 +167,7 @@ struct Capabilities {
         return c;
     }
 
-    /// Genesis and Sega CD: the core says the picture's size and shape as it runs.
+    /// Genesis, Sega CD and arcade: the core says the picture's size and shape as it runs.
     static constexpr Capabilities ForSega(CoreKind kind) {
         Capabilities c = ForNES();
         c.kind = kind;
@@ -225,6 +226,7 @@ constexpr ScreenPixels OwnPixels(CoreKind kind) {
         return {256, 240};
     case CoreKind::Genesis:
     case CoreKind::SegaCD:
+    case CoreKind::Arcade:
         return {320, 224};
     case CoreKind::NDS:
     case CoreKind::DSi:
@@ -238,9 +240,14 @@ constexpr bool IsSega(CoreKind kind) {
     return kind == CoreKind::Genesis || kind == CoreKind::SegaCD;
 }
 
+/// Its games may use all of A, B, X, Y, L and R.
+constexpr bool HasSixButtons(CoreKind kind) {
+    return IsSega(kind) || kind == CoreKind::Arcade;
+}
+
 /// A console that was played on a television: no handheld's screen to imitate.
 constexpr bool IsTelevision(CoreKind kind) {
-    return kind == CoreKind::NES || IsSega(kind);
+    return kind == CoreKind::NES || kind == CoreKind::Arcade || IsSega(kind);
 }
 
 constexpr bool IsDs(CoreKind kind) {
@@ -255,6 +262,7 @@ constexpr Settings::ConsoleGroup GroupOf(CoreKind kind) {
     case CoreKind::NES:
     case CoreKind::Genesis:
     case CoreKind::SegaCD:
+    case CoreKind::Arcade:
         return Settings::ConsoleGroup::GBA;
     case CoreKind::NDS:
     case CoreKind::DSi:
@@ -350,6 +358,7 @@ constexpr uint64_t kTagGB  = 0x6BULL << 56;
 constexpr uint64_t kTagNES = 0xE5ULL << 56;
 constexpr uint64_t kTagGenesis = 0x6EULL << 56;
 constexpr uint64_t kTagSegaCD = 0x5CULL << 56;
+constexpr uint64_t kTagArcade = 0xACULL << 56;
 
 constexpr uint64_t MakeKey(uint64_t tag, uint32_t game_code_be, uint32_t crc32) {
     // Tag (8 bits) | the code's last three letters (24 bits) | CRC (32 bits; it covers the whole code)
@@ -360,7 +369,8 @@ constexpr uint64_t MakeKey(uint64_t tag, uint32_t game_code_be, uint32_t crc32) 
 constexpr bool IsAltKey(uint64_t key) {
     const uint64_t tag = key & (0xFFULL << 56);
     return tag == kTagNDS || tag == kTagDSi || tag == kTagGBA || tag == kTagGB ||
-           tag == kTagNES || tag == kTagGenesis || tag == kTagSegaCD;
+           tag == kTagNES || tag == kTagGenesis || tag == kTagSegaCD ||
+           tag == kTagArcade;
 }
 
 } // namespace Common::AltCore
