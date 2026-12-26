@@ -47,3 +47,34 @@ TEST_CASE("Light gun: past the screen's edge is off the screen", "[frame_xr][lig
     }
     CHECK(gun.Update({At(0, 0), At(1.0f, 1.0f)}, {false, true}).state.on_screen);
 }
+
+TEST_CASE("Light gun: the other controller reloads and the aim stays", "[frame_xr][light_gun]") {
+    LightGun gun;
+    const std::array hits{At(-0.5f, 0.5f), At(0.75f, 0.5f)}; // the left one points past the screen
+    auto out = gun.Update(hits, {true, false});
+    CHECK(out.shot);
+    CHECK(out.shot_hand == 0);
+    CHECK(out.hand == 1); // the laser stays the right one's
+    CHECK(out.aims);
+    CHECK(out.state.trigger);
+    CHECK_FALSE(out.state.on_screen);
+    out = gun.Update(hits, {true, false}); // held
+    CHECK_FALSE(out.shot);
+    CHECK_FALSE(out.state.on_screen);
+    CHECK(out.aims);
+    out = gun.Update(hits, {false, false});
+    CHECK_FALSE(out.state.trigger);
+    CHECK(out.state.on_screen);
+    CHECK(out.state.u == 0.75f);
+    // a pull of the aiming one ends a reload still held
+    gun.Update(hits, {true, false});
+    out = gun.Update(hits, {true, true});
+    CHECK(out.shot_hand == 1);
+    CHECK(out.state.trigger);
+    CHECK(out.state.on_screen);
+    // at the screen, the other one takes over as before
+    out = gun.Update({At(0.1f, 0.5f), At(0.75f, 0.5f)}, {false, false});
+    out = gun.Update({At(0.1f, 0.5f), At(0.75f, 0.5f)}, {true, false});
+    CHECK(out.hand == 0);
+    CHECK(out.state.u == 0.1f);
+}

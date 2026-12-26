@@ -30,12 +30,22 @@ namespace {
 using Common::AltCore::CoreKind;
 namespace fs = std::filesystem;
 
-const std::array<LibretroSystem, 2> kSystems{{
-    {CoreKind::Genesis, "Genesis", "Genesis Plus GX", "genesis_plus_gx_libretro.so", {}},
+const std::array<LibretroSystem, 4> kSystems{{
+    {CoreKind::Genesis, false, "Genesis", "Genesis Plus GX", "genesis_plus_gx_libretro.so", {}},
     {CoreKind::SegaCD,
+     false,
      "Sega CD",
      "Genesis Plus GX",
      "genesis_plus_gx_libretro.so",
+     {"bios_CD_U.bin", "bios_CD_E.bin", "bios_CD_J.bin"}},
+    // Genesis Plus GX has no 32X. PicoDrive's own releases have no light gun:
+    // steam-frame/dev/build-cores.sh builds it with one
+    {CoreKind::Genesis, true, "Sega 32X", "PicoDrive", "picodrive_libretro.so", {}},
+    {CoreKind::SegaCD,
+     true,
+     "Sega CD 32X",
+     "PicoDrive",
+     "picodrive_libretro.so",
      {"bios_CD_U.bin", "bios_CD_E.bin", "bios_CD_J.bin"}},
 }};
 
@@ -43,6 +53,7 @@ const std::array<LibretroSystem, 2> kSystems{{
 const std::map<std::string, std::string, std::less<>> kOptions{
     {"genesis_plus_gx_gun_input", "lightgun"}, // else the gun is a touch screen
     {"genesis_plus_gx_gun_cursor", "disabled"},
+    {"picodrive_input1", "6 button pad"},
 };
 
 struct Functions {
@@ -113,9 +124,11 @@ bool WriteFile(const fs::path& path, const std::vector<char>& data) {
 
 } // namespace
 
-const LibretroSystem* LibretroSystemOf(CoreKind kind) {
+const LibretroSystem* LibretroSystemOf(CoreKind kind, bool needs_32x) {
     const auto it = std::find_if(kSystems.begin(), kSystems.end(),
-                                 [kind](const LibretroSystem& s) { return s.kind == kind; });
+                                 [&](const LibretroSystem& s) {
+                                     return s.kind == kind && s.with_32x == needs_32x;
+                                 });
     return it == kSystems.end() ? nullptr : &*it;
 }
 
@@ -169,6 +182,7 @@ struct LibretroCore::Impl {
     std::vector<char> saved; ///< what save_file has
     uint32_t frames = 0;
 
+    bool gun_game = false; ///< RomInfo::light_gun
     std::map<std::string, std::string, std::less<>> options; ///< the core's, at their defaults
     retro_pixel_format format = RETRO_PIXEL_FORMAT_0RGB1555;
     retro_system_av_info av{};
@@ -271,7 +285,9 @@ bool LibretroCore::Impl::Answer(unsigned command, void* data) {
         if (!v->key) {
             return false;
         }
-        if (const auto own = kOptions.find(v->key); own != kOptions.end()) {
+        if (gun_game && std::strcmp(v->key, "picodrive_input2") == 0) {
+            v->value = "light gun"; // Genesis Plus GX knows the games itself
+        } else if (const auto own = kOptions.find(v->key); own != kOptions.end()) {
             v->value = own->second.c_str();
         } else if (const auto it = options.find(v->key); it != options.end()) {
             v->value = it->second.c_str();
@@ -520,6 +536,9 @@ bool LibretroCore::Load(const std::string& rom_path, const CorePaths& paths,
     s.width = s.height = 0;
     s.input = {};
     s.gun_read = s.shut_down = false;
+    const auto info = ProbeRom(rom_path);
+    s.gun_game = info && info->light_gun;
+    s.system = LibretroSystemOf(kind, info && info->needs_32x);
     if (!s.system) {
         return s.Fail("no libretro core is known for this console");
     }

@@ -95,7 +95,7 @@ const std::vector<std::string>& SupportedExtensions() {
         "nes",
 #endif
 #ifdef HAVE_LIBRETRO_CORES
-        "md", "gen", "bin", "cue", "iso", "chd", // only a Genesis or Sega CD game shows
+        "md", "gen", "bin", "cue", "iso", "chd", "32x", // only a Genesis or Sega CD game shows
 #endif
 #endif
     };

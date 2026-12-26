@@ -13,17 +13,18 @@
 namespace FrameCores {
 
 /// Consoles whose emulator is a libretro core the player adds: a file of its own, opened when a
-/// game starts, never part of a release (Genesis Plus GX may not be sold, which the GPL does not
-/// allow to ask for).
+/// game starts, never part of a release (Genesis Plus GX and PicoDrive may not be sold, which the
+/// GPL does not allow to ask for).
 struct LibretroSystem {
     Common::AltCore::CoreKind kind;
+    bool with_32x;
     const char* console;   ///< as messages name it
     const char* core_name; ///< the emulator, for messages
     const char* core_file; ///< in the "cores" folder
     std::vector<const char*> bios; ///< any one of them; none: it needs none
 };
-/// Null: not a console of this kind.
-const LibretroSystem* LibretroSystemOf(Common::AltCore::CoreKind kind);
+/// `needs_32x`: for a game made for the 32X. Null: not a console of this kind.
+const LibretroSystem* LibretroSystemOf(Common::AltCore::CoreKind kind, bool needs_32x = false);
 
 /// The folder of the cores: $AZAHARFRAME_CORES, else "cores" in the user data folder.
 std::string LibretroCoreFolder(const std::string& data_dir);

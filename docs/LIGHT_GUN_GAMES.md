@@ -1,0 +1,78 @@
+# Light gun games
+
+Which light gun games work with the VR controllers, as of 25 December 2026 (test build 1.6.0-sega2).
+
+| Mark | Meaning |
+|---|---|
+| **Played** | Played on the headset with the controller as the gun |
+| **Checked** | Run on a PC with the headset's emulator core: the gun works in the game |
+| **Starts** | Starts on a PC and reads the gun; its aim was not checked |
+| **Untried** | Its system and gun are supported, but nobody has tried this game yet |
+
+Point at the screen and pull the trigger. In games that reload by shooting off the screen, point past the edge and pull; the other controller can do that while the first one keeps aiming.
+
+## NES
+
+| Game | Status | Notes |
+|---|---|---|
+| Duck Hunt | **Played** | Aim also measured on a PC. On its own, and with Super Mario Bros. |
+| Adventures of Bayou Billy, The | Untried | Gun in some stages only |
+| Baby Boomer | Untried | |
+| Barker Bill's Trick Shooting | Untried | |
+| Day Dreamin' Davey | Untried | Gun in some stages only |
+| Freedom Force | Untried | |
+| Gotcha! - The Sport! | Untried | |
+| Gumshoe | Untried | |
+| Hogan's Alley | Untried | |
+| Laser Invasion | Untried | Gun in some stages only |
+| Lone Ranger, The | Untried | Gun in some stages only |
+| Mechanized Attack | Untried | |
+| Operation Wolf | Untried | |
+| Shooting Range | Untried | |
+| To the Earth | Untried | |
+| Wild Gunman | Untried | |
+
+## Genesis
+
+Needs the Genesis Plus GX core.
+
+| Game | Status | Notes |
+|---|---|---|
+| Lethal Enforcers | **Played** | Aim also measured on a PC |
+| Body Count | **Checked** | Choose the gun on the "Player 1" screen: press right, then Start |
+| Lethal Enforcers II - Gun Fighters | Starts | |
+| Menacer 6-Game Cartridge | Starts | |
+
+## Sega CD
+
+Needs the Genesis Plus GX core and the Sega CD BIOS (`bios_CD_U.bin` for US games).
+
+| Game | Status | Notes |
+|---|---|---|
+| Crime Patrol | Starts | |
+| Lethal Enforcers | Starts | |
+| Lethal Enforcers II - Gun Fighters | Starts | |
+| Mad Dog McCree | Starts | |
+| Mad Dog II - The Lost Gold | Starts | |
+| Who Shot Johnny Rock | Starts | |
+| Snatcher | Starts | An adventure with shooting scenes. Turn the gun on first: Options, Device, "Joypad & Gun" |
+
+Several of the Genesis and Sega CD games were played on the headset and worked. Which ones was not written down, so only Lethal Enforcers is marked Played.
+
+## Sega CD 32X
+
+Needs the PicoDrive core with the gun patch (`steam-frame/dev/build-cores.sh`) and the Sega CD BIOS.
+
+| Game | Status | Notes |
+|---|---|---|
+| Corpse Killer | **Played** | Aim also measured on a PC. The crosshair following the gun without a shot is newer than 1.6.0-sega2: checked on a PC only |
+
+## Not working yet
+
+**SNES (Super Scope and Justifier):** Battle Clash, Metal Combat, Operation Thunderbolt, Revolution X, Super Scope 6, T2 - The Arcade Game, X Zone, Yoshi's Safari.
+
+**Arcade:** there is no arcade core yet. Point Blank comes first. Collected so far:
+
+Alien3: The Gun, Area 51, Area 51 / Maximum Force Duo, Bang!, Beast Busters, Carnevil, Cheyenne, Chiller, Clay Pigeon, Combat, Crossbow, Crypt Killer, Cycle Shooting, Dragon Gun, Golgo 13, Great Guns, Gunbuster, Hit 'n Miss, Jurassic Park, Laser Ghost, Lethal Enforcers, Lethal Enforcers II, Lethal Justice, Line of Fire, Locked 'n Loaded, Lucky & Wild, Maximum Force, Mechanized Attack, Mobile Suit Gundam Final Shooting, N.Y. Captor, Night Stocker, One Shot One Kill, Operation Thunderbolt, Operation Wolf, Operation Wolf 3, Point Blank, Police Trainer, Revolution X, Sharpshooter, Showdown, Space Gun, Steel Gunner, Steel Gunner 2, Target Hits, Terminator 2, Tickee Tickats, Time Crisis, Turkey Shoot, Under Fire, Vs. Duck Hunt, Vs. Gumshoe, Vs. Hogan's Alley, Who Dunit, Zero Point, Zero Point 2, Zombie Raid, and the PlayChoice-10 versions of Duck Hunt, Hogan's Alley and Wild Gunman.
+
+Golgo 13 and the PlayChoice-10 games also need a BIOS file each (`coh1002e.zip` and `playch10.zip`).

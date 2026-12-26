@@ -3087,12 +3087,12 @@ void VrUi::GameFrame(Runtime& rt, const FrameInfo& info, const Input::InputFrame
         bridge.Process(game_in, panels, &in, &mouse_frame, &reticle_sample, &gyro_aim_frame);
     if (console_gun) {
         const Input::LightGun::Out& gun = bridge.light_gun();
-        if (gun.state.on_screen) {
+        if (gun.aims) {
             visuals.SetLaser(gun.hand, gun_hits[static_cast<std::size_t>(gun.hand)].point);
         }
         if (gun.shot && Settings::values.vr_light_gun_recoil.GetValue()) {
             constexpr int64_t kShotNs = 40'000'000;
-            actions.Pulse(info.session, gun.hand, kShotNs, Input::Recoil::kAmplitude);
+            actions.Pulse(info.session, gun.shot_hand, kShotNs, Input::Recoil::kAmplitude);
         }
     }
     bridge_live = true;

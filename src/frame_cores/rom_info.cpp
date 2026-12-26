@@ -67,12 +67,16 @@ Common::AltCore::CoreKind KindFromExtension(std::string_view filename) {
 }
 
 #ifdef HAVE_LIBRETRO_CORES
-constexpr std::array<std::string_view, 6> kSegaExtensions{".md",  ".gen", ".bin",
+constexpr std::array<std::string_view, 7> kSegaExtensions{".md",  ".gen", ".bin", ".32x",
                                                           ".cue", ".iso", ".chd"};
 
 std::string ExtensionOf(std::string_view path) {
     const auto dot = path.rfind('.');
     return dot == std::string_view::npos ? std::string{} : ToLowerAscii(path.substr(dot));
+}
+
+bool IsExtension32X(std::string_view path) {
+    return ExtensionOf(path) == ".32x";
 }
 
 std::vector<uint8_t> ReadHead(const std::filesystem::path& path, std::size_t bytes) {
@@ -148,7 +152,7 @@ Common::AltCore::CoreKind SegaKind(const std::string& path) {
     if (ext == ".cue" || ext == ".iso") {
         return SegaDiscStart(ReadHead(DiscFile(path), 64)) ? CoreKind::SegaCD : CoreKind::N3DS;
     }
-    if (ext == ".md" || ext == ".gen" || ext == ".bin") {
+    if (ext == ".md" || ext == ".gen" || ext == ".bin" || ext == ".32x") {
         const auto head = ReadHead(FsPath(path), 0x110);
         return HasText(head, 0x100, "SEGA") || HasText(head, 0x100, " SEGA") ? CoreKind::Genesis
                                                                            : CoreKind::N3DS;
@@ -174,7 +178,7 @@ bool NamesSegaGunGame(std::string_view name) {
 Common::AltCore::CoreKind KindInZip(std::string_view name, std::uint64_t size) {
 #ifdef HAVE_LIBRETRO_CORES
     const std::string ext = ExtensionOf(name);
-    if ((ext == ".md" || ext == ".gen") && size >= 64u * 1024u) {
+    if ((ext == ".md" || ext == ".gen" || ext == ".32x") && size >= 64u * 1024u) {
         return Common::AltCore::CoreKind::Genesis;
     }
 #endif
@@ -859,6 +863,12 @@ std::optional<RomInfo> ProbeRomUncached(const std::string& path) {
             info.light_gun |= NamesSegaGunGame(CleanAsciiField(header + 0x20, 0x30)) ||
                               NamesSegaGunGame(CleanAsciiField(header + 0x50, 0x30));
         }
+        // The header's first field names the console; of a disc that hides it, the file's name
+        info.needs_32x = ToLowerAscii(fallback_stem).find("32x") != std::string::npos ||
+                         IsExtension32X(path) ||
+                         (start && head.size() >= *start + 0x110 &&
+                          CleanAsciiField(head.data() + *start + 0x100, 0x10).find("32X") !=
+                              std::string::npos);
         info.title = fallback_stem;
         info.icon_rgba = MakeDeterministicTileIcon(detected, info.crc32);
         info.title_id = Common::AltCore::MakeKey(
@@ -1023,9 +1033,9 @@ std::string CleanName(std::string name) {
 
 std::string NameOfFile(const std::string& path) {
     std::filesystem::path file = FsPath(path).stem();
-    static constexpr std::array<std::string_view, 9> kRoms{".gba", ".gb",  ".gbc", ".nds",
+    static constexpr std::array<std::string_view, 10> kRoms{".gba", ".gb",  ".gbc", ".nds",
                                                            ".dsi", ".srl", ".nes",
-                                                           ".md",  ".gen"};
+                                                           ".md",  ".gen", ".32x"};
     const std::string inner = Common::ToLower(FsUtf8(file.extension())); // "Game.gba.zip"
     if (std::find(kRoms.begin(), kRoms.end(), inner) != kRoms.end()) {
         file = file.stem();

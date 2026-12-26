@@ -1,0 +1,170 @@
+diff --git a/pico/pico.h b/pico/pico.h
+index e245ae4..6904d66 100644
+--- a/pico/pico.h
++++ b/pico/pico.h
+@@ -122,6 +122,7 @@ typedef struct PicoInterface
+ 	short mouse[4];                // x,y mouse coordinates
+ 	short mouseInt[4];             // internal copy
+ 	short gunx, guny;              // light gun offsets
++	short gun_no_gap;              // light gun: the H counter it latches has no gap
+ 
+ 	unsigned short quirks;         // game-specific quirks: PQUIRK_*
+ 	unsigned short overclockM68k;  // overclock the emulated 68k, in %
+diff --git a/pico/videoport.c b/pico/videoport.c
+index e217f1a..8bd831b 100644
+--- a/pico/videoport.c
++++ b/pico/videoport.c
+@@ -1241,7 +1241,7 @@ void PicoVideoTriggerTH(int x, int y)
+     if (slot >= gapstart32) slot += gapend32-gapstart32;
+   } else {
+     slot = x / 2;
+-    if (slot >= gapstart40) slot += gapend40-gapstart40;
++    if (slot >= gapstart40 && !PicoIn.gun_no_gap) slot += gapend40-gapstart40;
+   }
+ 
+   // This is only called at the start of a scanline, hence the irq isn't
+diff --git a/platform/libretro/libretro.c b/platform/libretro/libretro.c
+index 6d0f9b4..27c98c8 100644
+--- a/platform/libretro/libretro.c
++++ b/platform/libretro/libretro.c
+@@ -1653,6 +1653,13 @@ bool retro_load_game(const struct retro_game_info *info)
+    media_type = PicoLoadMedia(content_path, content_data, content_size,
+          carthw_path, find_bios, find_msu, NULL);
+ 
++   /* A disc's name; a cartridge's is byte swapped, and none needs this */
++   PicoIn.gun_no_gap = 0;
++   for (i = 0; i + 13 <= sizeof(media_id_header); i++)
++      if (memcmp(media_id_header + i, "CORPSE KILLER", 13) == 0 ||
++          memcmp(media_id_header + i, "Corpse Killer", 13) == 0)
++         PicoIn.gun_no_gap = 1;
++
+    disk_current_index = cd_index;
+ 
+    switch (media_type) {
+@@ -1830,6 +1837,7 @@ static const unsigned short retro_pico_map[] = {
+ #define RETRO_PICO_MAP_LEN (sizeof(retro_pico_map) / sizeof(retro_pico_map[0]))
+ 
+ static int has_4_pads;
++static enum input_device port_2_device;
+ 
+ static void snd_write(int len)
+ {
+@@ -1846,6 +1854,10 @@ static enum input_device input_name_to_val(const char *name)
+       return PICO_INPUT_PAD_TEAM;
+    if (strcmp(name, "4way play") == 0)
+       return PICO_INPUT_PAD_4WAY;
++   if (strcmp(name, "light gun") == 0)
++      return PICO_INPUT_LIGHT_GUN;
++   if (strcmp(name, "justifier") == 0)
++      return PICO_INPUT_JUSTIFIER;
+    if (strcmp(name, "None") == 0)
+       return PICO_INPUT_NOTHING;
+ 
+@@ -1854,6 +1866,73 @@ static enum input_device input_name_to_val(const char *name)
+    return PICO_INPUT_PAD_3BTN;
+ }
+ 
++/* A Menacer or Justifier in port 2. The emulated gun sees the screen at line
++ * mouse[1] + guny, so a gun that points past the screen gets a line there is none of. */
++/* the game's reading trails a moving gun, and falls up to 18 short at the right edge */
++static int near_to(int a, int b)
++{
++   return a - b <= 24 && b - a <= 24;
++}
++
++/* Corpse Killer (32X CD) reads the gun in every frame, but its crosshair goes there with a shot
++ * only: it follows here. Both are 68000 words, x and y in pixels. Nothing is written unless the
++ * game has read what the gun points at (x, y) in the last second and the crosshair is where
++ * it was left (or in the middle, where a scene starts it). */
++static void corpse_killer_crosshair(int x, int y)
++{
++   static unsigned short left_x, left_y;
++   static int reads;
++   const unsigned short *read = (const unsigned short *)(PicoMem.ram + 0xf2be);
++   unsigned short *cross = (unsigned short *)(PicoMem.ram + 0xf532);
++   int now = near_to(read[0], x) && near_to(read[1], y);
++
++   if (now)
++      reads = 60;
++   else if (reads > 0)
++      reads--;
++   if (reads == 0 || x < 0 || x >= 320 || y < 0 || y >= 224)
++      return;
++   if ((cross[0] == left_x && cross[1] == left_y) ||
++         (now && ((cross[0] == 160 && cross[1] == 112) ||
++                  (near_to(cross[0], x) && near_to(cross[1], y))))) {
++      cross[0] = left_x = x;
++      cross[1] = left_y = y;
++   }
++}
++
++static void update_light_gun(void)
++{
++   int x, y;
++#define GUN(id) input_state_cb(1, RETRO_DEVICE_LIGHTGUN, 0, RETRO_DEVICE_ID_LIGHTGUN_##id)
++   if (port_2_device != PICO_INPUT_LIGHT_GUN && port_2_device != PICO_INPUT_JUSTIFIER)
++      return;
++
++   PicoIn.pad[1] = 0;
++   if (GUN(TRIGGER)) PicoIn.pad[1] |= 1 << GBTN_A;
++   if (GUN(AUX_A))   PicoIn.pad[1] |= 1 << GBTN_B;
++   if (GUN(AUX_B))   PicoIn.pad[1] |= 1 << GBTN_C;
++   if (GUN(START))   PicoIn.pad[1] |= 1 << GBTN_START;
++
++   if (GUN(IS_OFFSCREEN)) {
++      PicoIn.guny = 1000;
++      return;
++   }
++   PicoIn.guny = 0;
++   x = (GUN(SCREEN_X) + 0x7fff) * 320 / 0xffff;
++   y = (GUN(SCREEN_Y) + 0x7fff) * vout_height / 0xffff;
++   if (PicoIn.gun_no_gap) {
++      corpse_killer_crosshair(x, y);
++      /* Corpse Killer (32X CD), until its own calibration was used: it puts a shot at
++       * 1.116 x + 7, y + 7.5, and takes none past the gap in the H counter */
++      x = (x * 1000 - 6600) / 1116;
++      PicoIn.gunx = x < 0 ? x : 0;
++      PicoIn.guny = -8;
++   }
++   PicoIn.mouse[0] = x < 0 ? 0 : x;
++   PicoIn.mouse[1] = y;
++#undef GUN
++}
++
+ static void update_variables(bool first_run)
+ {
+    struct retro_variable var;
+@@ -1876,7 +1955,10 @@ static void update_variables(bool first_run)
+    var.value = NULL;
+    var.key = "picodrive_input2";
+    if (environ_cb(RETRO_ENVIRONMENT_GET_VARIABLE, &var) && var.value)
+-      PicoSetInputDevice(1, input_name_to_val(var.value));
++   {
++      port_2_device = input_name_to_val(var.value);
++      PicoSetInputDevice(1, port_2_device);
++   }
+ 
+    var.value = NULL;
+    var.key = "picodrive_ramcart";
+@@ -2429,6 +2511,8 @@ void retro_run(void)
+ 	 if (input[pad] & (1 << i))
+ 	     PicoIn.pad[pad] |= retro_pico_map[i];
+ 
++   update_light_gun();
++
+    if (PicoIn.AHW == PAHW_PICO) {
+        uint16_t ev = input[0] &
+              ((1 << RETRO_DEVICE_ID_JOYPAD_L) | (1 << RETRO_DEVICE_ID_JOYPAD_R) |
+diff --git a/platform/libretro/libretro_core_options.h b/platform/libretro/libretro_core_options.h
+index aa5e859..3cfeb41 100644
+--- a/platform/libretro/libretro_core_options.h
++++ b/platform/libretro/libretro_core_options.h
+@@ -349,6 +349,8 @@ struct retro_core_option_v2_definition option_defs_us[] = {
+       {
+          { "3 button pad", "3 Button Pad" },
+          { "6 button pad", "6 Button Pad" },
++         { "light gun", "Light Gun (Sega Menacer)" },
++         { "justifier", "Konami Justifier" },
+          { "None", NULL },
+          { NULL, NULL },
+       },

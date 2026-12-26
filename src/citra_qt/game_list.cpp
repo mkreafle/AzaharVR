@@ -1501,7 +1501,7 @@ const QStringList GameList::supported_file_extensions = {
 #endif
 #ifdef HAVE_LIBRETRO_CORES
     QStringLiteral("md"),   QStringLiteral("gen"),  QStringLiteral("bin"),   QStringLiteral("cue"),
-    QStringLiteral("iso"),  QStringLiteral("chd"),
+    QStringLiteral("iso"),  QStringLiteral("chd"),  QStringLiteral("32x"),
 #endif
 #endif
 };

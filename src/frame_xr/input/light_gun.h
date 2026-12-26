@@ -16,12 +16,17 @@
 namespace FrameXr::Input {
 
 /// Either controller is the gun: the one whose trigger was pulled last, the right one at first.
+/// Except to reload, which many games do by a shot past the screen: the other controller pulled
+/// there fires that shot, and the gun, with its laser, stays where it is.
 class LightGun {
 public:
     struct Out {
         Common::AltCore::LightGunState state;
         int hand = 1;       ///< the one that aims (0 left, 1 right)
-        bool shot = false;  ///< its trigger went down this frame
+        bool aims = false;  ///< it points at the screen: its laser shows, also while the other
+                            ///< controller reloads (state is that one's then)
+        bool shot = false;  ///< a trigger went down this frame
+        int shot_hand = 1;  ///< whose
     };
 
     /// `hit`: where each controller points on the Primary Screen. `trigger`: as the mapper gives
@@ -32,17 +37,29 @@ public:
         for (int h = 0; h < kNumHands; h++) {
             const auto i = static_cast<std::size_t>(h);
             if (trigger[i] && !was_[i]) {
-                hand_ = h;
+                const bool reload = h != hand_ && !OnScreen(hit[i]);
+                reloading_ = reload ? h : -1;
+                if (!reload) {
+                    hand_ = h;
+                }
                 out.shot = true;
+                out.shot_hand = h;
             }
             was_[i] = trigger[i];
         }
         const auto i = static_cast<std::size_t>(hand_);
         const LightGunTarget& at = hit[i];
         out.hand = hand_;
+        out.aims = OnScreen(at);
+        if (reloading_ >= 0) {
+            if (trigger[static_cast<std::size_t>(reloading_)]) {
+                out.state.trigger = true; // past the screen, wherever the gun points
+                return out;
+            }
+            reloading_ = -1;
+        }
         out.state.trigger = trigger[i];
-        out.state.on_screen =
-            at.valid && at.u >= 0.0f && at.u <= 1.0f && at.v >= 0.0f && at.v <= 1.0f;
+        out.state.on_screen = out.aims;
         if (out.state.on_screen) {
             out.state.u = at.u;
             out.state.v = at.v;
@@ -55,7 +72,12 @@ public:
     }
 
 private:
+    static bool OnScreen(const LightGunTarget& at) {
+        return at.valid && at.u >= 0.0f && at.u <= 1.0f && at.v >= 0.0f && at.v <= 1.0f;
+    }
+
     int hand_ = 1;
+    int reloading_ = -1; ///< the other controller, while it holds a shot past the screen
     std::array<bool, kNumHands> was_{};
 };
 

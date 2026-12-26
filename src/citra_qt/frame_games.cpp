@@ -110,7 +110,7 @@ std::string StemOf(const std::string& file_name) {
                                       QStringLiteral(".gbc"), QStringLiteral(".nds"),
                                       QStringLiteral(".dsi"), QStringLiteral(".srl"),
                                       QStringLiteral(".nes"), QStringLiteral(".md"),
-                                      QStringLiteral(".gen")};
+                                      QStringLiteral(".gen"), QStringLiteral(".32x")};
         if (roms.contains(ext)) {
             return file_name.substr(0, dot);
         }

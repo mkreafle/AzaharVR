@@ -115,6 +115,17 @@ TEST_CASE("Genesis and Sega CD: game files are known by what is in them", "[fram
     CHECK(DetectCoreKind(cd) == CoreKind::SegaCD);
     CHECK(ProbeRom(cd)->light_gun);
     CHECK(DetectCoreKind(chd("area51.chd", "GDDD")) == CoreKind::N3DS);
+
+    // the 32X, by header, extension or name
+    CHECK_FALSE(info->needs_32x);
+    CHECK_FALSE(ProbeRom(cd)->needs_32x);
+    CHECK(ProbeRom(chd("Corpse Killer (USA) (32X CD).chd", "CHT2"))->needs_32x);
+    CHECK(ProbeRom(file("x.bin", At(0x400, {{0x100, "SEGA 32X        "}})))->needs_32x);
+    CHECK(ProbeRom(file("Some Game.32x", Cartridge()))->needs_32x);
+    CHECK(std::string(LibretroSystemOf(CoreKind::SegaCD, true)->core_file) ==
+          "picodrive_libretro.so");
+    CHECK(std::string(LibretroSystemOf(CoreKind::SegaCD)->core_file) ==
+          "genesis_plus_gx_libretro.so");
 }
 
 TEST_CASE("libretro core: what is missing is said", "[frame_cores][sega]") {
@@ -289,6 +300,51 @@ TEST_CASE("Genesis Plus GX: shots land where the gun points", "[frame_cores][seg
             CHECK_FALSE(hits(0.34f, 0.38f));
             CHECK_FALSE(hits(0.54f, 0.38f));
             CHECK_FALSE(hits(0.44f, 0.50f));
+        }
+        if (info->needs_32x && path.find("Corpse Killer") != std::string::npos) {
+            // Its crosshair goes where a shot does: the white of its middle, on the airstrip
+            core.Unload();
+            REQUIRE(core.Load(path, paths, {}));
+            for (const int wait : {600, 1200, 200, 4020}) {
+                run(wait == 600 ? 600 : wait);
+                if (wait != 4020) {
+                    run(6, start);
+                    run(20);
+                }
+            }
+            const auto white = [&](float u, float v) {
+                const auto& p = out.primary;
+                for (int y = -2; y <= 2; y++) {
+                    for (int x = -2; x <= 2; x++) {
+                        const auto at =
+                            static_cast<uint32_t>((v * p.height) + y) * p.stride_pixels +
+                            static_cast<uint32_t>((u * p.width) + x);
+                        if ((p.pixels[at] & 0xFF) >= 230) {
+                            return true;
+                        }
+                    }
+                }
+                return false;
+            };
+            // It follows the gun without a shot, before the first one and after it
+            InputState aim;
+            const auto follows = [&](float u, float v) {
+                CHECK_FALSE(white(u, v));
+                aim.gun = {true, u, v, false};
+                bool there = false; // not while the picture flashes red: the player was hit
+                for (int i = 0; i < 120 && !there; i++) {
+                    run(1, aim);
+                    there = white(u, v);
+                }
+                CHECK(there);
+            };
+            follows(0.36f, 0.60f);
+            aim.gun = {true, 0.62f, 0.32f, true};
+            run(22, aim);
+            aim.gun.trigger = false;
+            run(4, aim);
+            CHECK(white(0.62f, 0.32f));
+            follows(0.44f, 0.66f);
         }
         std::cout << "ran " << path << '\n';
         games++;

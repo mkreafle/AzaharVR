@@ -25,6 +25,7 @@ struct RomInfo {
     bool dsi_enhanced = false;
     bool dsi_ware = false;
     bool is_gbc = false; ///< Game Boy kind only: the header marks a Game Boy Color game
+    bool needs_32x = false; ///< Genesis and Sega CD: made for the 32X add-on
     bool light_gun = false; ///< a game that uses the console's light gun
     std::vector<uint8_t> icon_rgba; ///< icon_w * icon_h * 4 RGBA8888 pixels
     uint32_t icon_w = 0;
