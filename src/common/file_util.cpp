@@ -353,14 +353,25 @@ bool CreateFullPath(const std::string& fullPath) {
     }
 
     std::size_t position = 0;
+#ifdef _WIN32 // AzaharVR: a network folder's \\server\share\ is no folder to look for or make
+    if (fullPath.starts_with("\\\\") || fullPath.starts_with("//")) {
+        position = fullPath.find_first_of("/\\", 2);
+        if (position != fullPath.npos) {
+            position = fullPath.find_first_of("/\\", position + 1);
+        }
+        if (position == fullPath.npos) {
+            return false;
+        }
+        position++;
+    }
+#endif
     while (true) {
         std::size_t prev_pos = position;
         // Find next sub path
+#ifdef _WIN32 // AzaharVR: whichever comes first: a path may hold both
+        position = fullPath.find_first_of("/\\", prev_pos);
+#else
         position = fullPath.find(DIR_SEP_CHR, prev_pos);
-
-#ifdef _WIN32
-        if (position == fullPath.npos)
-            position = fullPath.find(DIR_SEP_CHR_WIN, prev_pos);
 #endif
 
         // we're done, yay!

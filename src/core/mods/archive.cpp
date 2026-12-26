@@ -1107,7 +1107,9 @@ ExtractResult ExtractWithBsdtar(std::string_view bytes, ArchiveKind kind, std::s
 
     // 3. Read back; the extracted tree is checked again (symlinks, escapes, sizes).
     std::size_t total = 0;
-    const fs::path root = fs::weakly_canonical(out_dir, ec);
+    // AzaharVR: as the walk below names it. The temp folder's real name may be another one (Windows'
+    // short names, RUNNER~1, or a link), and every file then looked as if it was outside.
+    const fs::path root{out_dir};
     for (fs::recursive_directory_iterator it(out_dir, fs::directory_options::none, ec), end; !ec && it != end;
          it.increment(ec)) {
         const auto st = it->symlink_status(ec);
@@ -1375,7 +1377,9 @@ ExtractResult ExtractArchive(std::string_view bytes, ArchiveKind kind) {
     }
     ExtractResult alt;
     std::error_code ec;
-    const fs::path root = fs::weakly_canonical(out_dir, ec);
+    // AzaharVR: as the walk below names it. The temp folder's real name may be another one (Windows'
+    // short names, RUNNER~1, or a link), and every file then looked as if it was outside.
+    const fs::path root{out_dir};
     for (fs::recursive_directory_iterator it(out_dir, fs::directory_options::none, ec), end; !ec && it != end;
          it.increment(ec)) {
         if (!it->is_regular_file(ec)) {
