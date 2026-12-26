@@ -40,7 +40,9 @@ Start SteamVR first, then the app.
 
 ### Streaming and recording
 
-On a PC, the app's own window stays blank while you play in VR. To show others what you see, open the SteamVR menu and choose **Display VR View**. That window has the game, the play space and your shots, and OBS or another recorder can capture it.
+On a PC, turn on **Full View in PC Window** in **Emulation > Configure > Graphics**, in the **VR** group. The app's own window then shows the game's screen, the play space, the laser and your shots, from a camera that follows your head without its shakes. OBS, Discord or another recorder can capture that window. It is off until you turn it on.
+
+It works for every console but the 3DS, and the in-game menu, the stats and the controllers are not in it. For those, or with the setting off (the window is then blank in VR), open the SteamVR menu and choose **Display VR View**, and capture that window.
 
 ### Cores and BIOS files
 

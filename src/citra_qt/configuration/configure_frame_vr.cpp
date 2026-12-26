@@ -287,6 +287,14 @@ ConfigureFrameVr::ConfigureFrameVr(QWidget* parent, u64 title_id) : QGroupBox(pa
         tr("Shows FPS, speed and frame times in VR. The Stats button above this window "
            "switches it too."));
     layout->addWidget(show_stats_check);
+    // AzaharVR spectator: global only, PC only (Settings::values.vr_spectator_view).
+    spectator_view_check = new QCheckBox(tr("Full View in PC Window"), this);
+    spectator_view_check->setObjectName(QStringLiteral("frame_vr_spectator_view_check"));
+    spectator_view_check->setToolTip(
+        tr("Shows what you see in VR in the window on the PC, for streaming and recording: the "
+           "game's screen, the play space, the laser and the shots, with a steadied camera. For "
+           "every console but the 3DS. It takes some of the graphics card's time."));
+    layout->addWidget(spectator_view_check);
     // AzaharFrame statspos: global only. Values 0..1 are Settings::values.vr_stats_position
     // (frame_xr/vis/stats_place.h).
     stats_position_combo = new QComboBox(this);
@@ -637,6 +645,7 @@ void ConfigureFrameVr::SetupPerGameUI() {
                               background_combo->currentIndex() == 2); // AzaharVR passthrough
     offset_row->setVisible(Settings::IsConfiguringGlobal()); // AzaharFrame vrsize
     show_controllers_check->setVisible(Settings::IsConfiguringGlobal()); // AzaharFrame vrvis
+    spectator_view_check->setVisible(Common::FrameProduct::kPc && Settings::IsConfiguringGlobal());
     controllers_in_front_row->setVisible(Settings::IsConfiguringGlobal()); // AzaharFrame ctrlfront
     show_stats_check->setVisible(Settings::IsConfiguringGlobal());       // AzaharFrame vrvis
     stats_position_row->setVisible(Settings::IsConfiguringGlobal()); // AzaharFrame statspos
@@ -871,6 +880,7 @@ void ConfigureFrameVr::SetConfiguration() {
         key_color_combo->setCurrentIndex(static_cast<int>( // AzaharVR passthrough
             std::min<u32>(Settings::values.vr_chroma_key_color.GetValue(true), 2)));
         show_controllers_check->setChecked(Settings::values.vr_show_controllers.GetValue());
+        spectator_view_check->setChecked(Settings::values.vr_spectator_view.GetValue());
         controllers_in_front_combo->setCurrentIndex(static_cast<int>(
             std::min<u32>(Settings::values.vr_controllers_in_front.GetValue(), 3))); // ctrlfront
         show_stats_check->setChecked(Settings::values.vr_show_stats.GetValue());
@@ -1096,6 +1106,7 @@ void ConfigureFrameVr::ApplyConfiguration() {
             kc.SetGlobal(!kc_own);
         }
         Settings::values.vr_show_controllers.SetValue(show_controllers_check->isChecked());
+        Settings::values.vr_spectator_view.SetValue(spectator_view_check->isChecked());
         Settings::values.vr_controllers_in_front.SetValue(
             static_cast<u32>(controllers_in_front_combo->currentIndex())); // AzaharFrame ctrlfront
         Settings::values.vr_show_stats.SetValue(show_stats_check->isChecked());

@@ -28,6 +28,7 @@ The in-game menu's **Settings** tab has three sections, **General**, **Graphics*
 | [Show Controllers](#show-controllers) | on or off | on | global | at once |
 | [Controllers in Front of Screen](#controllers-in-front-of-screen) | **Off**, **Primary**, **Secondary**, **Both** | Both | global | at once |
 | [Show Stats](#show-stats) | on or off | off | global | at once |
+| [Full View in PC Window](#full-view-in-pc-window) (PC only) | on or off | off | global | at once |
 | [Stats Position](#stats-position) | **In Front**, **On Wrist** | In Front | global | at once |
 | [Screen Layout](#screen-layout) | **Stacked**, **Side by Side**, **Wrist** | Stacked | global and per game | at once |
 | [Detach Screens](#detach-screens) | **Off**, **Secondary**, **Both** | Off | global | at once |
@@ -139,6 +140,10 @@ Shows the controllers, and a weapon in your hand, in front of a screen when they
 ## Show Stats
 
 Shows a small panel while a game runs: the game's frame rate, the emulation speed, the frame times, the headset's frame rate, the CPU load and the GPU clock. The **Stats** button above Azahar's window is the same switch.
+
+## Full View in PC Window
+
+On a PC, shows what you see in VR in the app's own window, for a stream or a recording: the game's screens, the play space, the laser and the shots. The camera follows your head, stays level and leaves out small shakes. It works for every console but the 3DS. The in-game menu, the stats and the controllers are not in it, and the picture stands still while the game is paused. It takes some of the graphics card's time, so it is off by default. When it is off, the window is blank in VR.
 
 ## Stats Position
 

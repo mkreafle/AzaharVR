@@ -68,6 +68,10 @@ While Discord runs on the same device, your status can show the game, its consol
 
 It is off at first, and nothing is sent to Discord until you turn it on. Open the app's settings, **Network**, and check **Show the game you play in your Discord status**.
 
+## Full view for streaming (PC)
+
+**Full View in PC Window** shows the game, the play space, the laser and your shots in the app's window on a PC, with a steadied camera, so OBS or Discord can capture it. It is off at first. Turn it on in **Emulation > Configure > Graphics**, in the **VR** group. It works for every console but the 3DS.
+
 ## Games list
 
 - One **System** menu, with a count for each console, replaces the row of filter buttons.

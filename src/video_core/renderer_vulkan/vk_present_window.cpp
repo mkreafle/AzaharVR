@@ -247,6 +247,12 @@ void PresentWindow::RecreateFrame(Frame* frame, u32 width, u32 height) {
     frame->height = height;
 }
 
+bool PresentWindow::FrameFree() { // AzaharVR spectator
+    std::scoped_lock lock{free_mutex};
+    return !free_queue.empty() && instance.GetDevice().getFenceStatus(
+                                      free_queue.front()->present_done) == vk::Result::eSuccess;
+}
+
 Frame* PresentWindow::GetRenderFrame() {
     MICROPROFILE_SCOPE(Vulkan_WaitPresent);
 

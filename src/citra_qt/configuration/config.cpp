@@ -855,6 +855,7 @@ void QtConfig::ReadVrValues() {
         ReadGlobalSetting(Settings::values.vr_menu_sounds);
         ReadGlobalSetting(Settings::values.vr_use_all_cpu_cores); // AzaharVR cpuwide
         ReadGlobalSetting(Settings::values.vr_show_stats);       // AzaharFrame vrvis
+    ReadGlobalSetting(Settings::values.vr_spectator_view); // AzaharVR spectator
         ReadGlobalSetting(Settings::values.vr_stats_position);   // AzaharFrame statspos
         ReadGlobalSetting(Settings::values.vr_wrist_side);       // AzaharFrame kiu131
         ReadGlobalSetting(Settings::values.vr_window_scale);
@@ -1729,6 +1730,7 @@ void QtConfig::SaveVrValues() {
         WriteGlobalSetting(Settings::values.vr_menu_sounds);
         WriteGlobalSetting(Settings::values.vr_use_all_cpu_cores); // AzaharVR cpuwide
         WriteGlobalSetting(Settings::values.vr_show_stats);       // AzaharFrame vrvis
+    WriteGlobalSetting(Settings::values.vr_spectator_view); // AzaharVR spectator
         WriteGlobalSetting(Settings::values.vr_stats_position);   // AzaharFrame statspos
         WriteGlobalSetting(Settings::values.vr_wrist_side);       // AzaharFrame kiu131
         WriteGlobalSetting(Settings::values.vr_window_scale);

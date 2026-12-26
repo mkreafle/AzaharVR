@@ -51,6 +51,9 @@ public:
     /// Returns the last used render frame.
     Frame* GetRenderFrame();
 
+    /// AzaharVR spectator: GetRenderFrame would not wait.
+    bool FrameFree();
+
     /// Recreates the render frame to match provided parameters.
     void RecreateFrame(Frame* frame, u32 width, u32 height);
 

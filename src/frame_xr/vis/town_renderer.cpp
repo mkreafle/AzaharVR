@@ -21,8 +21,8 @@
 #include "frame_xr/retired_swapchains.h"
 #include "frame_xr/session.h"
 #include "frame_xr/vis/scene_3d.h"
+#include "frame_xr/vis/scene_draw.h"
 #include "frame_xr/vis/town_renderer.h"
-#include "frame_xr/vis/town_shaders.h"
 #include "frame_xr/xr_loader.h"
 #include "video_core/renderer_vulkan/vk_shader_util.h"
 
@@ -30,58 +30,16 @@ namespace FrameXr::Vis {
 
 namespace {
 
-using Mat = std::array<float, 16>; // columns
-
-Mat Times(const Mat& a, const Mat& b) {
-    Mat m{};
-    for (std::size_t c = 0; c < 4; c++) {
-        for (std::size_t r = 0; r < 4; r++) {
-            for (std::size_t k = 0; k < 4; k++) {
-                m[c * 4 + r] += a[k * 4 + r] * b[c * 4 + k];
-            }
-        }
-    }
-    return m;
+Input::Posef ToInput(const XrPosef& p) {
+    return {{p.orientation.x, p.orientation.y, p.orientation.z, p.orientation.w},
+            {p.position.x, p.position.y, p.position.z}};
 }
-
-/// The way into an eye's space.
-Mat ViewOf(const XrPosef& p) {
-    const Input::Quatf q{-p.orientation.x, -p.orientation.y, -p.orientation.z, p.orientation.w};
-    const Input::Vec3f x = Input::Rotate(q, {1, 0, 0}), y = Input::Rotate(q, {0, 1, 0});
-    const Input::Vec3f z = Input::Rotate(q, {0, 0, 1});
-    const Input::Vec3f t =
-        Input::Rotate(q, {-p.position.x, -p.position.y, -p.position.z});
-    return {x.x, x.y, x.z, 0, y.x, y.y, y.z, 0, z.x, z.y, z.z, 0, t.x, t.y, t.z, 1};
-}
-
-/// Vulkan's clip space, y down, depth 0 to 1.
-Mat ProjectionOf(const XrFovf& f, float near_m, float far_m) {
-    const float l = std::tan(f.angleLeft), r = std::tan(f.angleRight);
-    const float d = std::tan(f.angleDown), u = std::tan(f.angleUp);
-    Mat m{};
-    m[0] = 2.0f / (r - l);
-    m[5] = -2.0f / (u - d);
-    m[8] = (r + l) / (r - l);
-    m[9] = -(u + d) / (u - d);
-    m[10] = -far_m / (far_m - near_m);
-    m[11] = -1.0f;
-    m[14] = -far_m * near_m / (far_m - near_m);
-    return m;
-}
-
-struct Push {
-    Mat mvp;
-    std::array<float, 4> eye, sun, fog;
-};
-static_assert(sizeof(Push) == 112);
 
 float Number(const char* name, float otherwise, float least, float most) {
     const auto v = Common::FrameTestSwitches::Value(name);
     const float f = v ? static_cast<float>(std::atof(v->c_str())) : 0.0f;
     return f > 0.0f ? std::clamp(f, least, most) : otherwise;
 }
-
-constexpr float kStanding = 1.5f; ///< the eyes over the ground, at least
 
 } // namespace
 
@@ -132,10 +90,7 @@ struct TownRenderer::Impl {
         {{XR_TYPE_COMPOSITION_LAYER_PROJECTION_VIEW}, {XR_TYPE_COMPOSITION_LAYER_PROJECTION_VIEW}}};
     bool ready = false;
 
-    // Where the town stands: turned so that its street runs to the screen.
-    bool placed = false;
-    float turn = 0.0f, ground = -kStanding;
-    Input::Vec3f middle{};
+    SceneStand stand;
     int64_t began_ns = 0;
     uint32_t refresh = 0;
 
@@ -191,8 +146,6 @@ struct TownRenderer::Impl {
     void Load(bool srgb);
     void Setup(Runtime& rt);
     void Upload();
-    vk::Pipeline Pipeline();
-    void Place(const ViewPose& at, const Input::PanelQuad& screen);
     void Record(const ViewPose& at, uint32_t image, int mode, int64_t now_ns);
     void Finish();
     void Log(int64_t now_ns, int mode);
@@ -224,100 +177,13 @@ void TownRenderer::Impl::Load(bool srgb) {
     mesh = std::move(scene.mesh);
     textures = std::move(scene.textures);
     look = scene.look;
-    const auto colour = [](const char* name, const SceneLook::V3& c) {
-        return fmt::format("const vec3 {} = vec3({:.4f}, {:.4f}, {:.4f});\n", name, c[0], c[1], c[2]);
-    };
-    const auto number = [](const char* name, float f) {
-        return fmt::format("const float {} = {:.6f};\n", name, f);
-    };
-    const std::string head =
-        fmt::format("#version 450\n#define OUT_LINEAR {}\n#define SKY_BELOW {}\n#define SKY {}\n"
-                    "#define NOISE {}.0\n",
-                    srgb, look.below, static_cast<int>(TownTile::Sky),
-                    static_cast<int>(TownTile::Noise)) +
-        colour("SKY_0", look.sky[0]) + colour("SKY_1", look.sky[1]) +
-        colour("SKY_2", look.sky[2]) + colour("SKY_3", look.sky[3]) +
-        colour("SUN_GLOW", look.sun_glow) + colour("SUN_DISC", look.sun_disc) +
-        colour("FOG", look.fog) + colour("HAZE", look.haze) +
-        number("SUN_HEIGHT", look.sun_height) + number("SUN_SIZE", look.sun_size) +
-        number("STARS", look.stars) + number("HAZE_RATE", look.haze_rate) + Shaders::kTownPush;
-    vert_spv = Vulkan::CompileGLSL(fmt::format("{}vec3 move(vec3 p, int kind, float t) {{\n{}\n"
-                                               "return p;\n}}\n{}",
-                                               head, look.move, Shaders::kTownVert),
-                                   vk::ShaderStageFlagBits::eVertex);
-    frag_spv = Vulkan::CompileGLSL(head + Shaders::kTownFrag, vk::ShaderStageFlagBits::eFragment);
+    CompileScene(look, srgb, vert_spv, frag_spv);
     const bool ok = !vert_spv.empty() && !frag_spv.empty();
     LOG_INFO(Frontend, "xr: 3D play space {}: {} triangles in {:.2f} s{}",
              static_cast<int>(space), mesh.indices.size() / 3,
              std::chrono::duration<double>(std::chrono::steady_clock::now() - began).count(),
              ok ? "" : "; its shaders did not compile");
     load_state = ok ? 2 : 3;
-}
-
-vk::Pipeline TownRenderer::Impl::Pipeline() {
-    const std::array<vk::PipelineShaderStageCreateInfo, 2> stages{{
-        {.stage = vk::ShaderStageFlagBits::eVertex, .module = modules[0], .pName = "main"},
-        {.stage = vk::ShaderStageFlagBits::eFragment, .module = modules[1], .pName = "main"},
-    }};
-    const vk::VertexInputBindingDescription binding{0, sizeof(TownVertex),
-                                                    vk::VertexInputRate::eVertex};
-    const std::array<vk::VertexInputAttributeDescription, 3> attributes{{
-        {0, 0, vk::Format::eR32G32B32Sfloat, offsetof(TownVertex, at)},
-        {1, 0, vk::Format::eR32G32B32Sfloat, offsetof(TownVertex, uvw)},
-        {2, 0, vk::Format::eR8G8B8A8Unorm, offsetof(TownVertex, light)},
-    }};
-    const vk::PipelineVertexInputStateCreateInfo input{
-        .vertexBindingDescriptionCount = 1,
-        .pVertexBindingDescriptions = &binding,
-        .vertexAttributeDescriptionCount = static_cast<uint32_t>(attributes.size()),
-        .pVertexAttributeDescriptions = attributes.data(),
-    };
-    const vk::PipelineInputAssemblyStateCreateInfo assembly{
-        .topology = vk::PrimitiveTopology::eTriangleList};
-    const vk::PipelineViewportStateCreateInfo viewport{.viewportCount = 1, .scissorCount = 1};
-    // The shapes face out, counter-clockwise; clip space has y down.
-    const vk::PipelineRasterizationStateCreateInfo raster{
-        .polygonMode = vk::PolygonMode::eFill,
-        .cullMode = vk::CullModeFlagBits::eBack,
-        .frontFace = vk::FrontFace::eCounterClockwise,
-        .lineWidth = 1.0f,
-    };
-    const vk::PipelineMultisampleStateCreateInfo multisample{.rasterizationSamples = samples};
-    const vk::PipelineDepthStencilStateCreateInfo depth{
-        .depthTestEnable = true,
-        .depthWriteEnable = true,
-        .depthCompareOp = vk::CompareOp::eLessOrEqual,
-    };
-    const vk::PipelineColorBlendAttachmentState blend{
-        .colorWriteMask = vk::ColorComponentFlagBits::eR | vk::ColorComponentFlagBits::eG |
-                          vk::ColorComponentFlagBits::eB | vk::ColorComponentFlagBits::eA,
-    };
-    const vk::PipelineColorBlendStateCreateInfo blending{.attachmentCount = 1,
-                                                         .pAttachments = &blend};
-    const std::array<vk::DynamicState, 2> dynamics{vk::DynamicState::eViewport,
-                                                   vk::DynamicState::eScissor};
-    const vk::PipelineDynamicStateCreateInfo dynamic{
-        .dynamicStateCount = static_cast<uint32_t>(dynamics.size()),
-        .pDynamicStates = dynamics.data()};
-    const auto made = device.createGraphicsPipeline({}, {
-                                                            .stageCount = 2,
-                                                            .pStages = stages.data(),
-                                                            .pVertexInputState = &input,
-                                                            .pInputAssemblyState = &assembly,
-                                                            .pViewportState = &viewport,
-                                                            .pRasterizationState = &raster,
-                                                            .pMultisampleState = &multisample,
-                                                            .pDepthStencilState = &depth,
-                                                            .pColorBlendState = &blending,
-                                                            .pDynamicState = &dynamic,
-                                                            .layout = layout,
-                                                            .renderPass = pass,
-                                                            .subpass = 0,
-                                                        });
-    if (made.result != vk::Result::eSuccess) {
-        throw std::runtime_error("pipeline");
-    }
-    return made.value;
 }
 
 void TownRenderer::Impl::Setup(Runtime& rt) {
@@ -469,7 +335,7 @@ void TownRenderer::Impl::Setup(Runtime& rt) {
     const vk::DescriptorPoolSize size{vk::DescriptorType::eCombinedImageSampler, 1};
     set_pool = device.createDescriptorPool({.maxSets = 1, .poolSizeCount = 1, .pPoolSizes = &size});
     const vk::PushConstantRange push{
-        vk::ShaderStageFlagBits::eVertex | vk::ShaderStageFlagBits::eFragment, 0, sizeof(Push)};
+        vk::ShaderStageFlagBits::eVertex | vk::ShaderStageFlagBits::eFragment, 0, sizeof(ScenePush)};
     layout = device.createPipelineLayout({.setLayoutCount = 1,
                                           .pSetLayouts = &set_layout,
                                           .pushConstantRangeCount = 1,
@@ -480,7 +346,7 @@ void TownRenderer::Impl::Setup(Runtime& rt) {
             throw std::runtime_error("shader modules");
         }
     }
-    pipeline = Pipeline();
+    pipeline = ScenePipeline(device, modules[0], modules[1], layout, pass, samples);
 
     const uint32_t family = rt.vulkan->QueueFamily();
     pool = device.createCommandPool({.flags = vk::CommandPoolCreateFlagBits::eResetCommandBuffer,
@@ -502,37 +368,9 @@ void TownRenderer::Impl::Setup(Runtime& rt) {
 }
 
 void TownRenderer::Impl::Upload() {
-    // The textures with their smaller sizes, made here: in light, not in sRGB numbers.
-    constexpr uint32_t kSize = kTownTileSize, kLevels = 7;
-    std::vector<uint8_t> bytes = textures;
+    constexpr uint32_t kSize = kTownTileSize, kLevels = kSceneLevels;
     std::vector<vk::BufferImageCopy> copies;
-    const auto to_light = [](uint8_t v) { return std::pow(static_cast<float>(v) / 255.0f, 2.2f); };
-    std::size_t from = 0;
-    for (uint32_t level = 0, side = kSize; level < kLevels; level++, side /= 2) {
-        const std::size_t at = level == 0 ? 0 : bytes.size();
-        if (level > 0) {
-            const uint32_t big = side * 2;
-            for (std::size_t t = 0; t < static_cast<std::size_t>(kTownTextures); t++) {
-                for (uint32_t y = 0; y < side; y++) {
-                    for (uint32_t x = 0; x < side; x++) {
-                        for (uint32_t c = 0; c < 4; c++) {
-                            float sum = 0.0f;
-                            for (const uint32_t k : {0u, 1u, big, big + 1}) {
-                                sum += to_light(bytes[from + (t * big * big + y * 2 * big + x * 2 + k) * 4 + c]);
-                            }
-                            bytes.push_back(static_cast<uint8_t>(
-                                std::pow(sum * 0.25f, 1.0f / 2.2f) * 255.0f + 0.5f));
-                        }
-                    }
-                }
-            }
-        }
-        from = at;
-        copies.push_back({at, 0, 0,
-                          {vk::ImageAspectFlagBits::eColor, level, 0,
-                           static_cast<uint32_t>(kTownTextures)},
-                          {0, 0, 0}, {side, side, 1}});
-    }
+    const std::vector<uint8_t> bytes = SceneLevels(textures, copies);
     const std::size_t vertex_at = bytes.size();
     const std::size_t vertex_n = mesh.vertices.size() * sizeof(TownVertex);
     const std::size_t index_n = mesh.indices.size() * sizeof(uint32_t);
@@ -626,25 +464,6 @@ void TownRenderer::Impl::Upload() {
     state = 1;
 }
 
-/// The street runs from the player to the screen. It stays put while the screen moves a little,
-/// and turns only for a screen placed elsewhere or a recentre.
-void TownRenderer::Impl::Place(const ViewPose& at, const Input::PanelQuad& screen) {
-    const Input::Vec3f& p = screen.pose.position;
-    const float way = std::atan2(-(p.x - middle.x), -(p.z - middle.z));
-    const float off = std::remainder(way - turn, 6.2831853f);
-    if (placed && std::abs(off) < 0.6f) {
-        return;
-    }
-    if (!placed) {
-        middle = {at.head.position.x, 0.0f, at.head.position.z};
-    }
-    turn = std::atan2(-(p.x - middle.x), -(p.z - middle.z));
-    // The picture stands clear of the ground.
-    ground = std::max(std::min(at.head.position.y - kStanding, p.y - screen.height_m * 0.5f - 0.2f),
-                      -4.0f);
-    placed = true;
-}
-
 void TownRenderer::Impl::Record(const ViewPose& at, uint32_t image, int mode, int64_t now_ns) {
     cmd.reset();
     cmd.begin({.flags = vk::CommandBufferUsageFlagBits::eOneTimeSubmit});
@@ -664,19 +483,12 @@ void TownRenderer::Impl::Record(const ViewPose& at, uint32_t image, int mode, in
     cmd.bindDescriptorSets(vk::PipelineBindPoint::eGraphics, layout, 0, set, {});
     cmd.bindVertexBuffers(0, vertices, vk::DeviceSize{0});
     cmd.bindIndexBuffer(indices, 0, vk::IndexType::eUint32);
-    const float s = std::sin(turn), c = std::cos(turn);
-    const Mat stand{c, 0, -s, 0, 0, 1, 0, 0, s, 0, c, 0, middle.x, ground, middle.z, 1};
-    // The fog's clouds repeat, so the clock may: every 1000 s, a whole number of both drifts.
-    const double seconds = std::fmod(static_cast<double>(now_ns - began_ns) * 1e-9, 1000.0);
-    std::array<Push, 2> push;
+    const double seconds = static_cast<double>(now_ns - began_ns) * 1e-9;
+    std::array<ScenePush, 2> push;
     for (std::size_t e = 0; e < 2; e++) {
-        const XrPosef& eye = at.eye[e];
-        const float x = eye.position.x - middle.x, z = eye.position.z - middle.z;
-        push[e] = {Times(ProjectionOf(at.fov[e], 0.08f, 260.0f), Times(ViewOf(eye), stand)),
-                   {c * x - s * z, eye.position.y - ground, s * x + c * z,
-                    static_cast<float>(seconds)},
-                   {look.sun[0], look.sun[1], look.sun[2], 0.0f},
-                   {mode >= 2 ? look.fog_thick : 0.0f, look.fog_height, 0.0f, 0.0f}};
+        push[e] = PushFor(ProjectionOf(at.fov[e].angleLeft, at.fov[e].angleRight,
+                                       at.fov[e].angleUp, at.fov[e].angleDown, 0.08f, 260.0f),
+                          ToInput(at.eye[e]), stand, look, mode >= 2, seconds);
     }
     cmd.bindPipeline(vk::PipelineBindPoint::eGraphics, pipeline);
     for (std::size_t e = 0; e < 2; e++) {
@@ -686,7 +498,7 @@ void TownRenderer::Impl::Record(const ViewPose& at, uint32_t image, int mode, in
         cmd.setScissor(0, vk::Rect2D{{left, 0}, {eye_w, eye_h}});
         cmd.pushConstants(layout,
                           vk::ShaderStageFlagBits::eVertex | vk::ShaderStageFlagBits::eFragment, 0,
-                          sizeof(Push), &push[e]);
+                          sizeof(ScenePush), &push[e]);
         cmd.drawIndexed(index_count, 1, 0, 0, 0);
     }
     cmd.endRenderPass();
@@ -792,7 +604,7 @@ void TownRenderer::Frame(Runtime& rt, const ViewPose& views, PlaySpace space,
         }
         m.Finish();
         if (!show) {
-            m.fresh = m.placed = false;
+            m.fresh = m.stand.placed = false;
             return;
         }
         if (m.began_ns == 0) {
@@ -804,7 +616,7 @@ void TownRenderer::Frame(Runtime& rt, const ViewPose& views, PlaySpace space,
         if (m.in_flight) {
             m.busy += turn ? 1 : 0;
         } else if (turn && views.valid && views.views_valid) {
-            m.Place(views, screen);
+            m.stand.Place(ToInput(views.head).position, screen);
             if (!m.acquired) {
                 const XrSwapchainImageAcquireInfo ai{XR_TYPE_SWAPCHAIN_IMAGE_ACQUIRE_INFO};
                 m.acquired = XR_SUCCEEDED(m.queue_lock->With(
@@ -855,7 +667,7 @@ const XrCompositionLayerBaseHeader* TownRenderer::Layer() const {
 }
 
 void TownRenderer::Impl::Destroy() {
-    ready = has_image = fresh = placed = acquired = false;
+    ready = has_image = fresh = stand.placed = acquired = false;
     if (!device) {
         return;
     }

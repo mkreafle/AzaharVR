@@ -78,6 +78,7 @@ private:
     ConfigurationShared::CheckState play_space_fog_state = ConfigurationShared::CheckState::Global;
     QCheckBox* gun_chimes_check;
     ConfigurationShared::CheckState gun_chimes_state = ConfigurationShared::CheckState::Global;
+    QCheckBox* spectator_view_check; ///< AzaharVR spectator, global only, PC
     QCheckBox* show_controllers_check; ///< AzaharFrame vrvis, global only
     QWidget* controllers_in_front_row;     ///< AzaharFrame ctrlfront, global only
     QComboBox* controllers_in_front_combo;

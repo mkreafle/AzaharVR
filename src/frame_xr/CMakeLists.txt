@@ -223,6 +223,12 @@ add_library(frame_xr STATIC EXCLUDE_FROM_ALL
     vis/gun_shots.h
     vis/play_space.cpp
     vis/play_space.h
+    vis/scene_draw.cpp
+    vis/scene_draw.h
+    vis/scene_view.cpp
+    vis/scene_view.h
+    vis/spectator_view.cpp
+    vis/spectator_view.h
     vis/town_renderer.cpp
     vis/town_renderer.h
     vis/scene_3d.h

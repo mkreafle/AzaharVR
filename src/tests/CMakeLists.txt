@@ -62,8 +62,10 @@ add_executable(tests
     ../frame_xr/vis/scenes_night.cpp
     ../frame_xr/vis/scenes_wide.cpp
     ../frame_xr/vis/play_space.cpp
+    ../frame_xr/vis/scene_view.cpp
     ../frame_xr/vis/shot_art.cpp
     frame_xr/gun_shots.cpp
+    frame_xr/scene_view.cpp
     frame_xr/town_scene.cpp
     frame_xr/kiu_flash.cpp # AzaharFrame kiuflash
     ../frame_xr/vis/see_through.cpp # AzaharFrame kiuopacity

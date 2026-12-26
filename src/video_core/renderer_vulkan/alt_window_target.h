@@ -7,6 +7,7 @@
 #include "core/frontend/framebuffer_layout.h"
 #include "video_core/renderer_vulkan/vk_present_window.h"
 #include "video_core/renderer_vulkan/vk_stream_buffer.h"
+#include "video_core/spectator.h"
 
 namespace Vulkan {
 
@@ -31,10 +32,18 @@ public:
     /// Queues an empty frame: the window while the headset shows the screens.
     void Clear(StreamBuffer& vertex_buffer, vk::DescriptorSet screens);
 
+    /// AzaharVR spectator: queues what `painter` draws of the game's pictures. False: the window has
+    /// no room for a frame yet, and nothing was done.
+    bool Paint(VideoCore::SpectatorPainter& painter,
+               const VideoCore::SpectatorPainter::Picture& primary,
+               const VideoCore::SpectatorPainter::Picture& secondary);
+
     /// The window's size changed since the last frame.
     bool Resized() const;
 
 private:
+    Frame* TakeFrame(u32 width, u32 height);
+    void Queue(Frame* frame);
     void DrawLayout(const Layout::FramebufferLayout& layout, StreamBuffer& vertex_buffer,
                     vk::DescriptorSet screens, bool overlay, vk::DescriptorSet right_screens = {});
     void DrawScreen(const Layout::FramebufferLayout& layout, StreamBuffer& vertex_buffer,
@@ -55,6 +64,7 @@ private:
     vk::Pipeline overlay_pipeline{};
     u32 drawn_width = 0;
     u32 drawn_height = 0;
+    bool frames_remade = true; ///< since the last Paint
 };
 
 } // namespace Vulkan

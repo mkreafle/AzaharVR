@@ -1121,6 +1121,8 @@ struct Values {
     // every frame (frame_xr/vis/visuals.h).
     SwitchableSetting<bool> vr_show_controllers{true, "vr_show_controllers"};
     SwitchableSetting<bool> vr_show_stats{false, "vr_show_stats"};
+    // AzaharVR spectator (global only, PC): Full View in PC Window (frame_xr/vis/spectator_view.h).
+    SwitchableSetting<bool> vr_spectator_view{false, "vr_spectator_view"};
     // AzaharFrame ctrlfront (global only): "Controllers in Front of Screen", the screens the
     // controllers (and a weapon in hand) may show in front of when nearer to you: 0 = Off (behind
     // every screen and panel, as before), 1 = Primary, 2 = Secondary (the slots, as Detach

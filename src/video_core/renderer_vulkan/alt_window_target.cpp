@@ -2,9 +2,12 @@
 // Licensed under GPLv2 or any later version
 // Refer to the license.txt file included.
 
+#include <algorithm>
 #include <array>
 #include <cstring>
+#include <memory>
 #include <string_view>
+#include <utility>
 
 #include "common/frame_flat.h"
 #include "common/settings.h"
@@ -89,17 +92,70 @@ bool AltWindowTarget::Resized() const {
     return layout.width != drawn_width || layout.height != drawn_height;
 }
 
+Frame* AltWindowTarget::TakeFrame(u32 width, u32 height) {
+    drawn_width = width;
+    drawn_height = height;
+    Frame* const frame = present_window.GetRenderFrame();
+    if (width != frame->width || height != frame->height) {
+        present_window.WaitPresent();
+        scheduler.Finish();
+        present_window.RecreateFrame(frame, width, height);
+        frames_remade = true;
+    }
+    return frame;
+}
+
+void AltWindowTarget::Queue(Frame* frame) {
+    scheduler.Flush(frame->render_ready);
+    present_window.Present(frame);
+    scheduler.DispatchWork(); // Present only records the frame's hand-over
+}
+
+bool AltWindowTarget::Paint(VideoCore::SpectatorPainter& painter,
+                            const VideoCore::SpectatorPainter::Picture& primary,
+                            const VideoCore::SpectatorPainter::Picture& secondary) {
+    if (!present_window.FrameFree()) {
+        return false;
+    }
+    const auto& layout = window.GetFramebufferLayout();
+    const u32 width = std::max(layout.width, 1u), height = std::max(layout.height, 1u);
+    Frame* const frame = TakeFrame(width, height);
+    auto draw = painter.Draw({
+        .device = instance.GetDevice(),
+        .physical = instance.GetPhysicalDevice(),
+        .view = frame->image_view,
+        .format = present_window.GetSurfaceFormat(),
+        .width = width,
+        .height = height,
+        .remade = std::exchange(frames_remade, false),
+        .primary = primary,
+        .secondary = secondary,
+        .finish = [this] { scheduler.Finish(); },
+    });
+    if (!draw) { // the frame was taken: it goes out empty
+        draw = [frame, width, height,
+                renderpass = present_window.Renderpass()](vk::CommandBuffer cmdbuf) {
+            const vk::ClearValue clear{.color = {.float32 = std::array{0.0f, 0.0f, 0.0f, 1.0f}}};
+            cmdbuf.beginRenderPass({.renderPass = renderpass,
+                                    .framebuffer = frame->framebuffer,
+                                    .renderArea = {{0, 0}, {width, height}},
+                                    .clearValueCount = 1,
+                                    .pClearValues = &clear},
+                                   vk::SubpassContents::eInline);
+            cmdbuf.endRenderPass();
+        };
+    }
+    // The commands stay in the scheduler's own small store: only a pointer to the drawing goes in.
+    scheduler.Record([draw = std::make_shared<decltype(draw)>(std::move(draw))](
+                         vk::CommandBuffer cmdbuf) { (*draw)(cmdbuf); });
+    Queue(frame);
+    return true;
+}
+
 void AltWindowTarget::DrawLayout(const Layout::FramebufferLayout& layout,
                                  StreamBuffer& vertex_buffer, vk::DescriptorSet screens,
                                  bool overlay, vk::DescriptorSet right_screens) {
-    drawn_width = layout.width;
-    drawn_height = layout.height;
-    Frame* const frame = present_window.GetRenderFrame();
-    if (layout.width != frame->width || layout.height != frame->height) {
-        present_window.WaitPresent();
-        scheduler.Finish();
-        present_window.RecreateFrame(frame, layout.width, layout.height);
-    }
+    Frame* const frame = TakeFrame(layout.width, layout.height);
 
     const vk::ClearColorValue background{.float32 = std::array{
                                              Settings::values.bg_red.GetValue(),
@@ -168,9 +224,7 @@ void AltWindowTarget::DrawLayout(const Layout::FramebufferLayout& layout,
     }
 
     scheduler.Record([](vk::CommandBuffer cmdbuf) { cmdbuf.endRenderPass(); });
-    scheduler.Flush(frame->render_ready);
-    present_window.Present(frame);
-    scheduler.DispatchWork(); // Present only records the frame's hand-over
+    Queue(frame);
 }
 
 void AltWindowTarget::DrawScreen(const Layout::FramebufferLayout& layout,

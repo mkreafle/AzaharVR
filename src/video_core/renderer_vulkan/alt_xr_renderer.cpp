@@ -34,6 +34,7 @@
 #include "video_core/renderer_vulkan/vk_shader_util.h"
 #include "video_core/renderer_vulkan/vk_stream_buffer.h"
 #include "video_core/renderer_vulkan/vk_xr_target.h"
+#include "video_core/spectator.h" // AzaharVR spectator
 #include "video_core/vr_see_through.h" // AzaharVR passthrough
 #include "video_core/vulkan_hooks.h"
 #include "video_core/xr_screen_cover.h"
@@ -233,6 +234,21 @@ struct AltXrRenderer::Impl {
     /// sign of life for the window system.
     void KeepWindowAlive() {
         const auto now = std::chrono::steady_clock::now();
+        // AzaharVR spectator: Full View draws there. What the window has no room for is left out.
+        VideoCore::SpectatorPainter* const painter = VideoCore::SpectatorPainterSlot();
+        if (window_target && painter && painter->Wanted()) {
+            const auto picture = [](const ScreenTexture& t) {
+                const bool post = t.view && t.view == t.post.view;
+                const u32 scale = t.view && t.view == t.scaled.view ? t.scale : 1;
+                return VideoCore::SpectatorPainter::Picture{
+                    t.view, post ? t.post_w : t.width * scale, post ? t.post_h : t.height * scale};
+            };
+            if (now - window_presented >= kSkippableInterval &&
+                window_target->Paint(*painter, picture(primary_tex), picture(secondary_tex))) {
+                window_presented = now;
+            }
+            return;
+        }
         if (!window_target || now - window_presented < std::chrono::seconds{1}) {
             return;
         }
@@ -983,6 +999,9 @@ struct AltXrRenderer::Impl {
         if (instance && scheduler) {
             std::scoped_lock lock{scheduler->submit_mutex};
             instance->GetDevice().waitIdle();
+        }
+        if (VideoCore::SpectatorPainter* const painter = VideoCore::SpectatorPainterSlot()) {
+            painter->Release();
         }
         DestroyTexture(primary_tex);
         DestroyTexture(right_tex);

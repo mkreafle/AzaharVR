@@ -33,6 +33,7 @@ add_library(video_core STATIC EXCLUDE_FROM_ALL
     kiu_powers.h # AzaharFrame kiupowers
     kiu_hud_fade.h # AzaharFrame kiuhs3a
     vr_see_through.h # AzaharVR passthrough
+    spectator.h # AzaharVR spectator
     kiu_talk.h # AzaharFrame kiutalk
     kiu_hud2.h # AzaharFrame kiuhud2
     kiu_sheets.h # AzaharFrame kiu140

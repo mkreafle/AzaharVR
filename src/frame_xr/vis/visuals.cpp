@@ -34,6 +34,7 @@
 #include "frame_xr/vis/help_content.h"
 #include "frame_xr/vis/layer_plan.h" // AzaharFrame vis
 #include "frame_xr/vis/panels.h"
+#include "frame_xr/vis/spectator_view.h" // AzaharVR spectator
 #include "frame_xr/vis/stats_place.h"
 #include "frame_xr/vis/thermal_stats.h"
 #include "frame_xr/vis/visuals.h"
@@ -653,6 +654,7 @@ void Visuals::DestroyXr() {
     m.sys_stats.Stop();
     m.models.DestroyXr();
     m.town.DestroyXr();
+    SpectatorView::Get().Stop(); // AzaharVR spectator
     m.steam_pad.Stop(); // AzaharVR padmodel
     m.atlas.Destroy();
     m.stats_chain.Destroy();
@@ -1316,6 +1318,8 @@ void Visuals::Frame(Runtime& rt, const FrameInfo& info, Where where, const Windo
         }
     }
     layers = std::move(kept);
+    const bool spectated = SpectatorView::Enabled() && where == Where::Game && view.valid;
+    SpectatorFeed seen; // AzaharVR spectator
     if (info.should_render && view.valid) {
         for (int h = 0; h < Input::kNumHands; h++) {
             // AzaharFrame kiugyro: the laser sight stays at full strength while the hand aims
@@ -1343,6 +1347,9 @@ void Visuals::Frame(Runtime& rt, const FrameInfo& info, Where where, const Windo
                     AtlasQuad(m.atlas.Handle(), r, b->pose, b->width, b->length));
             }
             if (laser) {
+                seen.laser = true;
+                seen.laser_from = start;
+                seen.laser_to = *beam_end[h];
                 const float size = LaserDotSize(Input::Length(*beam_end[h] - head.position));
                 const Input::Posef dot_pose{
                     Input::FaceViewer(*beam_end[h], head.position, {0.0f, 1.0f, 0.0f}),
@@ -1369,7 +1376,8 @@ void Visuals::Frame(Runtime& rt, const FrameInfo& info, Where where, const Windo
         if (where != Where::Game || m.shot_style == ShotStyle::None) {
             m.gun_shots.Clear();
         } else if (m.shot_art == m.shot_style && m.shot_art_shown) {
-            for (const ShotQuad& q : m.gun_shots.Current(head, in.time_ns)) {
+            seen.shots = m.gun_shots.Current(head, in.time_ns);
+            for (const ShotQuad& q : seen.shots) {
                 m.top_shots.push_back(AtlasQuad(
                     m.atlas.Handle(), {kShotRect.x + q.x, kShotRect.y + q.y, q.w, q.h}, q.pose,
                     q.width, q.height));
@@ -1479,6 +1487,22 @@ void Visuals::Frame(Runtime& rt, const FrameInfo& info, Where where, const Windo
     m.models_layer = m.models.Layer();
     m.model_quads_ready = m.models.EyeQuads(m.model_quads);
     // AzaharVR lightgun: the 3D Play Space, where it is the only projection layer (layer_plan.h).
+    if (spectated) {
+        seen.time_ns = in.time_ns;
+        seen.head = head;
+        if (!screens.empty()) {
+            seen.primary = screens[0];
+        }
+        if (screens.size() > 1) {
+            seen.secondary = screens[1];
+        }
+        seen.space = m.space;
+        seen.space_screen = m.space_screen;
+        seen.in_3d = TownRenderer::Wanted() > 0;
+        seen.fog = TownRenderer::Wanted() >= 2;
+        seen.style = m.shot_style;
+        SpectatorView::Get().Publish(std::move(seen));
+    }
     m.town.Frame(rt, view,
                  TownRenderer::Wanted() > 0 && where == Where::Game && info.should_render &&
                          !passthrough_shown && !m.models_layer
