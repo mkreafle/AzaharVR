@@ -11,8 +11,12 @@ The first release: light gun games in VR on the Steam Frame, with your controlle
 ## Shots and scenery
 
 - 14 **Shot Styles**, an optional **Laser Line**, and **Chimes** for Music Notes.
-- A **Play Space** around the screen for Duck Hunt, Old West games, T2 and space games. You can turn it off.
+- Seven **Play Spaces** to stand in while you play: a meadow, an Old West town, a future war, deep space, a city street, a zombie island and a fairground. Each comes in 3D or flat, and you can pick any of them, or none, in every light gun game. See [Play spaces](https://github.com/mkreafle/AzaharVR/blob/feature/lightgun/docs/PLAY_SPACES.md).
 - A **Light Gun** filter in the games list.
+
+## Discord
+
+- Your Discord status shows the game, its console and the time played, while Discord runs on the same device. On the Steam Frame, Equibop works in its place. To turn it off, open the app's settings, **Network**, and clear **Show current application in your Discord status**.
 
 ## Known problems
 

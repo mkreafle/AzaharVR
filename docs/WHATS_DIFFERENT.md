@@ -62,6 +62,12 @@ Light gun games can have a scene around the screen: a 3D place you stand in, or 
 
 These settings are in the VR menu's **Controls** tab, under **Light Gun**, and in the VR settings of the app's window. They can be set for all games or for one.
 
+## Discord status
+
+While Discord runs on the same device, your status shows the game, its console, whether you are in VR and the time played. This works for every game, not only light gun games. On the Steam Frame, the Discord app Equibop works in its place.
+
+It is on by default. To turn it off, open the app's settings, **Network**, and clear **Show current application in your Discord status**.
+
 ## Games list
 
 - One **System** menu, with a count for each console, replaces the row of filter buttons.

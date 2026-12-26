@@ -35,6 +35,10 @@ The PC version is for headsets that work with SteamVR. It is a test version: it 
 
 Start SteamVR first, then the app.
 
+### Streaming and recording
+
+On a PC, the app's own window stays blank while you play in VR. To show others what you see, open the SteamVR menu and choose **Display VR View**. That window has the game, the play space and your shots, and OBS or another recorder can capture it.
+
 ### Cores and BIOS files
 
 NES and SNES games need nothing more. The others need a core, which you download yourself because its licence does not allow commercial use. Unzip it into the `cores` folder. If one is missing, the app names the file and the folder when you start the game.
