@@ -64,9 +64,9 @@ These settings are in the VR menu's **Controls** tab, under **Light Gun**, and i
 
 ## Discord status
 
-While Discord runs on the same device, your status shows the game, its console, whether you are in VR and the time played. This works for every game, not only light gun games. On the Steam Frame, the Discord app Equibop works in its place.
+While Discord runs on the same device, your status can show the game, its console, whether you are in VR and the time played. This works for every game, not only light gun games. On the Steam Frame, the Discord app Equibop works in its place.
 
-It is on by default. To turn it off, open the app's settings, **Network**, and clear **Show current application in your Discord status**.
+It is off at first, and nothing is sent to Discord until you turn it on. Open the app's settings, **Network**, and check **Show the game you play in your Discord status**.
 
 ## Games list
 

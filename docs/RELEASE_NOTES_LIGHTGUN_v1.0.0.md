@@ -16,7 +16,7 @@ The first release: light gun games in VR on the Steam Frame, with your controlle
 
 ## Discord
 
-- Your Discord status shows the game, its console and the time played, while Discord runs on the same device. On the Steam Frame, Equibop works in its place. To turn it off, open the app's settings, **Network**, and clear **Show current application in your Discord status**.
+- Your Discord status can show the game, its console and the time played, while Discord runs on the same device. On the Steam Frame, Equibop works in its place. It is off at first. To turn it on, open the app's settings, **Network**, and check **Show the game you play in your Discord status**.
 
 ## Known problems
 

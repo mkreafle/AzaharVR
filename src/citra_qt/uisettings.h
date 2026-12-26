@@ -105,8 +105,8 @@ struct Values {
     Settings::Setting<std::string> inserted_cartridge{"", Settings::Keys::inserted_cartridge};
 
 #ifdef ENABLE_DISCORD_RPC
-    // Discord RPC
-    Settings::Setting<bool> enable_discord_presence{true, Settings::Keys::enable_discord_presence};
+    // Discord RPC. AzaharVR: off until the player turns it on, as others see it
+    Settings::Setting<bool> enable_discord_presence{false, Settings::Keys::enable_discord_presence};
 #endif
 
     // Game List

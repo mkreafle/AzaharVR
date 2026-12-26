@@ -20,7 +20,7 @@
       <item>
        <widget class="QCheckBox" name="toggle_discordrpc">
         <property name="text">
-         <string>Show current application in your Discord status</string>
+         <string>Show the game you play in your Discord status</string>
         </property>
        </widget>
       </item>
