@@ -28,7 +28,6 @@ class GameListDir;
 class GameListSearchField;
 class GameListTreeView;
 class GMainWindow;
-class QComboBox;
 class QFileSystemWatcher;
 class QHBoxLayout;
 class QLabel;
@@ -164,7 +163,7 @@ private:
 #ifdef ENABLE_ALT_CORES
     void BuildSystemChips();
     void UpdateSystemChips();
-    void FillSystemBox();
+    void FillSystemMenu();
     bool FiltersSystems() const;
     void ApplySystemFilter();
     bool PassesSystemFilter(const QStandardItem* item) const;
@@ -193,7 +192,8 @@ private:
     bool refresh_pending = false; ///< AzaharFrame ctgp7b: RefreshIfPending
 #ifdef ENABLE_ALT_CORES
     QWidget* chip_bar = nullptr;
-    QComboBox* system_box = nullptr; ///< the systems there are games of; data: SystemFilter
+    QToolButton* system_button = nullptr; ///< opens system_menu
+    QMenu* system_menu = nullptr; ///< the systems there are games of; data: SystemFilter
     QToolButton* gun_chip = nullptr; ///< only the light gun games
     FrameCores::SystemFilter system_filter = FrameCores::SystemFilter::All; ///< in effect
     bool only_light_gun = false;                                           ///< the same

@@ -3,7 +3,6 @@
 // Refer to the LICENSE.txt file included.
 
 #include <iostream>
-#include <QComboBox>
 #include <QActionGroup>
 #include <QApplication>
 #include <QDir>
@@ -1383,9 +1382,9 @@ void GameList::RetranslateUI() {
 #ifdef ENABLE_ALT_CORES
     item_model->setHeaderData(COLUMN_SYSTEM, Qt::Horizontal, tr("System"));
     if (gun_chip) {
-        system_box->setAccessibleName(tr("System"));
+        system_button->setAccessibleName(tr("System"));
         gun_chip->setText(tr("Light Gun"));
-        FillSystemBox();
+        FillSystemMenu();
     }
 #endif
 }
@@ -1552,22 +1551,7 @@ void GameList::BuildSystemChips() {
     auto* row = new QHBoxLayout(chip_bar);
     row->setContentsMargins(8, 6, 8, 6);
     row->setSpacing(8);
-    system_box = new QComboBox(chip_bar);
-    system_box->setMinimumHeight(28);
-    system_box->setMaxVisibleItems(Common::kSystemFilters);
-    system_box->setSizeAdjustPolicy(QComboBox::AdjustToContents);
-    row->addWidget(system_box);
-    connect(system_box, &QComboBox::activated, this, [this](int index) {
-        system_filter = static_cast<FrameCores::SystemFilter>(system_box->itemData(index).toInt());
-        UISettings::values.game_list_system_filter.SetValue(static_cast<int>(system_filter));
-        ApplySystemFilter();
-    });
-    gun_chip = new QToolButton(chip_bar);
-    gun_chip->setCheckable(true);
-    gun_chip->setFocusPolicy(Qt::TabFocus);
-    gun_chip->setMinimumHeight(28);
-    gun_chip->setCursor(Qt::PointingHandCursor);
-    gun_chip->setStyleSheet(QStringLiteral(
+    chip_bar->setStyleSheet(QStringLiteral(
         "QToolButton{ border: 1px solid palette(mid); border-radius: 14px; padding: 4px 14px;"
         " background: transparent; }"
         "QToolButton:hover{ background: palette(alternate-base); }"
@@ -1575,11 +1559,35 @@ void GameList::BuildSystemChips() {
         " border-color: palette(highlight); }"
         "QToolButton:focus{ border-color: palette(text); }"
         "QToolButton:checked:focus{ border-color: palette(highlighted-text); }"));
-    row->addWidget(gun_chip);
+    const auto make = [this, row] {
+        auto* button = new QToolButton(chip_bar);
+        button->setFocusPolicy(Qt::TabFocus);
+        button->setMinimumHeight(28);
+        button->setCursor(Qt::PointingHandCursor);
+        row->addWidget(button);
+        return button;
+    };
+    // A menu, not a combo box: a combo box's list opens over its button, so up here it is moved
+    // onto the VR panel (FrameMirror::FitPopup). Its QWindow stays behind, and Qt can map the beam's
+    // clicks to the rows with that old position; a menu takes them as they are sent.
+    system_button = make();
+    system_button->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+    system_button->setLayoutDirection(Qt::RightToLeft); // the arrow after the name
+    system_menu = new QMenu(system_button);
+    connect(system_button, &QToolButton::clicked, this, [this] {
+        system_menu->popup(system_button->mapToGlobal(QPoint(0, system_button->height())));
+    });
+    connect(system_menu, &QMenu::triggered, this, [this](QAction* action) {
+        UISettings::values.game_list_system_filter.SetValue(action->data().toInt());
+        FillSystemMenu();
+        ApplySystemFilter();
+    });
+    gun_chip = make();
+    gun_chip->setCheckable(true);
     connect(gun_chip, &QToolButton::clicked, this, [this](bool checked) {
         UISettings::values.game_list_light_gun.SetValue(checked);
         only_light_gun = checked;
-        FillSystemBox();
+        FillSystemMenu();
         ApplySystemFilter();
     });
     row->addStretch();
@@ -1587,7 +1595,7 @@ void GameList::BuildSystemChips() {
     RetranslateUI(); // the labels
 }
 
-void GameList::FillSystemBox() {
+void GameList::FillSystemMenu() {
     const QString labels[Common::kSystemFilters] = {
         tr("All Systems"), tr("3DS"),  tr("DS"),      tr("Game Boy Advance"), tr("Game Boy / Color"),
         tr("NES"),         tr("SNES"), tr("Genesis"), tr("Sega CD"),          tr("Arcade")};
@@ -1614,7 +1622,7 @@ void GameList::FillSystemBox() {
     gun_chip->setVisible(gun > 0);
     if (only_light_gun && gun == 0) { // the last of them went: every game again
         only_light_gun = false;
-        FillSystemBox();
+        FillSystemMenu();
         return;
     }
     gun_chip->setChecked(only_light_gun);
@@ -1625,19 +1633,34 @@ void GameList::FillSystemBox() {
         chosen = 0;
     }
     system_filter = static_cast<FrameCores::SystemFilter>(chosen);
-    const QSignalBlocker blocker(system_box);
-    system_box->clear();
+    system_menu->clear();
     for (int f = 0; f < Common::kSystemFilters; ++f) {
         if (f == 0 || counts[f] > 0) {
-            system_box->addItem(QStringLiteral("%1 (%2)").arg(labels[f]).arg(counts[f]), f);
+            const QString text = QStringLiteral("%1 (%2)").arg(labels[f]).arg(counts[f]);
+            QAction* const action = system_menu->addAction(text);
+            action->setData(f);
+            action->setCheckable(true);
+            action->setChecked(f == chosen);
+            if (f == chosen) {
+                system_button->setText(text);
+            }
         }
     }
-    system_box->setCurrentIndex(system_box->findData(chosen));
+    QPixmap arrow(20, 20);
+    arrow.fill(Qt::transparent);
+    QPainter painter(&arrow);
+    painter.setRenderHint(QPainter::Antialiasing);
+    painter.setPen(Qt::NoPen);
+    painter.setBrush(palette().text());
+    painter.drawPolygon(QPolygonF{QPointF(3, 7), QPointF(17, 7), QPointF(10, 15)});
+    painter.end();
+    system_button->setIconSize(QSize(10, 10));
+    system_button->setIcon(QIcon(arrow));
 }
 
 void GameList::UpdateSystemChips() {
     only_light_gun = UISettings::values.game_list_light_gun.GetValue();
-    FillSystemBox();
+    FillSystemMenu();
     chip_bar->setVisible(has_alt_games);
     UpdateColumnVisibility();
     if (FiltersSystems()) {
