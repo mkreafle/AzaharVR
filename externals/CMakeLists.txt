@@ -608,8 +608,8 @@ endif()
 if (ENABLE_ALT_CORES)
     add_subdirectory(melonds_cmake EXCLUDE_FROM_ALL)
     add_subdirectory(gbads_cmake EXCLUDE_FROM_ALL)
-    if (LINUX)
-        add_subdirectory(mesen_cmake EXCLUDE_FROM_ALL) # light gun games: NES
+    if (LINUX OR WIN32)
+        add_subdirectory(mesen_cmake EXCLUDE_FROM_ALL) # light gun games: NES and SNES
     endif()
     add_subdirectory(pokedaisy_cmake EXCLUDE_FROM_ALL)
 endif()

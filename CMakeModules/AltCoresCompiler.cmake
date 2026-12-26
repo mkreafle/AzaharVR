@@ -100,7 +100,8 @@ macro(alt_cores_compiler)
         set(CMAKE_CXX_COMPILER "${ALT_CORES_CLANG_CL}")
         # CMake gives these the flags it has for cl: what clang-cl does not know of them is not
         # worth a line for each file. Signed overflow wraps, as with cl and as melonDS and mGBA ask for.
-        add_compile_options(-Wno-unknown-argument -Wno-unused-command-line-argument -fwrapv)
+        # Not for the resource compiler (Mesen's game list), which stops at an option it does not know.
+        add_compile_options("$<$<NOT:$<COMPILE_LANGUAGE:RC>>:-Wno-unknown-argument;-Wno-unused-command-line-argument;-fwrapv>")
     endif()
 endmacro()
 

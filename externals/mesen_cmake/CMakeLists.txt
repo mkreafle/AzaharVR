@@ -60,7 +60,10 @@ if (WIN32)
     target_include_directories(mesen_core INTERFACE "${CMAKE_CURRENT_SOURCE_DIR}")
     target_include_directories(mesen_core PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
     target_compile_definitions(mesen_core PRIVATE MESEN_BUILD NOMINMAX
-        _CRT_SECURE_NO_WARNINGS)
+        _CRT_SECURE_NO_WARNINGS
+        # As Mesen's pch.h has it everywhere but with MSVC: some of these functions are only declared
+        # where they are called, which needs the whole program optimization its own project has on
+        $<$<AND:$<BOOL:${MSVC}>,$<COMPILE_LANGUAGE:CXX>>:__forceinline=inline>)
     # not the project's: Mesen is C++17, and its files come without /utf-8's byte order mark
     target_compile_options(mesen_core PRIVATE
         $<$<AND:$<BOOL:${MSVC}>,$<COMPILE_LANGUAGE:C,CXX>>:/W0;/utf-8;/bigobj;/EHsc>

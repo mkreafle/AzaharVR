@@ -99,8 +99,8 @@ jobs:
         with:
           submodules: recursive
           fetch-depth: 0
-      - name: Cache the compiler cache
-        uses: actions/cache@v4
+      - name: Restore the compiler cache
+        uses: actions/cache/restore@v4
         with:
           path: ${{ env.CCACHE_DIR }}
           key: pcvr-windows-${{ matrix.frame_xr }}-${{ github.sha }}
@@ -154,8 +154,19 @@ jobs:
             -DENABLE_DISCORD_RPC=ON \
             -DENABLE_QT_UPDATE_CHECKER=ON \
             -DENABLE_WEB_SERVICE=OFF
+          if [ "${{ matrix.frame_xr }}" = ON ]; then
+            ninja mesen_core # NES and SNES, first: without it there is nothing to pack
+            test -f bin/Release/mesen_core.dll
+          fi
           ninja -k 0 # every error in one run
           ninja bundle
+      # Saved before the tests and the packing, so that a failure there does not cost the next run it
+      - name: Save the compiler cache
+        if: ${{ !cancelled() }}
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ env.CCACHE_DIR }}
+          key: pcvr-windows-${{ matrix.frame_xr }}-${{ github.sha }}-${{ github.run_id }}
       - name: Unit tests
         run: |
           cd build
