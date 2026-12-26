@@ -91,6 +91,9 @@ const std::vector<std::string>& SupportedExtensions() {
         "3dsx", "elf", "axf", "cci", "cxi", "app", "z3dsx", "zcci", "zcxi", "bcci", "3ds",
 #ifdef ENABLE_ALT_CORES
         "nds", "dsi", "gba", "gb", "gbc", "zip", // zips: only a ROM inside shows
+#ifdef HAVE_MESEN
+        "nes",
+#endif
 #endif
     };
     return extensions;

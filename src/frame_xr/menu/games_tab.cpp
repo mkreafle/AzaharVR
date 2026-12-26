@@ -35,7 +35,7 @@ namespace {
 
 constexpr float kTopY0 = 36.0f, kTopY1 = 84.0f;   ///< the chips and buttons
 constexpr float kCountCy = 97.0f;                 ///< the count line
-constexpr float kChipGap = 8.0f, kChipMinW = 64.0f, kChipRoom = 44.0f, kChipRadius = 12.0f;
+constexpr float kChipGap = 8.0f, kChipMinW = 64.0f, kChipRoom = 44.0f, kChipLeastRoom = 12.0f, kChipRadius = 12.0f;
 constexpr float kSearchChipRoom = 64.0f, kSearchChipMaxW = 137.0f, kSearchChipClose = 48.0f;
 constexpr float kSearchCx = 668.0f, kSortCx = 724.0f, kAddFolderCx = 780.0f; ///< round buttons
 constexpr float kRoundR = 24.0f, kRoundTarget = 28.0f;
@@ -116,18 +116,41 @@ std::string Initials(const std::string& title) {
     return out;
 }
 
-float ChipWidth(const Kit& kit, SystemFilter chip) {
-    return std::max(kChipMinW, std::ceil(kit.TextWidth(Type::Label, ChipName(chip)) + kChipRoom));
+float ChipWidth(const Kit& kit, SystemFilter chip, float room, float least) {
+    return std::max(least, std::ceil(kit.TextWidth(Type::Label, ChipName(chip)) + room));
 }
 
 /// Where the chips are: {GameChip, filter} and {GamesSearchChip}.
 std::vector<std::pair<Target, Rect>> PlaceChips(const Kit& kit, const GamesTabModel& m) {
     std::vector<std::pair<Target, Rect>> out;
+    // With many systems the chips get narrower, so that the last ends before the round buttons
+    const float end = (m.search.empty() ? kSearchCx : kSortCx) - kRoundR - kChipGap;
+    float room = kChipRoom, least = kChipMinW, wide = 0.0f, text = 0.0f, other = 0.0f;
+    int count = 0;
+    for (const Target& t : GamesTopRow(m)) {
+        if (t.id == Id::GameChip) {
+            const auto chip = static_cast<SystemFilter>(t.index);
+            wide += ChipWidth(kit, chip, room, least) + kChipGap;
+            text += std::ceil(kit.TextWidth(Type::Label, ChipName(chip)));
+            other += kChipGap;
+            count++;
+        } else if (t.id == Id::GamesSearchChip) {
+            const float w = std::min(kSearchChipMaxW, std::ceil(kit.TextWidth(Type::Label, m.search) +
+                                                                kSearchChipRoom)) + kChipGap;
+            wide += w;
+            other += w;
+        }
+    }
+    if (count > 0 && kGamesX0 + wide - kChipGap > end) {
+        room = std::floor((end + kChipGap - kGamesX0 - other - text) / static_cast<float>(count));
+        room = std::max(room, kChipLeastRoom);
+        least = 0.0f;
+    }
     float x = kGamesX0;
     for (const Target& t : GamesTopRow(m)) {
         float w = 0.0f;
         if (t.id == Id::GameChip) {
-            w = ChipWidth(kit, static_cast<SystemFilter>(t.index));
+            w = ChipWidth(kit, static_cast<SystemFilter>(t.index), room, least);
         } else if (t.id == Id::GamesSearchChip) {
             w = std::min(kSearchChipMaxW,
                          std::ceil(kit.TextWidth(Type::Label, m.search) + kSearchChipRoom));
@@ -447,7 +470,8 @@ void DrawArt(Kit& kit, const GameEntry& g, const Rect& box, float opacity) {
     // GBA and Game Boy games have no picture of their own: the cartridge says whose it is
     const bool cartridge = g.system == Common::GameSystem::GBA ||
                            g.system == Common::GameSystem::GB ||
-                           g.system == Common::GameSystem::GBC;
+                           g.system == Common::GameSystem::GBC ||
+                           g.system == Common::GameSystem::NES;
     if (!drawable(g.icon) || cartridge) {
         constexpr float kSize = 18.0f;
         kit.TextSized(box.Cx(), box.Cy() + kit.CapHeightSized(kSize, true) * 0.5f, kSize, true,
@@ -611,11 +635,12 @@ void TabMenu::DrawGames(Kit& kit, const MenuModel& model, const MenuView& view, 
         } else {
             const std::string name = ChipName(static_cast<SystemFilter>(t.index));
             const float tw = kit.TextWidth(Type::Label, name);
-            const float x0 = r.Cx() - (tw + (on ? 22.0f : 0.0f)) * 0.5f;
-            if (on) {
+            const bool tick = on && tw + 34.0f <= r.W(); // no room for it in the narrow ones
+            const float x0 = r.Cx() - (tw + (tick ? 22.0f : 0.0f)) * 0.5f;
+            if (tick) {
                 kit.Icon(x0 + 9.0f, r.Cy(), 18.0f, Sym::kCheck, false, ink);
             }
-            kit.TextMid(x0 + (on ? 22.0f : 0.0f), r.Cy(), Type::Label, ink, name);
+            kit.TextMid(x0 + (tick ? 22.0f : 0.0f), r.Cy(), Type::Label, ink, name);
         }
         if (focused == t) {
             FocusRing(kit, r, kChipRadius);

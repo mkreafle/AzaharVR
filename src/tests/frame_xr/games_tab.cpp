@@ -372,6 +372,34 @@ TEST_CASE("Games tab: the rail is as it was without other systems' games", "[fra
     CHECK(tabs[7].r.y1 == kPanelH - 24.0f);
 }
 
+TEST_CASE("Games tab: every system's chip and Light Gun fit beside the buttons",
+          "[frame_xr][games]") {
+    Drawn d;
+    GameEntry gun = Game("Duck", GameSystem::NES);
+    gun.light_gun = true;
+    MenuModel m = TabModel();
+    m.games.list = Listed({Game("A", GameSystem::N3DS), Game("B", GameSystem::DS),
+                           Game("C", GameSystem::GBA), Game("D", GameSystem::GB),
+                           Game("E", GameSystem::NES), gun});
+    MenuView v = TabView();
+    v.games.chip = SystemFilter::LightGun;
+    const auto shown = GamesShown(m.games, v.games);
+    REQUIRE(shown.size() == 1);
+    CHECK(m.games.list->games[static_cast<std::size_t>(shown[0])].title == "Duck");
+    for (const char* search : {"", "a long search text"}) {
+        m.games.search = search;
+        d.Draw(m, v);
+        const auto chips = d.Of(Id::GameChip);
+        REQUIRE(chips.size() == (*search ? 6u : 7u)); // a search takes All's place
+        const auto next = d.Of(*search ? Id::GamesSort : Id::GamesSearch);
+        REQUIRE(next.size() == 1);
+        for (std::size_t i = 0; i < chips.size(); i++) {
+            CHECK(chips[i].r.W() >= 32.0f);
+            CHECK(chips[i].r.x1 < (i + 1 < chips.size() ? chips[i + 1].r.x0 : next[0].r.x0));
+        }
+    }
+}
+
 TEST_CASE("Games tab: tiles, chips and buttons", "[frame_xr][games]") {
     Drawn d;
     const MenuModel m = TabModel(8);

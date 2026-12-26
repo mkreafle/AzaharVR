@@ -326,6 +326,15 @@ const MapperOutput& InputBridge::Process(const InputFrame& frame, const PanelGeo
             state.touch_x = alt_touch_x_;
             state.touch_y = alt_touch_y_;
         }
+        if (caps.has_light_gun) { // AzaharVR lightgun
+            light_gun_out_ = light_gun_.Update(light_gun_hits_,
+                                               {last_.controls.Get(Control::TriggerL),
+                                                last_.controls.Get(Control::TriggerR)});
+            state.gun = light_gun_out_.state;
+        } else {
+            light_gun_.Reset();
+            light_gun_out_ = {};
+        }
         FrameXr::DeliverAltInput(state);
     }
     return last_;
@@ -379,6 +388,8 @@ void InputBridge::Release() {
     if (touchpad_.Reset() || mapper_touching) { // AzaharFrame touchpad
         InputCommon::FrameXr::SendTouchReleased();
     }
+    light_gun_.Reset();
+    light_gun_out_ = {};
     alt_touching_ = false;
     alt_touch_x_ = 0;
     alt_touch_y_ = 0;

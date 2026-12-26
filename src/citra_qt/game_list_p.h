@@ -158,6 +158,8 @@ static QString SystemDisplayName(FrameCores::GameSystem system) {
         return QObject::tr("Game Boy");
     case FrameCores::GameSystem::GBC:
         return QObject::tr("Game Boy Color");
+    case FrameCores::GameSystem::NES:
+        return QObject::tr("NES");
     default:
         return QObject::tr("Nintendo 3DS");
     }
@@ -192,6 +194,7 @@ public:
     // What the VR Games tab shows (SetTile)
     static constexpr int TileTitleRole = SortRole + 11; ///< QString
     static constexpr int TileIconRole = SortRole + 12;  ///< shared_ptr<const Menu::GameIcon>
+    static constexpr int LightGunRole = SortRole + 14;  ///< bool: a light gun game
     static constexpr int RealPathRole = SortRole + 13;  ///< QString: the file, links followed
 
     GameListItemPath() = default;

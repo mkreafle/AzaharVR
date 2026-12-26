@@ -172,7 +172,7 @@ if [ "$(readlink -f "$LICENSES_SRC")" != "$(readlink -f "$DEST/licenses")" ]; th
   act mkdir -p "$DEST/licenses"
   for f in $LICENSEFILES; do if [ -f "$LICENSES_SRC/$f" ]; then put "$LICENSES_SRC/$f" "$DEST/licenses/$f"; fi; done
   # the DS, GBA and Game Boy cores' licences
-  for f in "$LICENSES_SRC"/melonDS-*.txt "$LICENSES_SRC"/gba-ds-*.txt "$LICENSES_SRC"/mGBA-*.txt; do
+  for f in "$LICENSES_SRC"/melonDS-*.txt "$LICENSES_SRC"/gba-ds-*.txt "$LICENSES_SRC"/mGBA-*.txt "$LICENSES_SRC"/Mesen2-*.txt; do
     if [ -f "$f" ]; then put "$f" "$DEST/licenses/$(basename "$f")"; fi
   done
 fi

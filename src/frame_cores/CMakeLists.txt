@@ -88,6 +88,12 @@ target_link_libraries(frame_cores
         Threads::Threads
 )
 
+# Light gun games: Mesen2 (NES), where it is built (externals/mesen_cmake: Linux)
+if (TARGET mesen_core)
+    target_sources(frame_cores PRIVATE nes_core.cpp nes_core.h)
+    target_link_libraries(frame_cores PRIVATE mesen_core)
+endif()
+
 # PokeDaisy's driver, where its sources are there (externals/pokedaisy_cmake)
 if (TARGET pokedaisy)
     target_sources(frame_cores PRIVATE pokedaisy_driver.cpp pokedaisy_driver.h)

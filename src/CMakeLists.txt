@@ -200,6 +200,9 @@ if(ENABLE_FRAME_XR) # AzaharFrame
 endif()
 if(ENABLE_ALT_CORES)
     add_compile_definitions(ENABLE_ALT_CORES)
+    if (TARGET mesen_core) # light gun games: NES
+        add_compile_definitions(HAVE_MESEN)
+    endif()
 endif()
 
 add_subdirectory(common)

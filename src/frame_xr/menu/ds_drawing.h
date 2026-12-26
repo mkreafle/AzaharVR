@@ -31,7 +31,7 @@ struct DsPoint {
 enum class DrawnConsole : uint8_t { Ds, Gba };
 constexpr DrawnConsole DrawnFor(Common::AltCore::CoreKind kind) {
     using Common::AltCore::CoreKind;
-    return kind == CoreKind::GBA || kind == CoreKind::GB ? DrawnConsole::Gba : DrawnConsole::Ds;
+    return kind == CoreKind::GBA || kind == CoreKind::GB || kind == CoreKind::NES ? DrawnConsole::Gba : DrawnConsole::Ds;
 }
 
 struct DsDrawing {

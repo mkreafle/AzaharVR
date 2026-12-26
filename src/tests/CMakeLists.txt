@@ -127,6 +127,7 @@ add_executable(tests
     frame_xr/list_nav.cpp # AzaharFrame gamelist
     frame_xr/flat_pads.cpp # AzaharFrame flat
     frame_xr/flat_vr_hold.cpp # AzaharFrame flat
+    frame_xr/light_gun.cpp # AzaharVR lightgun
     frame_xr/instance_policy.cpp # AzaharFrame flat2
     frame_xr/local_origin.cpp # AzaharVR pcfloor
     frame_xr/stall_watch.cpp # AzaharVR stallwatch
@@ -283,6 +284,9 @@ if (TARGET frame_cores)
         frame_cores/pokedaisy_driver_tests.cpp frame_cores/cheat_db_tests.cpp
         frame_cores/widescreen_tests.cpp)
     target_link_libraries(tests PRIVATE frame_cores)
+    if (TARGET mesen_core)
+        target_sources(tests PRIVATE frame_cores/nes_core_tests.cpp)
+    endif()
     if (WIN32) # AzaharVR: a directory of their own, the compiler is another one
         add_subdirectory(frame_cores)
     else()

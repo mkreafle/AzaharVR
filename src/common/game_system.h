@@ -7,14 +7,15 @@
 namespace Common {
 
 /// What the game lists call a game's system (a DSi game is a DS game there).
-enum class GameSystem { N3DS, DS, GBA, GB, GBC };
+enum class GameSystem { N3DS, DS, GBA, GB, GBC, NES };
 
-/// The lists' filter choices; Game Boy covers Game Boy Color too.
-enum class SystemFilter { All = 0, N3DS, DS, GBA, GB };
-inline constexpr int kSystemFilters = 5;
+/// The lists' filter choices; Game Boy covers Game Boy Color too, and
+/// Light Gun the light gun games of every system.
+enum class SystemFilter { All = 0, N3DS, DS, GBA, GB, NES, LightGun };
+inline constexpr int kSystemFilters = 7;
 
-/// Whether a game of `system` shows under `filter`.
-constexpr bool FilterMatches(SystemFilter filter, GameSystem system) {
+/// Whether a game of `system` (`light_gun`: that uses a light gun) shows under `filter`.
+constexpr bool FilterMatches(SystemFilter filter, GameSystem system, bool light_gun = false) {
     switch (filter) {
     case SystemFilter::N3DS:
         return system == GameSystem::N3DS;
@@ -24,6 +25,10 @@ constexpr bool FilterMatches(SystemFilter filter, GameSystem system) {
         return system == GameSystem::GBA;
     case SystemFilter::GB:
         return system == GameSystem::GB || system == GameSystem::GBC;
+    case SystemFilter::NES:
+        return system == GameSystem::NES;
+    case SystemFilter::LightGun:
+        return light_gun;
     default:
         return true;
     }

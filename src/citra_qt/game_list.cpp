@@ -1381,10 +1381,11 @@ void GameList::RetranslateUI() {
     item_model->setHeaderData(COLUMN_PLAY_TIME, Qt::Horizontal, tr("Play time"));
 #ifdef ENABLE_ALT_CORES
     item_model->setHeaderData(COLUMN_SYSTEM, Qt::Horizontal, tr("System"));
-    if (chips.size() == 5) {
-        const QString labels[5] = {tr("All"), tr("3DS"), tr("DS"), tr("Game Boy Advance"),
-                                   tr("Game Boy / Color")};
-        for (int i = 0; i < 5; ++i) {
+    if (chips.size() == Common::kSystemFilters) {
+        const QString labels[Common::kSystemFilters] = {
+            tr("All"), tr("3DS"), tr("DS"), tr("Game Boy Advance"), tr("Game Boy / Color"),
+            tr("NES"), tr("Light Gun")};
+        for (int i = 0; i < Common::kSystemFilters; ++i) {
             chips[i]->setText(labels[i]);
             chips[i]->setAccessibleName(labels[i]);
         }
@@ -1495,6 +1496,9 @@ const QStringList GameList::supported_file_extensions = {
 #ifdef ENABLE_ALT_CORES
     QStringLiteral("nds"),  QStringLiteral("dsi"),  QStringLiteral("gba"),   QStringLiteral("gb"),
     QStringLiteral("gbc"),  QStringLiteral("zip"),
+#ifdef HAVE_MESEN
+    QStringLiteral("nes"),
+#endif
 #endif
 };
 
@@ -1542,7 +1546,7 @@ bool GameList::RefreshIfPending(bool force) {
 
 #ifdef ENABLE_ALT_CORES
 namespace {
-constexpr int kChipCount = 5;
+constexpr int kChipCount = Common::kSystemFilters;
 } // Anonymous namespace
 
 void GameList::BuildSystemChips() {
@@ -1597,8 +1601,9 @@ void GameList::UpdateSystemChips() {
                 child->data(GameListItemPath::SystemRole).toInt());
             ++counts[0];
             for (int f = 1; f < kChipCount; ++f) {
-                counts[f] += FrameCores::FilterMatches(static_cast<FrameCores::SystemFilter>(f),
-                                                       system)
+                counts[f] += FrameCores::FilterMatches(
+                                 static_cast<FrameCores::SystemFilter>(f), system,
+                                 child->data(GameListItemPath::LightGunRole).toBool())
                                  ? 1
                                  : 0;
             }
@@ -1635,7 +1640,8 @@ bool GameList::PassesSystemFilter(const QStandardItem* item) const {
     }
     return FrameCores::FilterMatches(
         system_filter,
-        static_cast<FrameCores::GameSystem>(item->data(GameListItemPath::SystemRole).toInt()));
+        static_cast<FrameCores::GameSystem>(item->data(GameListItemPath::SystemRole).toInt()),
+        item->data(GameListItemPath::LightGunRole).toBool());
 }
 
 void GameList::SetAltGameRunning(bool running) {
@@ -1696,6 +1702,7 @@ std::vector<FrameXr::Menu::GameEntry> GameList::TabRows() const {
             g.system = static_cast<Common::GameSystem>(
                 item->data(GameListItemPath::SystemRole).toInt());
             g.two_screens = item->data(GameListItemPath::TwoScreensRole).toBool();
+            g.light_gun = item->data(GameListItemPath::LightGunRole).toBool();
             g.pokedaisy = item->data(GameListItemPath::PokeDaisyRole).toBool();
             g.icon = item->data(GameListItemPath::TileIconRole).value<GameListItemPath::TileIcon>();
             rows.push_back(std::move(g));

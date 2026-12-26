@@ -131,6 +131,11 @@ TEST_CASE("SystemOf and FilterMatches", "[frame_cores]") {
     CHECK(FilterMatches(SystemFilter::GB, GameSystem::GB));
     CHECK(FilterMatches(SystemFilter::GB, GameSystem::GBC));
     CHECK_FALSE(FilterMatches(SystemFilter::GB, GameSystem::GBA));
+    CHECK(FilterMatches(SystemFilter::NES, GameSystem::NES));
+    CHECK_FALSE(FilterMatches(SystemFilter::GB, GameSystem::NES));
+    CHECK(FilterMatches(SystemFilter::NES, GameSystem::NES, true));
+    CHECK(FilterMatches(SystemFilter::LightGun, GameSystem::NES, true));
+    CHECK_FALSE(FilterMatches(SystemFilter::LightGun, GameSystem::NES));
 }
 
 TEST_CASE("BadgeRule: a companion or gba-ds gives Two Screens, GBA and Game Boy only", "[frame_cores]") {

@@ -36,7 +36,7 @@ std::string Folded(const std::string& s) {
 
 bool HasSystem(const GamesList& list, SystemFilter chip) {
     return std::any_of(list->games.begin(), list->games.end(), [chip](const GameEntry& g) {
-        return Common::FilterMatches(chip, g.system);
+        return Common::FilterMatches(chip, g.system, g.light_gun);
     });
 }
 
@@ -130,7 +130,7 @@ std::vector<int> GamesShown(const GamesList& list, SystemFilter chip, GamesSort 
     const std::string wanted = Folded(search);
     for (std::size_t i = 0; i < games.size(); i++) {
         const GameEntry& g = games[i];
-        if (Common::FilterMatches(chip, g.system) &&
+        if (Common::FilterMatches(chip, g.system, g.light_gun) &&
             (wanted.empty() || Folded(g.title).find(wanted) != std::string::npos ||
              Folded(g.file_name).find(wanted) != std::string::npos)) {
             out.push_back(static_cast<int>(i));
@@ -156,7 +156,7 @@ std::vector<int> GamesShown(const GamesList& list, SystemFilter chip, GamesSort 
 
 const char* ChipName(SystemFilter chip) {
     static constexpr std::array<const char*, Common::kSystemFilters> kNames{
-        "All", "3DS", "DS", "GBA", "GB/GBC"};
+        "All", "3DS", "DS", "GBA", "GB/GBC", "NES", "Light Gun"};
     return kNames[static_cast<std::size_t>(chip)];
 }
 
@@ -170,6 +170,8 @@ const char* SystemName(GameSystem system) {
         return "GB";
     case GameSystem::GBC:
         return "GBC";
+    case GameSystem::NES:
+        return "NES";
     default:
         return "3DS";
     }

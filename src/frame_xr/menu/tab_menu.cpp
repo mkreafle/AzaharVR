@@ -2266,6 +2266,9 @@ std::vector<int> ShadersFor(const CoreCaps& core) {
     if (core.kind == Common::AltCore::CoreKind::GB) {
         return {0, 1, 2, 3, 4, 8, 5, 7}; // Off, Dot Matrix, LCD3x, LCD Grid, SimpleTex, CRT Geom, CRT, Custom
     }
+    if (core.kind == Common::AltCore::CoreKind::NES) {
+        return {0, 5, 6, 8, 7}; // Off, CRT (crt-pi), Fast CRT, CRT Geom, Custom
+    }
     if (core.kind == Common::AltCore::CoreKind::GBA) {
         return {0, 2, 3, 4, 1, 8, 5, 7}; // Off, LCD3x, LCD Grid, SimpleTex, Dot Matrix, CRT Geom, CRT, Custom
     }

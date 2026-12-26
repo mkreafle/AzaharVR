@@ -29,15 +29,16 @@ using Common::AltCore::CoreKind;
 /// The bindings, and the console they are read for.
 struct Bindings : HelpBindings {
     CoreKind console = CoreKind::N3DS;
+    /// The consoles with A and B alone.
     bool GameBoy() const {
-        return console == CoreKind::GB;
+        return console == CoreKind::GB || console == CoreKind::NES;
     }
     /// A GBA or Game Boy game.
     bool Handheld() const {
         return console == CoreKind::GBA || GameBoy();
     }
     std::string Console() const {
-        return GameBoy() ? "Game Boy " : Handheld() ? "GBA " : "3DS ";
+        return console == CoreKind::NES ? "NES " : GameBoy() ? "Game Boy " : Handheld() ? "GBA " : "3DS ";
     }
 };
 

@@ -38,8 +38,8 @@ std::string Lower(std::string_view text) {
 /// A server's file name as FrameGames names ours: no extension, and none of a ROM in a zip.
 std::string StemOfFile(const std::string& file) {
     std::string stem = file.substr(0, file.rfind('.'));
-    static constexpr std::array<std::string_view, 6> kRoms{".gba", ".gb",  ".gbc",
-                                                           ".nds", ".dsi", ".srl"};
+    static constexpr std::array<std::string_view, 7> kRoms{".gba", ".gb",  ".gbc", ".nds",
+                                                           ".dsi", ".srl", ".nes"};
     const std::size_t dot = stem.rfind('.');
     if (dot != std::string::npos &&
         std::find(kRoms.begin(), kRoms.end(), Lower(stem.substr(dot))) != kRoms.end()) {
@@ -102,7 +102,7 @@ const char* Why(ErrorCode code) {
 
 std::optional<Common::GameSystem> SystemOfSlug(std::string_view slug) {
     using Common::GameSystem;
-    static constexpr std::array<std::pair<std::string_view, GameSystem>, 7> kSlugs{{
+    static constexpr std::array<std::pair<std::string_view, GameSystem>, 8> kSlugs{{
         {"3ds", GameSystem::N3DS},
         {"new-nintendo-3ds", GameSystem::N3DS},
         {"nds", GameSystem::DS},
@@ -110,6 +110,7 @@ std::optional<Common::GameSystem> SystemOfSlug(std::string_view slug) {
         {"gba", GameSystem::GBA},
         {"gb", GameSystem::GB},
         {"gbc", GameSystem::GBC},
+        {"nes", GameSystem::NES},
     }};
     for (const auto& [name, system] : kSlugs) {
         if (slug == name) {

@@ -76,6 +76,9 @@ void GameListWorker::AddFstEntriesToGameList(const std::string& dir_path, unsign
                 case Common::AltCore::CoreKind::GB:
                     type_label = "GB/GBC";
                     break;
+                case Common::AltCore::CoreKind::NES:
+                    type_label = "NES";
+                    break;
                 default:
                     type_label = "NDS";
                     break;
@@ -87,6 +90,7 @@ void GameListWorker::AddFstEntriesToGameList(const std::string& dir_path, unsign
                     QString::fromStdString(physical_name), name,
                     info->icon_rgba, info->icon_w, info->icon_h, info->title_id, media_type);
                 path_item->setData(static_cast<int>(system), GameListItemPath::SystemRole);
+                path_item->setData(info->light_gun, GameListItemPath::LightGunRole);
                 path_item->SetBadges(FrameCores::BadgesOf(*info, physical_name));
                 path_item->SetTile(name, info->icon_rgba, info->icon_w, info->icon_h);
                 // A DS game's code says its region, a GBA or Game Boy game's file name

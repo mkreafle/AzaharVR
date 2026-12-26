@@ -1,0 +1,85 @@
+diff --git a/Core/Shared/Emulator.cpp b/Core/Shared/Emulator.cpp
+index c127164..398304c 100644
+--- a/Core/Shared/Emulator.cpp
++++ b/Core/Shared/Emulator.cpp
+@@ -168,6 +168,21 @@ void Emulator::Run()
+ 	PlatformUtilities::RestoreTimerResolution();
+ }
+ 
++void Emulator::StepFrame()
++{
++	if(!_console) {
++		return;
++	}
++	_emulationThreadId = std::this_thread::get_id();
++	_stopFlag = false;
++	_isRunAheadFrame = false;
++	if(!_frameLimiter) {
++		_frameDelay = GetFrameDelay();
++		_frameLimiter.reset(new FrameLimiter(_frameDelay));
++	}
++	_console->RunFrame();
++}
++
+ void Emulator::ProcessAutoSaveState()
+ {
+ 	if(_autoSaveStateFrameCounter > 0) {
+diff --git a/Core/Shared/Emulator.h b/Core/Shared/Emulator.h
+index 0076ad9..a130fd0 100644
+--- a/Core/Shared/Emulator.h
++++ b/Core/Shared/Emulator.h
+@@ -146,6 +146,8 @@ public:
+ 	void Release();
+ 
+ 	void Run();
++	//AzaharVR: runs one frame on the calling thread (LoadRom with stopRom = false starts no thread)
++	void StepFrame();
+ 	void Stop(bool sendNotification, bool preventRecentGameSave = false, bool saveBattery = true);
+ 
+ 	void OnBeforeSendFrame();
+diff --git a/Core/Shared/KeyManager.cpp b/Core/Shared/KeyManager.cpp
+index b8cc168..13f552a 100644
+--- a/Core/Shared/KeyManager.cpp
++++ b/Core/Shared/KeyManager.cpp
+@@ -130,6 +130,11 @@ void KeyManager::SetMousePosition(Emulator* emu, double x, double y)
+ 	}
+ }
+ 
++void KeyManager::SetMousePixel(int16_t x, int16_t y)
++{
++	_mousePosition = { x, y, (double)x, (double)y };
++}
++
+ MousePosition KeyManager::GetMousePosition()
+ {
+ 	return _mousePosition;
+diff --git a/Core/Shared/KeyManager.h b/Core/Shared/KeyManager.h
+index e5e5f65..c616d1e 100644
+--- a/Core/Shared/KeyManager.h
++++ b/Core/Shared/KeyManager.h
+@@ -35,6 +35,8 @@ public:
+ 	
+ 	static void SetMousePosition(Emulator* emu, double x, double y);
+ 	static MousePosition GetMousePosition();
++	//AzaharVR: the light gun's place in the console's own pixels, -1 off the screen
++	static void SetMousePixel(int16_t x, int16_t y);
+ 
+ 	static void SetForceFeedback(uint16_t magnitude);
+ 	static void SetForceFeedback(uint16_t magnitudeRight, uint16_t magnitudeLeft);
+diff --git a/Core/Shared/Video/VideoDecoder.cpp b/Core/Shared/Video/VideoDecoder.cpp
+index 8263795..a6d1aa0 100644
+--- a/Core/Shared/Video/VideoDecoder.cpp
++++ b/Core/Shared/Video/VideoDecoder.cpp
+@@ -184,6 +184,12 @@ void VideoDecoder::UpdateFrame(RenderedFrame frame, bool sync, bool forRewind)
+ 		return;
+ 	}
+ 
++	if(!_decodeThread) {
++		//AzaharVR: no decoder running, the picture is taken from the PPU (PpuFrameDone)
++		_frameCount++;
++		return;
++	}
++
+ 	if(_frameChanged) {
+ 		//Last frame isn't done decoding yet - sometimes Signal() introduces a 25-30ms delay
+ 		while(_frameChanged) {

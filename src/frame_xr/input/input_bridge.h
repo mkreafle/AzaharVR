@@ -6,6 +6,7 @@
 
 #include <array>
 #include <string>
+#include "frame_xr/input/light_gun.h"
 #include "frame_xr/input/gyro_aim.h" // AzaharFrame kiugyro
 #include "frame_xr/input/kiu_dodge.h"
 #include "frame_xr/input/kiu_trigger_layout.h" // AzaharFrame kiufire
@@ -94,6 +95,15 @@ public:
     Vec2f edge_stick() const {
         return edge_stick_;
     }
+    /// AzaharVR lightgun: where each controller points on the Primary Screen, for the next Process
+    /// of a game with a light gun; what the gun did in it.
+    void SetLightGunHits(const std::array<LightGunTarget, kNumHands>& hits) {
+        light_gun_hits_ = hits;
+    }
+    const LightGun::Out& light_gun() const {
+        return light_gun_out_;
+    }
+
     /// AzaharFrame kiugyro: fire (a trigger as ZL/ZR, pressing L too) while Gyro Aim was on, in
     /// the last Process: Recoil's shot.
     bool gyro_fire() const {
@@ -127,6 +137,9 @@ private:
     float window_mouse_x_ = 0.0f;
     float window_mouse_y_ = 0.0f;
     Vec2f edge_stick_; ///< AzaharFrame kiu
+    std::array<LightGunTarget, kNumHands> light_gun_hits_{}; ///< AzaharVR lightgun
+    LightGun light_gun_;
+    LightGun::Out light_gun_out_;
     bool alt_touching_ = false;
     uint16_t alt_touch_x_ = 0;
     uint16_t alt_touch_y_ = 0;

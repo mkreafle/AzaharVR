@@ -5384,7 +5384,8 @@ void GMainWindow::StoreRecentFile(const QString& filename) {
 QString GMainWindow::RecentFileName(const QString& path) {
 #ifdef ENABLE_ALT_CORES
     const auto kind = FrameCores::DetectCoreKind(path.toStdString());
-    if (kind == Common::AltCore::CoreKind::GBA || kind == Common::AltCore::CoreKind::GB) {
+    if (kind == Common::AltCore::CoreKind::GBA || kind == Common::AltCore::CoreKind::GB ||
+        kind == Common::AltCore::CoreKind::NES) {
         const std::string name = FrameCores::NameOfFile(path.toStdString());
         if (!name.empty()) {
             return QString::fromStdString(name);

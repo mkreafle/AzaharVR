@@ -42,6 +42,8 @@ std::string_view RepositoryOf(Common::GameSystem system) {
         return "Nintendo_-_Game_Boy";
     case Common::GameSystem::GBC:
         return "Nintendo_-_Game_Boy_Color";
+    case Common::GameSystem::NES:
+        return "Nintendo_-_Nintendo_Entertainment_System";
     default:
         return {};
     }
@@ -360,6 +362,8 @@ const char* FolderOf(Common::GameSystem system) {
         return "gb/";
     case Common::GameSystem::GBC:
         return "gbc/";
+    case Common::GameSystem::NES:
+        return "nes/";
     default:
         return "3ds/";
     }

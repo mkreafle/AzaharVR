@@ -25,6 +25,10 @@ extern "C" {
 #include <mgba-util/vfs.h>
 }
 
+#ifdef HAVE_MESEN
+#include "mesen_core.h"
+#endif
+
 namespace FrameCores {
 namespace {
 
@@ -54,6 +58,11 @@ Common::AltCore::CoreKind KindFromExtension(std::string_view filename) {
     if (ext == ".gb" || ext == ".gbc") {
         return Common::AltCore::CoreKind::GB;
     }
+#ifdef HAVE_MESEN
+    if (ext == ".nes") {
+        return Common::AltCore::CoreKind::NES;
+    }
+#endif
     return Common::AltCore::CoreKind::N3DS;
 }
 
@@ -298,6 +307,8 @@ std::vector<uint8_t> MakeDeterministicTileIcon(Common::AltCore::CoreKind kind, u
     } else if (kind == Common::AltCore::CoreKind::GB) {
         shell = is_gbc ? std::array<uint8_t, 3>{0x2E, 0x3A, 0x52}
                        : std::array<uint8_t, 3>{0x7D, 0x87, 0x70};
+    } else if (kind == Common::AltCore::CoreKind::NES) {
+        shell = {0x8A, 0x8A, 0x8E};
     } else {
         shell = {0x2E, 0x32, 0x3E};
     }
@@ -671,6 +682,31 @@ std::optional<RomInfo> ProbeRomUncached(const std::string& path) {
         return info;
     }
 
+    if (detected == Common::AltCore::CoreKind::NES) {
+        // iNES and NES 2.0; a cartridge names itself nowhere
+        if (head.size() < 16 || std::memcmp(head.data(), "NES\x1a", 4) != 0) {
+            return std::nullopt;
+        }
+        info.title = fallback_stem;
+        info.icon_rgba = MakeDeterministicTileIcon(Common::AltCore::CoreKind::NES, info.crc32);
+        info.title_id = Common::AltCore::MakeKey(Common::AltCore::kTagNES, 0, info.crc32);
+#ifdef HAVE_MESEN
+        // The database knows a game by all of it, not its first 64 KB
+        constexpr size_t kMostBytes = 8u * 1024u * 1024u;
+        std::vector<uint8_t> whole;
+        if (is_zip) {
+            ExtractRomFromZip(path, whole, nullptr, kMostBytes);
+        } else {
+            std::ifstream f(FsPath(path), std::ios::binary);
+            whole.resize(kMostBytes);
+            f.read(reinterpret_cast<char*>(whole.data()), static_cast<std::streamsize>(whole.size()));
+            whole.resize(static_cast<size_t>(f.gcount()));
+        }
+        info.light_gun = mesen_rom_uses_light_gun(whole.data(), whole.size()) != 0;
+#endif
+        return info;
+    }
+
     return std::nullopt;
 }
 } // namespace
@@ -681,6 +717,8 @@ GameSystem SystemOf(const RomInfo& info) {
         return GameSystem::GBA;
     case Common::AltCore::CoreKind::GB:
         return info.is_gbc ? GameSystem::GBC : GameSystem::GB;
+    case Common::AltCore::CoreKind::NES:
+        return GameSystem::NES;
     case Common::AltCore::CoreKind::NDS:
     case Common::AltCore::CoreKind::DSi:
         return GameSystem::DS;
@@ -821,8 +859,8 @@ std::string CleanName(std::string name) {
 
 std::string NameOfFile(const std::string& path) {
     std::filesystem::path file = FsPath(path).stem();
-    static constexpr std::array<std::string_view, 6> kRoms{".gba", ".gb", ".gbc", ".nds", ".dsi",
-                                                           ".srl"};
+    static constexpr std::array<std::string_view, 7> kRoms{".gba", ".gb",  ".gbc", ".nds",
+                                                           ".dsi", ".srl", ".nes"};
     const std::string inner = Common::ToLower(FsUtf8(file.extension())); // "Game.gba.zip"
     if (std::find(kRoms.begin(), kRoms.end(), inner) != kRoms.end()) {
         file = file.stem();
@@ -831,7 +869,8 @@ std::string NameOfFile(const std::string& path) {
 }
 
 std::string DisplayTitle(const RomInfo& info, const std::string& path) {
-    if (info.kind != Common::AltCore::CoreKind::GBA && info.kind != Common::AltCore::CoreKind::GB) {
+    if (info.kind != Common::AltCore::CoreKind::GBA && info.kind != Common::AltCore::CoreKind::GB &&
+        info.kind != Common::AltCore::CoreKind::NES) {
         return info.title; // a DS game's banner names it well
     }
     const std::string name = NameOfFile(path);
@@ -844,6 +883,8 @@ const char* CoreFolder(Common::AltCore::CoreKind kind) {
         return "gba";
     case Common::AltCore::CoreKind::GB:
         return "gb";
+    case Common::AltCore::CoreKind::NES:
+        return "nes";
     default:
         return "ds";
     }

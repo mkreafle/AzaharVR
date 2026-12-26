@@ -34,6 +34,7 @@ struct GameEntry {
     bool favorite = false;
     bool two_screens = false;
     bool pokedaisy = false;
+    bool light_gun = false;
     bool missing = false; ///< its file was not there when it was pressed
     std::shared_ptr<const GameIcon> cover; ///< its cover as a tile shows it (cover_art.h), null none
     uint64_t played_s = 0; ///< the time it was played, in seconds
@@ -59,7 +60,8 @@ bool NameDrawable(const std::string& utf8);
 /// Whether the tab shows at all: only once a game of another system than the 3DS is listed.
 bool GamesTabApplies(const GamesList& list);
 
-/// The chips that show, in order: none with one system, else All and each system that has games.
+/// The chips that show, in order: none with one system, else All, each system that has
+/// games and Light Gun.
 std::vector<Common::SystemFilter> GameChips(const GamesList& list);
 /// The chip in effect: `wanted` while it shows, else All.
 Common::SystemFilter GameChip(const GamesList& list, Common::SystemFilter wanted);

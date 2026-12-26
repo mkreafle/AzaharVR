@@ -16,6 +16,7 @@ enum class CoreKind : uint8_t {
     GB = 2,
     NDS = 3,
     DSi = 4,
+    NES = 5,
 };
 
 struct ScreenMetrics {
@@ -94,6 +95,7 @@ struct Capabilities {
     /// (1 << FrameCores::SecondScreen); none for every other game.
     uint32_t second_screen_choices = 0;
     bool can_edit_game = false; ///< Allow Game Editing means something for this game
+    bool has_light_gun = false; ///< the game has a light gun: InputState::gun aims at the Primary
     bool has_quick_menu = false; ///< BtnQuickMenu opens PokeDaisy's quick menu
     /// Layer Depth: the Primary Screen can have a right eye's picture of its own.
     bool layer_depth = false;
@@ -149,6 +151,19 @@ struct Capabilities {
         return c;
     }
 
+    static constexpr Capabilities ForNES() {
+        Capabilities c = ForGBA();
+        c.kind = CoreKind::NES;
+        c.has_solar_sensor = false;
+        c.has_save_import = false;
+        c.has_alt_cheats = false;
+        // 256 x 240 pixels, each 8:7 as wide as it is high on a television
+        c.screens.top_aspect = 256.0f * 8.0f / 7.0f / 240.0f;
+        c.screens.touch_width = 256;
+        c.screens.touch_height = 240;
+        return c;
+    }
+
     static constexpr Capabilities ForNDS(bool dsi = false) {
         Capabilities c{};
         c.kind = dsi ? CoreKind::DSi : CoreKind::NDS;
@@ -194,6 +209,8 @@ constexpr ScreenPixels OwnPixels(CoreKind kind) {
         return {240, 160};
     case CoreKind::GB:
         return {160, 144};
+    case CoreKind::NES:
+        return {256, 240};
     case CoreKind::NDS:
     case CoreKind::DSi:
         return {256, 192};
@@ -211,6 +228,7 @@ constexpr Settings::ConsoleGroup GroupOf(CoreKind kind) {
     switch (kind) {
     case CoreKind::GBA:
     case CoreKind::GB:
+    case CoreKind::NES:
         return Settings::ConsoleGroup::GBA;
     case CoreKind::NDS:
     case CoreKind::DSi:
@@ -279,11 +297,20 @@ inline constexpr const char* kQuickMenuTooltip =
     "Opens PokeDaisy's quick menu over the game. Needs Allow Game Editing.";
 inline constexpr const char* kQuickMenuNeedsEditing = "Turn on Allow Game Editing first.";
 
+/// A light gun: where the controller that holds it points on the Primary Screen.
+struct LightGunState {
+    bool on_screen = false; ///< else it points past the picture (many games reload so)
+    float u = 0.0f;         ///< 0 to 1 from the left, while on_screen
+    float v = 0.0f;         ///< 0 to 1 from the top, while on_screen
+    bool trigger = false;
+};
+
 struct InputState {
     uint32_t buttons = 0;   ///< Bitmask of ButtonBit
     bool touching = false;
     uint16_t touch_x = 0;   ///< Core pixels [0, touch_width - 1]
     uint16_t touch_y = 0;   ///< Core pixels [0, touch_height - 1]
+    LightGunState gun;      ///< Capabilities::has_light_gun
 };
 
 using InputSink = std::function<void(const InputState&)>;
@@ -294,6 +321,7 @@ constexpr uint64_t kTagNDS = 0xD5ULL << 56;
 constexpr uint64_t kTagDSi = 0xD1ULL << 56;
 constexpr uint64_t kTagGBA = 0xBAULL << 56;
 constexpr uint64_t kTagGB  = 0x6BULL << 56;
+constexpr uint64_t kTagNES = 0xE5ULL << 56;
 
 constexpr uint64_t MakeKey(uint64_t tag, uint32_t game_code_be, uint32_t crc32) {
     // Tag (8 bits) | the code's last three letters (24 bits) | CRC (32 bits; it covers the whole code)
@@ -303,7 +331,8 @@ constexpr uint64_t MakeKey(uint64_t tag, uint32_t game_code_be, uint32_t crc32) 
 
 constexpr bool IsAltKey(uint64_t key) {
     const uint64_t tag = key & (0xFFULL << 56);
-    return tag == kTagNDS || tag == kTagDSi || tag == kTagGBA || tag == kTagGB;
+    return tag == kTagNDS || tag == kTagDSi || tag == kTagGBA || tag == kTagGB ||
+           tag == kTagNES;
 }
 
 } // namespace Common::AltCore

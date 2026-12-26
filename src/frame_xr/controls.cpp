@@ -3073,8 +3073,28 @@ void VrUi::GameFrame(Runtime& rt, const FrameInfo& info, const Input::InputFrame
                                !tap_now.paused && !tap_now.game_menu;
     // AzaharFrame pads: the other gamepads play too (the raw `in` tells Steam's echo of the Frame).
     Input::Devices::Hub().SetFlatDriver(-1); // AzaharFrame qtfit: no Flat driver in VR
+    // AzaharVR lightgun: a console's light gun (input/light_gun.h): both controllers' rays on the
+    // Primary Screen; the bridge picks the one that fires.
+    const bool console_gun = GetCoreCapabilities().has_light_gun;
+    std::array<Input::LightGunTarget, Input::kNumHands> gun_hits{};
+    if (console_gun) {
+        for (std::size_t h = 0; h < gun_hits.size(); h++) {
+            gun_hits[h] = Input::LightGunTargetFor(in.hand[h], panels.top);
+        }
+    }
+    bridge.SetLightGunHits(gun_hits);
     const Input::MapperOutput& out =
         bridge.Process(game_in, panels, &in, &mouse_frame, &reticle_sample, &gyro_aim_frame);
+    if (console_gun) {
+        const Input::LightGun::Out& gun = bridge.light_gun();
+        if (gun.state.on_screen) {
+            visuals.SetLaser(gun.hand, gun_hits[static_cast<std::size_t>(gun.hand)].point);
+        }
+        if (gun.shot && Settings::values.vr_light_gun_recoil.GetValue()) {
+            constexpr int64_t kShotNs = 40'000'000;
+            actions.Pulse(info.session, gun.hand, kShotNs, Input::Recoil::kAmplitude);
+        }
+    }
     bridge_live = true;
     if (bridge.pc_out().dpad_mode_changed) { // AzaharVR: the left stick click (Touch, Focus 3)
         const bool dpad = bridge.pc().dpad_mode();

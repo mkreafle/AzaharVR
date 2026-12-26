@@ -110,3 +110,6 @@
 [submodule "externals/mgba"]
 	path = externals/mgba
 	url = https://github.com/mgba-emu/mgba
+[submodule "externals/mesen2"]
+	path = externals/mesen2
+	url = https://github.com/SourMesen/Mesen2

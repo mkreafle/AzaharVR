@@ -36,6 +36,9 @@
 #include "frame_cores/gb_core.h"
 #include "frame_cores/gba_core.h"
 #include "frame_cores/nds_core.h"
+#ifdef HAVE_MESEN
+#include "frame_cores/nes_core.h"
+#endif
 #include "frame_cores/nds_skip_unseen.h"
 #include "frame_cores/utf8_path.h"
 #include "video_core/renderer_vulkan/alt_graphics.h"
@@ -89,6 +92,10 @@ std::unique_ptr<CoreBackend> CreateBackend(Common::AltCore::CoreKind kind) {
         return std::make_unique<GbaCore>();
     case Common::AltCore::CoreKind::GB:
         return std::make_unique<GbCore>();
+#ifdef HAVE_MESEN
+    case Common::AltCore::CoreKind::NES:
+        return std::make_unique<NesCore>();
+#endif
     case Common::AltCore::CoreKind::NDS:
     case Common::AltCore::CoreKind::DSi:
         return std::make_unique<NdsCore>();
@@ -596,6 +603,9 @@ struct AltCoreHost::Impl {
                 in.touching = own.touching;
                 in.touch_x = own.touch_x;
                 in.touch_y = own.touch_y;
+            }
+            if (own.gun.trigger || own.gun.on_screen) {
+                in.gun = own.gun;
             }
         }
         return in;
