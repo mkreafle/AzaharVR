@@ -2,6 +2,7 @@
 // Licensed under GPLv2 or any later version
 // Refer to the misc/licenses/gplv2.txt file included.
 
+#include "common/frame_app.h"
 #include "core/homebrew/emerald3ds_fallback.h"
 #include <algorithm>
 #include <cerrno>
@@ -680,17 +681,18 @@ std::string PromptTitle(const std::string& tag) {
 }
 
 std::string PromptText(bool network_used) {
-    return std::string("Azahar for Frame can't build this version of Emerald 3DS itself yet. "
+    return std::string(Common::FrameApp::Get().long_name) + (" can't build this version of Emerald 3DS itself yet. "
                        "Emerald 3DS's own build program can, in a protected sandbox that can only read your "
                        "ROM and write its own folder.") +
            (network_used ? " It also downloads the optional follower sprites." : "");
 }
 
 std::string UnavailableText(const std::string& tag, const std::string& missing) {
-    return fmt::format("Azahar for Frame can't build Emerald 3DS {} itself yet. Emerald 3DS's own build "
-                       "program needs {}, which this system does not have. Update Azahar for Frame to build "
+    return fmt::format("{} can't build Emerald 3DS {} itself yet. Emerald 3DS's own build "
+                       "program needs {}, which this system does not have. Update {} to build "
                        "this version.",
-                       tag.empty() ? "this version" : tag, missing);
+                       Common::FrameApp::Get().long_name, tag.empty() ? "this version" : tag, missing,
+                       Common::FrameApp::Get().long_name);
 }
 
 } // namespace Homebrew::Emerald3ds::Fallback

@@ -2,6 +2,7 @@
 // Licensed under GPLv3 or any later version
 // Refer to the license.txt file included.
 
+#include "common/frame_app.h"
 #include "frame_xr/input/controls_in_use.h" // AzaharVR: texts follow the controllers
 #include "frame_xr/refresh_rate.h"
 #include "frame_xr/menu/tab_menu.h"
@@ -2738,7 +2739,10 @@ std::string LabelFor(Id id) {
     case Id::ReportProblem:
         return "Report a Problem";
     case Id::AboutApp:
-        return "About Azahar for Frame";
+        {
+            static const std::string about = std::string("About ") + Common::FrameApp::Get().long_name;
+            return about.c_str();
+        }
     case Id::UseGlobal: // AzaharFrame useglobal: the chip
         return "This Game";
     case Id::Autosave:

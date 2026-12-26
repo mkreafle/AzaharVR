@@ -681,7 +681,7 @@ bool Library::RefreshCatalogOnce() {
 // One GET with redirects followed to GitHub's own hosts only.
 std::string ShortFailure(std::string_view e) {
     const auto has = [&](std::string_view needle) { return e.find(needle) != std::string_view::npos; };
-    if (e == kNeedsCtgp7 || e == "Needs a Newer Version of Azahar for Frame") { // AzaharFrame ctgp7
+    if (e == kNeedsCtgp7 || e == "Needs a Newer Version of Azahar Lightgun") { // AzaharFrame ctgp7
         return std::string(e);
     }
     for (const char* reason : LayerPatches::kReasons) { // AzaharVR layerpatches
@@ -2310,7 +2310,7 @@ InstallOutcome Library::InstallImpl(u64 title_id, const std::string& mod_id, boo
     const bool layerpatches = entry.requires_pack == LayerPatches::kRequires;
     if (!entry.requires_pack.empty() && entry.requires_pack != kRequiresCodeManifest && !layerpatches) {
         if (entry.requires_pack != kRequiresCtgp7) {
-            return {InstallResult::NotAvailable, "Needs a Newer Version of Azahar for Frame"};
+            return {InstallResult::NotAvailable, "Needs a Newer Version of Azahar Lightgun"};
         }
         if (!Ctgp7Installed()) {
             return {InstallResult::NotAvailable, kNeedsCtgp7};

@@ -19,6 +19,7 @@
 #include "citra_qt/update_version.h"
 #include "common/frame_app.h"
 #include "common/frame_test_switches.h"
+#include "common/lightgun_app.h"
 #include "core/frame_crash_report.h"
 #include "core/frame_crash_send.h"
 #include "core/frame_dock_icon.h"
@@ -208,4 +209,34 @@ TEST_CASE("App identity: an app without updates", "[frame_xr][appnames][update]"
     CHECK(UpdateChecker::AssetUrl("v1.4.0", "SHA256SUMS").empty());
     CHECK(UpdateChecker::ReleasePageUrl("v1.4.0").empty());
     CHECK_FALSE(UpdateChecker::IsReleasePageUrl(page));
+}
+
+TEST_CASE("App identity: Azahar Lightgun is an app of its own", "[frame_xr][appnames][lightgun]") {
+    const App::Identity azahar;
+    const App::Identity lightgun = App::Lightgun();
+    CHECK(std::string(lightgun.name) == "Azahar Lightgun");
+    // nothing of Azahar VR's is written over
+    CHECK(std::string(lightgun.id) != azahar.id);
+    CHECK(std::string(lightgun.data_folder) != azahar.data_folder);
+    CHECK(std::string(lightgun.switch_folder) != azahar.switch_folder);
+    CHECK(std::string(lightgun.qt_application) != azahar.qt_application);
+    CHECK(std::string(lightgun.reports_folder) != azahar.reports_folder);
+    // its updates are its own, and its reports go to nobody
+    App::Set(lightgun);
+    const std::string frame = UpdateChecker::FrameArchiveName("v1.0.0");
+    const std::string url = UpdateChecker::AssetUrl("v1.0.0", frame);
+    const std::string linux_pc = UpdateChecker::LinuxArchiveName("v1.0.0");
+    const Sent sent = SendBoth();
+    App::Set({});
+    CHECK(frame == "azaharlightgun-1.0.0-linux-arm64.tar.gz");
+    CHECK(linux_pc == "azaharlightgun-1.0.0-linux-x86_64.tar.gz");
+    CHECK(url == "https://github.com/mkreafle/AzaharVR/releases/download/v1.0.0/" + frame);
+    CHECK(sent.posts == 0);
+    // Named() puts the name in once
+    App::Set(lightgun);
+    const std::string named = App::Named("Azahar is running");
+    const std::string twice = App::Named(App::Named("Quit Azahar. Azahar is running"));
+    App::Set({});
+    CHECK(twice == "Quit Azahar Lightgun. Azahar Lightgun is running");
+    CHECK(named == "Azahar Lightgun is running");
 }

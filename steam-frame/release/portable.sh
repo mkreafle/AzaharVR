@@ -70,12 +70,12 @@ sys.exit(0 if n >= 3004010 else 3)   # the Steam Controller touchpad needs 3.4.1
       if [ -n "$outside" ]; then echo "$outside" >&2; rm -rf "$scratch" "$tarball"; echo "make-release: SDL loaded from outside the release" >&2; exit 1; fi
       echo "make-release: bundled SDL loads: $sdlv"
     fi
-    # -v prints "Azahar for Frame <version>" (the first line is the program's; LD_DEBUG writes the rest)
+    # -v prints "Azahar Lightgun <version>" (the first line is the program's; LD_DEBUG writes the rest)
     local said
-    said=$(grep -E '^Azahar for Frame ' <<<"$out" | head -n 1)
+    said=$(grep -E "^$BRAND_NAME " <<<"$out" | head -n 1)
     if [ -z "$said" ]; then echo "$out" | tail -n 5 >&2; rm -rf "$scratch" "$tarball"; echo "make-release: azahar -v did not print its name" >&2; exit 1; fi
     # a real release names its version in the program
-    if [ "${AZAHARFRAME_REQUIRE_PORTABLE:-0}" = 1 ] && [ -f "$app/VERSION" ] && [ "$said" != "Azahar for Frame $(head -n 1 "$app/VERSION")" ]; then
+    if [ "${AZAHARFRAME_REQUIRE_PORTABLE:-0}" = 1 ] && [ -f "$app/VERSION" ] && [ "$said" != "$BRAND_NAME $(head -n 1 "$app/VERSION")" ]; then
       rm -rf "$scratch" "$tarball"; echo "make-release: azahar -v says \"$said\", not the release version $(head -n 1 "$app/VERSION") (build with AZAHARFRAME_VERSION)" >&2; exit 1
     fi
     echo "make-release: azahar -v ($said) starts with only its own libraries and the allowlisted ones"

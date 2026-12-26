@@ -34,7 +34,7 @@ constexpr const char* kRequires = "layerpatches";
 /// Why a build failed, as the menu shows it (Mods::ShortFailure); the log has the details.
 constexpr const char* kWrongGame = "Wrong Version of the Game";
 constexpr const char* kBadPackage = "Bad Archive";
-constexpr const char* kNewerPackage = "Needs a Newer Version of Azahar for Frame";
+constexpr const char* kNewerPackage = "Needs a Newer Version of Azahar Lightgun";
 constexpr const char* kNoGameFile = "Game File Not Found";
 constexpr const char* kUnreadableGame = "Game File Not Readable";
 constexpr const char* kEncryptedGame = "Game File Is Encrypted";

@@ -72,7 +72,7 @@ inline constexpr const char* kCtgp7FinishSetup = "Finish Setup";
 /// "Requires CTGP-7" (owner's wording, ui-direction.md)
 inline constexpr const char* kRequiresCtgp7Title = "Requires CTGP-7";
 inline constexpr const char* kRequiresCtgp7Body =
-    "This mod works only inside CTGP-7. Azahar for Frame can install CTGP-7 for you in one click.";
+    "This mod works only inside CTGP-7. Azahar Lightgun can install CTGP-7 for you in one click.";
 inline constexpr const char* kRequiresCtgp7Open = "Open CTGP-7";
 
 /// AzaharFrame ctgp7b: the mods for CTGP-7 ("requires": "ctgp7") are listed in the segment, under

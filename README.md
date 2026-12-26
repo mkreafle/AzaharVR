@@ -1,3 +1,52 @@
+# Azahar Lightgun
+
+Light gun games in VR, with your controllers as the guns: NES, SNES, Genesis, Sega CD, 32X and arcade.
+It is an unofficial fork of [Azahar for Frame (Azahar VR)](https://github.com/simplysanatori/AzaharVR) by simplysanatori, and keeps everything that app does: 3DS, DS, GBA and GB/GBC games in VR. It installs beside Azahar for Frame, with its own saves and settings.
+
+![Azahar Lightgun](steam-frame/art/wide.png)
+
+- **Point and shoot**: aim either controller at the big screen and pull the trigger. Shoot off the screen to reload in games that ask for it.
+- **Shot Style**: 14 looks for your shots, with or without a **Laser Line**. Music Notes can play **Chimes**.
+- **Play Space**: scenery around the screen for some games, such as bushes for Duck Hunt, an Old West town, a future war and deep space. It is on by default.
+- **Light Gun** in the games list's filter menu shows only your light gun games.
+
+[What is different from Azahar for Frame](docs/WHATS_DIFFERENT.md) has the full list.
+
+No games, BIOS files or emulator cores are included. [Which games work](docs/LIGHT_GUN_GAMES.md) lists what has been tried.
+
+### Install on the Steam Frame
+
+1. Download `azaharlightgun-<version>-linux-arm64.tar.gz` from [Releases](https://github.com/mkreafle/AzaharVR/releases).
+2. In a terminal on the Frame, unpack it and run its installer:
+
+   ```sh
+   mkdir -p ~/Downloads/azaharlightgun
+   tar -xzf ~/Downloads/azaharlightgun-*-linux-arm64.tar.gz -C ~/Downloads/azaharlightgun
+   ~/Downloads/azaharlightgun/install.sh
+   ```
+
+3. Start **Azahar Lightgun** from your Steam library and add the folder with your games.
+
+### Cores and BIOS files
+
+NES and SNES games need nothing more. The others need a core, which you download yourself because its licence does not allow commercial use. Unzip it into the `cores` folder. If one is missing, the app names the file and the folder when you start the game.
+
+| Games | Core | Steam Frame | PC (Linux) |
+|---|---|---|---|
+| Genesis, Sega CD | Genesis Plus GX | [download](https://buildbot.libretro.com/nightly/linux/aarch64/latest/genesis_plus_gx_libretro.so.zip) | [download](https://buildbot.libretro.com/nightly/linux/x86_64/latest/genesis_plus_gx_libretro.so.zip) |
+| Arcade | MAME 2003-Plus | [download](https://buildbot.libretro.com/nightly/linux/aarch64/latest/mame2003_plus_libretro.so.zip) | [download](https://buildbot.libretro.com/nightly/linux/x86_64/latest/mame2003_plus_libretro.so.zip) |
+| 32X | PicoDrive, with this repository's light gun patch | [build it](steam-frame/dev/build-cores.sh) | |
+
+On the Frame the folder is `~/.local/share/AzaharLightgun/user/cores`. Sega CD games also need a BIOS file, `bios_CD_U.bin` for US games. Put it in a folder named `bios` inside your games folder, or in any folder above it.
+
+### Problems
+
+Please report problems with this app [here](https://github.com/mkreafle/AzaharVR/issues), not to Azahar for Frame's developer. **Report a Problem** saves a report on your device and sends nothing.
+
+The rest of this page is Azahar VR's own README. Its install steps and links are for Azahar for Frame.
+
+---
+
 # Azahar VR
 
 3DS, DS, GBA and GB/GBC games in VR: standalone on the Valve Steam Frame, Meta Quest and VIVE XR Elite, and in PC VR (Windows and Linux x86-64) through OpenXR.

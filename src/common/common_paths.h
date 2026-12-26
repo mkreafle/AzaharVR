@@ -43,7 +43,7 @@
 #endif
 // For compatibility with XDG paths.
 #ifdef AZAHARVR_PC // AzaharVR
-#define EMU_DATA_DIR "azahar-vr"
+#define EMU_DATA_DIR "azahar-lightgun" // AzaharVR lightgun: not Azahar VR's
 #else
 #define EMU_DATA_DIR "azahar-emu"
 #endif
@@ -51,7 +51,7 @@
 #define LEGACY_LIME3DS_DATA_DIR "lime3ds-emu"
 #else
 #ifdef AZAHARVR_PC // AzaharVR
-#define EMU_DATA_DIR "azahar-vr"
+#define EMU_DATA_DIR "azahar-lightgun" // AzaharVR lightgun: not Azahar VR's
 #else
 #define EMU_DATA_DIR "azahar-emu"
 #endif

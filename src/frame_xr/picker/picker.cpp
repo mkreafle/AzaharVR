@@ -326,7 +326,7 @@ void Picker::Draw() {
 
     // Header: the "Azahar for Frame" lockup, or its name as text when the logo is missing.
     if (!DrawLogo(logo_header, kMargin, 10.0f)) {
-        Text(kMargin, 76.0f, true, "Azahar for Frame", kText);
+        Text(kMargin, 76.0f, true, "Azahar Lightgun", kText);
     }
     const std::string count = scanning ? std::string("Scanning") : Plural(static_cast<int>(entries.size()));
     if (scanning || !entries.empty()) {
@@ -345,14 +345,14 @@ void Picker::Draw() {
         if (!has_dirs) {
             Text(cx, 460.0f, true, "No Game Folders Set", kText, 1);
             Text(cx, 520.0f, false,
-                        "Add one in the Azahar for Frame window on the dashboard", kTextDim, 1);
+                        "Add one in the Azahar Lightgun window on the dashboard", kTextDim, 1);
             Text(cx, 560.0f, false, "Then select Rescan", kTextDim, 1);
         } else if (scanning) {
             Text(cx, 480.0f, true, "Scanning Games", kText, 1);
         } else {
             Text(cx, 460.0f, true, "No Games Found", kText, 1);
             Text(cx, 520.0f, false,
-                        "Check the folders in the Azahar for Frame window, then select Rescan", kTextDim, 1);
+                        "Check the folders in the Azahar Lightgun window, then select Rescan", kTextDim, 1);
         }
     } else {
         for (int slot = 0; slot < kTilesPerPage; slot++) {
@@ -375,7 +375,7 @@ void Picker::Draw() {
         Text(kWidth * 0.5f, 938.0f, false, buf, kTextDim, 1);
     }
     Text(kWidth * 0.5f, 1000.0f, false,
-                "Settings are in the Azahar for Frame window on the dashboard", kTextDim, 1);
+                "Settings are in the Azahar Lightgun window on the dashboard", kTextDim, 1);
 }
 
 } // namespace frame_xr::picker

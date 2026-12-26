@@ -8,6 +8,7 @@
 #include <algorithm>
 #include <cmath>
 
+#include "common/frame_app.h"
 #include "frame_xr/immersive_names.h"
 #include "frame_xr/menu/angels_aim_tab.h"
 #include "frame_xr/menu/md3_fonts.h"
@@ -83,7 +84,7 @@ std::string Percent(const std::string& s) {
 std::string AngelsAimReportUrl(const std::string& app_version, const std::string& game,
                                bool mod_installed) {
     const auto clip = [](const std::string& s) { return s.substr(0, 40); };
-    const std::string body = "Azahar for Frame " + clip(app_version.empty() ? "?" : app_version) +
+    const std::string body = std::string(Common::FrameApp::Get().long_name) + " " + clip(app_version.empty() ? "?" : app_version) +
                              "\nGame: " + clip(game.empty() ? "?" : game) +
                              "\nC-Stick & Gyro mod: " + (mod_installed ? "installed" : "not installed") +
                              "\n\n";

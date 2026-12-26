@@ -763,7 +763,7 @@ void FrameEmerald::Start(QWidget* parent, Job job) {
         if (choice != F::Choice::Allowed) {
             close_dialog();
             Finish(window,
-                   tr("Azahar for Frame can't build Emerald 3DS %1 itself yet. Nothing was installed.")
+                   tr("Azahar Lightgun can't build Emerald 3DS %1 itself yet. Nothing was installed.")
                        .arg(Q(p.tag)),
                    {});
             return;

@@ -63,5 +63,5 @@ podman run --rm --init -v "$REPO:/src:ro" -v "$C/out:/out:ro" -v "$C/release:/re
   -e AZAHARFRAME_BUNDLE=/out/bundle -e AZAHARFRAME_REQUIRE_PORTABLE=1 -e ALLOW_MISSING_HOST=1 \
   "$IMAGE" /src/steam-frame/release/make-release.sh "$VERSION" /out/bin /release
 T2=$(date +%s)
-echo "built in $((T1 - T0)) s, packed and checked in $((T2 - T1)) s: $C/release/azaharframe-$VERSION-linux-arm64.tar.gz"
-[ -z "$DEPLOY" ] || exec "$HERE/deploy.sh" "$C/release/azaharframe-$VERSION-linux-arm64.tar.gz"
+echo "built in $((T1 - T0)) s, packed and checked in $((T2 - T1)) s: $C/release/azaharlightgun-$VERSION-linux-arm64.tar.gz"
+[ -z "$DEPLOY" ] || exec "$HERE/deploy.sh" "$C/release/azaharlightgun-$VERSION-linux-arm64.tar.gz"

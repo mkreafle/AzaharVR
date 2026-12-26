@@ -18,6 +18,7 @@
 
 #include "OnlineLibrary/RomM.h"
 #include "OnlineLibrary/SteamGridDB.h"
+#include "common/frame_app.h"
 #include "common/file_util.h"
 #include "core/frame_online_http.h"
 
@@ -259,7 +260,7 @@ SignInResult SignInToRomM(const std::string& server, const std::string& device,
     }
     RomM::DeviceInfo info;
     info.client_device_identifier = device;
-    info.name = "Azahar VR";
+    info.name = Common::FrameApp::Get().name;
     info.client = "azahar-vr";
     const auto start =
         client.value().StartDeviceAuth(info, {"me.read", "platforms.read", "roms.read"});

@@ -29,6 +29,7 @@
 #include <unistd.h>
 #endif
 
+#include "common/frame_app.h"
 #include "citra_qt/desktop_update.h"
 #include "citra_qt/update_checker.h"
 #include "citra_qt/update_version.h"
@@ -334,8 +335,8 @@ bool SpawnApplyScript(const QString& stage_dir, const QString& extracted_root,
         << "fi\n"
         << "rm -rf \"$STAGE\"\n"
         << "if [ \"$rc\" -eq 0 ]; then\n"
-        << "  if [ -x \"$APP_DIR/azaharframe.sh\" ]; then\n"
-        << "    nohup \"$APP_DIR/azaharframe.sh\" >/dev/null 2>&1 &\n"
+        << "  if [ -x \"$APP_DIR/" << Common::FrameApp::Get().id << ".sh\" ]; then\n"
+        << "    nohup \"$APP_DIR/" << Common::FrameApp::Get().id << ".sh\" >/dev/null 2>&1 &\n"
         << "  elif [ -x \"$APP_DIR/azahar\" ]; then\n"
         << "    nohup \"$APP_DIR/azahar\" >/dev/null 2>&1 &\n"
         << "  fi\n"
@@ -363,7 +364,7 @@ bool SpawnApplyScript(const QString& stage_dir, const QString& extracted_root,
             QStringLiteral("--scope"),
             QStringLiteral("--quiet"),
             QStringLiteral("--collect"),
-            QStringLiteral("--unit=azaharframe-update-%1").arg(pid),
+            QStringLiteral("--unit=%1-update-%2").arg(QString::fromUtf8(Common::FrameApp::Get().id)).arg(pid),
             QStringLiteral("--"),
             QStringLiteral("/bin/sh"),
             script_path,
@@ -420,7 +421,8 @@ Result Run(QWidget* parent, const std::string& tag) {
         const QString data_home =
             QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation);
         stage_base = data_home.isEmpty() ? QDir::tempPath()
-                                         : (data_home + QStringLiteral("/AzaharFrame"));
+                                         : (data_home + QLatin1Char('/') +
+                                            QString::fromUtf8(Common::FrameApp::Get().data_folder));
     }
     const QString stage_dir =
         stage_base + QStringLiteral("/update-stage-%1-%2")

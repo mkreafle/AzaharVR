@@ -1,15 +1,13 @@
 #!/bin/bash
 # Packages a finished build for the Releases page, into an output folder outside the repository:
-#   azaharframe-<version>-linux-arm64.tar.gz            what Frametanium installs (install.sh and uninstall.sh at the top)
-#   azaharframe-<version>-framedrop-linux-arm64.zip     what FrameDrop installs (run.sh at the top)
-#   azaharframe.framedrop.json                          FrameDrop's manifest: the zip's release url and sha256
-#   SHA256SUMS                                          of the three
+#   azaharlightgun-<version>-linux-arm64.tar.gz   install.sh and uninstall.sh at the top (names: brand.sh)
+#   SHA256SUMS                                    of it; the program's updater checks its download with it
 # The tarball holds the stripped emulator (azahar), the launch wrapper, and at the top
 # level install.sh and uninstall.sh, plus the art in art/ (Steam library art, the
 # icon in four sizes, and logo.png and icon.png, which the program itself shows in VR and in its window), and the
 # texture pack converter is part of the program (astcenc is linked in; its licence ships in licenses/), so the unpacked archive installs itself
 # (this is how Frametanium runs it).  Files are packed by name, so settings, saves, keys,
-# logs and game files cannot end up in it.  The zip is the same files plus run.sh (framedrop-run.sh).
+# logs and game files cannot end up in it.
 #   steam-frame/release/make-release.sh [version [build-dir [out-dir]]]
 # The version defaults to 1.2.1.  The build directory defaults to <repo>/build/bin/Release
 # (AZAHARFRAME_BUILD names it as well).  The output folder defaults to ~/Games/AzaharFrame/release-out
@@ -48,6 +46,9 @@ if [ -n "${SENTRY_AUTH_TOKEN:-}" ]; then
   "$HERE/upload-symbols.sh" "$BUILD/azahar" || echo "warning: the symbols were not uploaded to Sentry" >&2
 fi
 cp "$SF/azaharframe.sh" "$SF/install.sh" "$SF/uninstall.sh" "$STAGE/"
+. "$HERE/brand.sh" # Azahar Lightgun's names in the copies
+mv "$STAGE/azaharframe.sh" "$STAGE/$BRAND_ID.sh"
+brand "$STAGE/$BRAND_ID.sh" "$STAGE/install.sh" "$STAGE/uninstall.sh"
 cp "$REPO/LICENSE.txt" "$REPO/THIRD_PARTY_NOTICES.md" "$STAGE/"
 # the in-game menu's font (OFL) and icons (Apache 2.0), embedded in the program
 mkdir -p "$STAGE/licenses"
@@ -66,19 +67,18 @@ mkdir -p "$STAGE/licenses"; cp "$ASTCLIC" "$STAGE/licenses/astcenc-LICENSE.txt"
 # the DS, GBA and Game Boy cores (linked into the program) and the parts they carry
 cp "$SF"/portable/licenses/{melonDS,gba-ds,mGBA,Mesen2,picojson}-*.txt "$STAGE/licenses/"
 "$SF/tools/fetch-7zip.sh" "$STAGE/tools" "$STAGE/licenses" # 7zz: the fallback extractor (pinned, sha256 checked)
-chmod +x "$STAGE/azahar" "$STAGE/azaharframe.sh" "$STAGE/install.sh" "$STAGE/uninstall.sh"
+chmod +x "$STAGE/azahar" "$STAGE/$BRAND_ID.sh" "$STAGE/install.sh" "$STAGE/uninstall.sh"
 echo "$VERSION" > "$STAGE/VERSION"
-FILES="azahar azaharframe.sh install.sh uninstall.sh VERSION LICENSE.txt THIRD_PARTY_NOTICES.md licenses art tools"
+FILES="azahar $BRAND_ID.sh install.sh uninstall.sh VERSION LICENSE.txt THIRD_PARTY_NOTICES.md licenses art tools"
 [ -d "$STAGE/shaders" ] && FILES="$FILES shaders"
 # the program's own Qt and libraries (portable.sh; steam-frame/build-portable.sh)
 . "$HERE/portable.sh"
 portable_stage "$STAGE"
 FILES="$FILES $PORTABLE_FILES"
 
-NAME=azaharframe-$VERSION-linux-arm64.tar.gz
-ZIP=azaharframe-$VERSION-framedrop-linux-arm64.zip
+NAME=$BRAND_ID-$VERSION-linux-arm64.tar.gz
 tar --owner=0 --group=0 --numeric-owner --sort=name -cf - -C "$STAGE" $FILES | gzip -n > "$OUT/$NAME"
 portable_verify "$OUT/$NAME"
-python3 -I "$HERE/make-framedrop-zip.py" "$OUT/$NAME" --version "$VERSION" --out "$OUT" --run-sh "$SF/framedrop-run.sh" > /dev/null
-(cd "$OUT" && sha256sum "$NAME" "$ZIP" azaharframe.framedrop.json | tee SHA256SUMS)
-echo "wrote $OUT/$NAME, $OUT/$ZIP, $OUT/azaharframe.framedrop.json and $OUT/SHA256SUMS"
+# No FrameDrop zip: its manifest and links are Azahar for Frame's (make-framedrop-zip.py).
+(cd "$OUT" && sha256sum "$NAME" | tee SHA256SUMS)
+echo "wrote $OUT/$NAME and $OUT/SHA256SUMS"

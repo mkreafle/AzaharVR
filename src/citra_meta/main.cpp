@@ -8,6 +8,7 @@
 #include "common/cpu_affinity.h" // AzaharVR cpuwide
 #include "common/detached_tasks.h"
 #include "common/frame_test_switches.h" // AzaharFrame dbl
+#include "common/lightgun_app.h"
 #include "common/scope_exit.h"
 
 #if !defined(ENABLE_QT)
@@ -56,6 +57,7 @@ static bool CheckAndReportSSE42() {
 #endif
 
 int main(int argc, char* argv[]) {
+    Common::FrameApp::Set(Common::FrameApp::Lightgun()); // AzaharVR lightgun: this fork's names
     Common::FrameTestSwitches::Load(); // AzaharFrame dbl: before any thread reads a switch
     Common::CpuAffinity::WidenAtStart(); // AzaharVR cpuwide: before any thread is made
     Common::DetachedTasks detached_tasks;

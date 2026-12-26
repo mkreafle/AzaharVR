@@ -1,7 +1,7 @@
 #!/bin/bash
 # Sends a release tarball from a PC to a Steam Frame over SSH and runs its installer there, which
-# also adds or updates the "Azahar for Frame" entry in the Steam library.
-#   steam-frame/dev/deploy.sh [options] [azaharframe-*-linux-arm64.tar.gz]
+# also adds or updates the "Azahar Lightgun" entry in the Steam library.
+#   steam-frame/dev/deploy.sh [options] [azaharlightgun-*-linux-arm64.tar.gz]
 #   --host [USER@]ADDRESS   the headset; remembered in ~/.config/azaharframe-dev/frame-host
 #   --rom FILE              also copy a game to ~/Games/roms on the headset (may be given again)
 #   --cores                 only put the libretro cores on the headset (not part of any release): Genesis
@@ -11,7 +11,7 @@
 #   --restore               only put back the program that was there before the first deploy
 # Without a tarball: the newest in ~/.cache/azaharframe/pc/release (or $AZAHARFRAME_OUT).
 # Games, saves and settings stay. Before the first deploy the installed program and all of its
-# data (saves, save states, settings) are copied to ~/Games/AzaharFrame/before-dev on the headset.
+# data (saves, save states, settings) are copied to ~/Games/AzaharLightgun/before-dev on the headset.
 set -euo pipefail
 CONF=${XDG_CONFIG_HOME:-$HOME/.config}/azaharframe-dev/frame-host
 OUT=${AZAHARFRAME_OUT:-$HOME/.cache/azaharframe/pc/release}
@@ -41,7 +41,7 @@ else
 fi
 for r in "${ROMS[@]}"; do [ -f "$r" ] || die "no such file: $r"; done
 if [ "$MODE" = deploy ]; then
-  [ -n "$TARBALL" ] || TARBALL=$(ls -t "$OUT"/azaharframe-*-linux-arm64.tar.gz 2> /dev/null | grep -v framedrop | head -n 1 || true)
+  [ -n "$TARBALL" ] || TARBALL=$(ls -t "$OUT"/azaharlightgun-*-linux-arm64.tar.gz 2> /dev/null | grep -v framedrop | head -n 1 || true)
   [ -n "$TARBALL" ] && [ -f "$TARBALL" ] || die "no release tarball (looked in $OUT); build one with steam-frame/dev/build-on-pc.sh"
 fi
 
@@ -51,7 +51,7 @@ SSH=(ssh -o ControlMaster=auto -o ControlPath="$CTL/s" -o ControlPersist=60 -o C
 trap '"${SSH[@]}" -O exit "$HOST" > /dev/null 2>&1 || true; rm -rf "$CTL"' EXIT
 "${SSH[@]}" "$HOST" true || die "cannot reach $HOST over SSH (is the headset awake?)"
 [ "$("${SSH[@]}" "$HOST" uname -m)" = aarch64 ] || die "$HOST is not a Steam Frame (not an ARM machine)"
-running() { "${SSH[@]}" "$HOST" 'pgrep -f "^$HOME/Games/AzaharFrame/app/azahar" > /dev/null'; }
+running() { "${SSH[@]}" "$HOST" 'pgrep -f "^$HOME/Games/AzaharLightgun/app/azahar" > /dev/null'; }
 
 case "$MODE" in
   cores)
@@ -67,12 +67,12 @@ case "$MODE" in
     for c in genesis_plus_gx mame2003_plus picodrive; do
       [ "$(head -c 20 "$T/${c}_libretro.so" | od -An -tx1 -j18 -N1 | tr -d ' ')" = b7 ] || die "$c is not an ARM64 program"
       # beside it first: a game may have the old one open
-      "${SSH[@]}" "$HOST" "D=\$HOME/.local/share/AzaharFrame/user/cores; mkdir -p \"\$D\" && cat > \"\$D/$c.new\" && mv \"\$D/$c.new\" \"\$D/${c}_libretro.so\" && ls -l \"\$D/${c}_libretro.so\"" < "$T/${c}_libretro.so"
+      "${SSH[@]}" "$HOST" "D=\$HOME/.local/share/AzaharLightgun/user/cores; mkdir -p \"\$D\" && cat > \"\$D/$c.new\" && mv \"\$D/$c.new\" \"\$D/${c}_libretro.so\" && ls -l \"\$D/${c}_libretro.so\"" < "$T/${c}_libretro.so"
     done
     exit 0 ;;
   logs)
     mkdir -p frame-logs
-    "${SSH[@]}" "$HOST" 'cd "$HOME/.local/share/AzaharFrame" && find . -name "*.log*" -o -name "*log.txt*" | tar -czf - -T -' |
+    "${SSH[@]}" "$HOST" 'cd "$HOME/.local/share/AzaharLightgun" && find . -name "*.log*" -o -name "*log.txt*" | tar -czf - -T -' |
       tar -xzf - -C frame-logs
     echo "logs are in $PWD/frame-logs"
     exit 0 ;;
@@ -80,7 +80,7 @@ case "$MODE" in
     running && die "Azahar is running on the headset; quit it first"
     "${SSH[@]}" "$HOST" bash -s << 'REMOTE'
 set -e
-cd "$HOME/Games/AzaharFrame"
+cd "$HOME/Games/AzaharLightgun"
 [ -x before-dev/app/install.sh ] || { echo "there is no earlier program to put back" >&2; exit 1; }
 # its own installer, so the files and the Steam entry are as that version makes them
 bash before-dev/app/install.sh
@@ -95,13 +95,13 @@ echo "sending $(basename "$TARBALL") ($(du -h "$TARBALL" | cut -f1)) to $HOST"
 "${SSH[@]}" "$HOST" 'mkdir -p "$HOME/.cache/azaharframe-dev" && cat > "$HOME/.cache/azaharframe-dev/release.tar.gz"' < "$TARBALL"
 "${SSH[@]}" "$HOST" bash -s -- "$SUM" << 'REMOTE'
 set -e
-C=$HOME/.cache/azaharframe-dev G=$HOME/Games/AzaharFrame
+C=$HOME/.cache/azaharframe-dev G=$HOME/Games/AzaharLightgun
 echo "$1  $C/release.tar.gz" | sha256sum -c --quiet
 if [ -d "$G/app" ] && [ ! -d "$G/before-dev" ]; then
   echo "keeping the installed program in $G/before-dev"
   rm -rf "$G/before-dev.new"; mkdir -p "$G/before-dev.new"
   cp -a "$G/app" "$G/before-dev.new/app"
-  D=$HOME/.local/share/AzaharFrame/user
+  D=$HOME/.local/share/AzaharLightgun/user
   [ ! -d "$D" ] || cp -a "$D" "$G/before-dev.new/user"
   mv "$G/before-dev.new" "$G/before-dev"
 fi

@@ -53,7 +53,7 @@ The companion second screen and game editing for Pokémon games on Game Boy, Gam
 
 ## Mesen2
 
-NES emulation, for light gun games, is provided by Mesen2 (https://github.com/SourMesen/Mesen2) by Sour, licensed under the GNU General Public License, version 3. It is built from `externals/mesen2` with the patch in `externals/mesen_cmake/patches`. Full licence text: [steam-frame/portable/licenses/Mesen2-LICENSE.txt](steam-frame/portable/licenses/Mesen2-LICENSE.txt).
+NES and SNES emulation, for light gun games, is provided by Mesen2 (https://github.com/SourMesen/Mesen2) by Sour, licensed under the GNU General Public License, version 3. It is built from `externals/mesen2` with the patch in `externals/mesen_cmake/patches`. Full licence text: [steam-frame/portable/licenses/Mesen2-LICENSE.txt](steam-frame/portable/licenses/Mesen2-LICENSE.txt).
 
 ## Parts of melonDS, gba-ds and mGBA
 
@@ -143,9 +143,9 @@ SOFTWARE.
 
 The Steam library art, the README cover and the social image in `steam-frame/art/` and `docs/images/` are made from the pieces below. The sources and what was changed are in [steam-frame/art/CREDITS.md](steam-frame/art/CREDITS.md).
 
-- **Azahar logo and wordmark.** The Azahar Emu Logo, (c) 2024 angyartanddraw and PabloMK7, under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Changed: the word "Emulator" in the official lockup is replaced with "for Frame", in the same typeface and style. The flower and "Azahar" are unchanged.
+- **Azahar logo and wordmark.** The Azahar Emu Logo, (c) 2024 angyartanddraw and PabloMK7, under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Changed: the word "Emulator" in the official lockup is replaced with "Lightgun" ("for Frame" in `docs/images/`), in the same typeface and style. The flower and "Azahar" are unchanged.
 - **Typeface.** Blooming Grove Bold by Nathan Eady, released into the public domain by the author. It is the font in Azahar's wordmark.
-- **Backgrounds.** Community uploads for "Azahar (Emulator)" on [SteamGridDB](https://www.steamgriddb.com/game/5480678) by GarfieldGaming0624: hero 132546 and grid 554631. The hero is scaled down and used as the background of the wide image, the cover and the social image. In the portrait the "Azahar Emulator" text is replaced by "Azahar for Frame".
+- **Backgrounds.** Community uploads for "Azahar (Emulator)" on [SteamGridDB](https://www.steamgriddb.com/game/5480678) by GarfieldGaming0624: hero 132546, scaled down, is the background of the cover and the social image in `docs/images/`. The Steam library art's background was drawn for Azahar Lightgun.
 
 ## Qt themes
 

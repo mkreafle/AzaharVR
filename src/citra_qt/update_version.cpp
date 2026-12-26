@@ -203,17 +203,17 @@ bool SafeAssetFilename(std::string_view name) {
 
 std::string FrameArchiveName(std::string_view tag) {
     const auto v = BareVersion(tag);
-    return v.empty() ? std::string{} : "azaharframe-" + std::string(v) + "-linux-arm64.tar.gz";
+    return v.empty() ? std::string{} : std::string(Common::FrameApp::Get().id) + "-" + std::string(v) + "-linux-arm64.tar.gz";
 }
 
 std::string WindowsArchiveName(std::string_view tag) {
     const auto v = BareVersion(tag);
-    return v.empty() ? std::string{} : "azahar-vr-" + std::string(v) + "-windows-x86_64.zip";
+    return v.empty() ? std::string{} : std::string(Common::FrameApp::Get().desktop_archive) + "-" + std::string(v) + "-windows-x86_64.zip";
 }
 
 std::string LinuxArchiveName(std::string_view tag) {
     const auto v = BareVersion(tag);
-    return v.empty() ? std::string{} : "azahar-vr-" + std::string(v) + "-linux-x86_64.tar.gz";
+    return v.empty() ? std::string{} : std::string(Common::FrameApp::Get().desktop_archive) + "-" + std::string(v) + "-linux-x86_64.tar.gz";
 }
 
 std::string PlatformAssetName(std::string_view tag) {

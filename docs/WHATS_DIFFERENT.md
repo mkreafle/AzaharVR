@@ -1,0 +1,73 @@
+# What Azahar Lightgun adds to Azahar for Frame
+
+Azahar Lightgun is an unofficial fork of [Azahar for Frame](https://github.com/simplysanatori/AzaharVR) by simplysanatori, based on its 1.6.0 RC 3. Everything in that version is still here. This page lists what is new or changed in Azahar Lightgun 1.0.0.
+
+## At a glance
+
+| | Azahar for Frame | Azahar Lightgun |
+|---|---|---|
+| 3DS, DS, GBA and GB/GBC games in VR | Yes | Yes |
+| Point to aim in Kid Icarus: Uprising (Direct Aim) | Yes | Yes |
+| NES and SNES games | No | Yes |
+| Genesis, Sega CD, 32X and arcade games | No | Yes, with a core you download |
+| VR controllers as console light guns | No | Yes |
+| Shot styles and scenery for light gun games | No | Yes |
+
+## New consoles
+
+| Console | Runs on | You add |
+|---|---|---|
+| NES | Mesen2, built in | Nothing |
+| SNES | Mesen2, built in | Nothing |
+| Genesis | Genesis Plus GX | The core |
+| Sega CD | Genesis Plus GX | The core and a BIOS file |
+| 32X, Sega CD 32X | PicoDrive with our light gun patch | The core, and a BIOS file for Sega CD 32X |
+| Arcade | MAME 2003-Plus | The core |
+
+They were added for their light gun games. Other games for these consoles can be played with the buttons, but few have been tried. If a core or BIOS file is missing, the app says which file it needs and where to put it.
+
+## Your controllers are the guns
+
+- Either controller can be the gun: point at the screen and pull the trigger.
+- A red laser line and dot show where you aim. **Laser Line** turns them off.
+- The controller gives a recoil pulse with each shot.
+- Shoot off the screen to reload in games that ask for it. The other controller can do that while the first one keeps aiming.
+- It stands in for the NES Zapper, the SNES Super Scope, the Sega light guns and arcade guns.
+
+[Light gun games](LIGHT_GUN_GAMES.md) lists the games and how far each one has been tested.
+
+## Shot styles
+
+**Shot Style** changes how your shots look, from the gun to where they hit. It is off until you choose one:
+
+Tracer, Ray Gun, 8-Bit, Comic Dots, Synthwave, Color Split, Speed Lines, Lightning, Dragon's Breath, Plasma, Hard Light, Paintball, Confetti and Music Notes.
+
+With **Chimes** on, each Music Notes shot plays the next note of Ode to Joy.
+
+## Play spaces
+
+Some games have 8-bit scenery around the screen. **Play Space** is on by default and can be turned off.
+
+| Scenery | Games |
+|---|---|
+| 8-bit tree, bushes and grass | Duck Hunt |
+| Old West town | Wild Gunman, Mad Dog McCree I and II, Lethal Enforcers II, Tin Star |
+| Future war, with drifting smoke | T2 - The Arcade Game (SNES, Genesis and arcade) |
+| Deep space, with drifting rocks and stars | X Zone, To the Earth, Space Gun |
+
+These settings are in the VR menu's **Controls** tab, under **Light Gun**, and in the VR settings of the app's window. They can be set for all games or for one.
+
+## Games list
+
+- One **System** menu, with a count for each console, replaces the row of filter buttons.
+- A **Light Gun** switch shows only your light gun games.
+
+## Fixes
+
+- DS, GBA and GB/GBC games have sound again when the game before them was closed while paused.
+
+## The app itself
+
+- It has its own name, artwork, Steam library entry, saves and settings, so both apps can be installed.
+- It looks for updates on [this fork](https://github.com/mkreafle/AzaharVR/releases).
+- **Report a Problem** saves a report on your device and sends nothing. Please report problems with this app [here](https://github.com/mkreafle/AzaharVR/issues), not to Azahar for Frame's developer.

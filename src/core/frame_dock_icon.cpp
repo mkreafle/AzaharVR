@@ -20,6 +20,7 @@
 #include <process.h>
 #endif
 #include <fmt/format.h>
+#include <fmt/ranges.h>
 #include <json.hpp>
 #include "common/frame_app.h"
 
@@ -35,8 +36,12 @@ using ojson = nlohmann::ordered_json;
 std::string Id() {
     return Common::FrameApp::Get().id;
 }
-/// The icon's names: Id(), and the program's in case the class falls back to it.
+/// The icon's names: Id(), and the program's in case the class falls back to it. AzaharVR lightgun: the
+/// program's is Azahar for Frame's file when that is installed too, so an app of another id leaves it.
 std::vector<std::string> IconNames() {
+    if (Id() != Common::FrameApp::Identity{}.id) {
+        return {Id()};
+    }
     return {Id(), Common::FrameApp::Get().process};
 }
 constexpr int kSizes[] = {64, 128, 256, 512};
@@ -250,8 +255,8 @@ int Install(std::string dest, unsigned long long appid, const std::string& art_s
     }
     n += WriteIfChanged(DataHome() + "/applications/" + Id() + ".desktop", DesktopText(appid));
     std::vector<std::string> out;
-    out.push_back(fmt::format("{} icon/desktop file(s) {} ({}.png and {}.png in hicolor, {}.desktop)", n,
-                              g_dry ? "to update" : "updated", IconNames()[0], IconNames()[1], Id()));
+    out.push_back(fmt::format("{} icon/desktop file(s) {} ({}.png in hicolor, {}.desktop)", n,
+                              g_dry ? "to update" : "updated", fmt::join(IconNames(), ".png and "), Id()));
     const std::string man = dest + "/" + ManifestName();
     const bool changed = WriteIfChanged(man, ManifestText(dest, appid, art_src));
     const char* env = std::getenv("AZAHARFRAME_VRCMD");

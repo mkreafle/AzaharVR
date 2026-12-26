@@ -42,6 +42,8 @@ struct Identity {
     const char* project_url = "https://github.com/simplysanatori/AzaharFrame";
     /// The GitHub repository updates come from ("": no update check and no update from the app).
     const char* update_repo = "simplysanatori/AzaharVR";
+    /// The start of a PC release's file name: ID-1.5.2-linux-x86_64.tar.gz (the Frame's has `id`).
+    const char* desktop_archive = "azahar-vr";
     /// Send Report may send ("false": nothing leaves the PC; the report is still written).
     bool send_reports = true;
     /// Close Game closes the app too (an app of one game has nothing to go back to).
@@ -74,7 +76,9 @@ inline std::string Named(std::string text) {
     const std::string to = Get().short_name;
     if (to != from) {
         for (std::size_t at = 0; (at = text.find(from, at)) != std::string::npos; at += to.size()) {
-            text.replace(at, from.size(), to);
+            if (text.compare(at, to.size(), to) != 0) { // a name that begins with "Azahar" is there once
+                text.replace(at, from.size(), to);
+            }
         }
     }
     return text;
