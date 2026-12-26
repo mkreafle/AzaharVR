@@ -114,7 +114,7 @@ TEST_CASE("Shots: they keep their places, and there are never more than four",
 
 TEST_CASE("Play Space: the scenery is around the picture, not over it",
           "[frame_xr][lightgun]") {
-    const PlaySpace space = GENERATE(PlaySpace::DuckHunt, PlaySpace::OldWest, PlaySpace::FutureWar);
+    const PlaySpace space = GENERATE(PlaySpace::DuckHunt, PlaySpace::OldWest, PlaySpace::FutureWar, PlaySpace::Space);
     const auto art = PlaySpaceArt(space);
     REQUIRE(art.size() == static_cast<std::size_t>(kSpaceArtW * kSpaceArtH) * 4);
     CHECK(PlaySpaceScene(PlaySpace::None, {}).empty());
@@ -139,18 +139,19 @@ TEST_CASE("Play Space: the scenery is around the picture, not over it",
     }
 }
 
-TEST_CASE("Play Space: the smoke drifts without an end and the ground under it stays",
+TEST_CASE("Play Space: what drifts under the screen has no end, and nothing else moves",
           "[frame_xr][lightgun]") {
-    const auto art = PlaySpaceArt(PlaySpace::FutureWar);
+    const PlaySpace space = GENERATE(PlaySpace::FutureWar, PlaySpace::Space);
+    const auto art = PlaySpaceArt(space);
     const Input::PanelQuad screen{{{0, 0, 0, 1}, {0, 1.5f, -2.0f}}, 1.6f, 1.2f, true, 0.0f};
-    const auto first = PlaySpaceScene(PlaySpace::FutureWar, screen, 0.0);
+    const auto first = PlaySpaceScene(space, screen, 0.0);
     const auto pixel = [&](int x, int y) {
         const auto* const p = &art[static_cast<std::size_t>(y * kSpaceArtW + x) * 4];
         return std::array<int, 4>{p[0], p[1], p[2], p[3]};
     };
     int lowest = kSpaceArtW, highest = 0;
     for (double t = 0.0; t < 90.0; t += 0.05) {
-        const auto scene = PlaySpaceScene(PlaySpace::FutureWar, screen, t);
+        const auto scene = PlaySpaceScene(space, screen, t);
         REQUIRE(scene.size() == kSceneQuads);
         for (std::size_t i = 0; i < scene.size(); i++) { // only the window moves, never its size
             REQUIRE((scene[i].w == first[i].w && scene[i].h == first[i].h &&
@@ -176,7 +177,7 @@ TEST_CASE("Play Space: the smoke drifts without an end and the ground under it s
     }
     CHECK(period == 384);
     CHECK(differ == 0);
-    CHECK(thin > 1000); // see-through
+    CHECK((space != PlaySpace::FutureWar || thin > 1000)); // see-through smoke
 }
 
 TEST_CASE("Play Space: which games have one, by their file's name", "[frame_xr][lightgun]") {
@@ -193,6 +194,9 @@ TEST_CASE("Play Space: which games have one, by their file's name", "[frame_xr][
     for (const char* name : {"T2 - The Arcade Game (USA)", "T2 ; The Arcade Game", "term2",
                              "Terminator 2 - The Arcade Game (USA, Europe)"}) {
         CHECK(PlaySpaceOf(name) == PlaySpace::FutureWar);
+    }
+    for (const char* name : {"X Zone (Japan, USA)", "X-Zone", "To the Earth (USA)", "spacegun"}) {
+        CHECK(PlaySpaceOf(name) == PlaySpace::Space);
     }
     for (const char* name : {"Terminator 2 - Judgment Day (USA)", "Terminator, The (USA)"}) {
         CHECK(PlaySpaceOf(name) == PlaySpace::None);

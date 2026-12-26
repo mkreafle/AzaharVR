@@ -36,7 +36,7 @@ constexpr Cell kLeft{0, 0, 86, 95}, kRight{87, 0, 86, 95}, kFront{0, 96, 86, 20}
 constexpr Cell In(const Cell& panel, int x, int y, int w, int h) {
     return {panel.x + x, panel.y + y, w, h};
 }
-/// The drifting smoke's picture, as long as the sheet: it repeats after kDrift of the drawing's
+/// The drifting smoke's picture, and the drifting rocks', as long as the sheet: it repeats after kDrift of the drawing's
 /// pixels, so a window as wide as kFront slides over it without an end.
 constexpr Cell kSmoke{0, 96, kW, 20};
 constexpr int kDrift = 96;
@@ -555,6 +555,194 @@ void DrawSmoke(Sheet& s, const Cell& c, int thickest) {
     }
 }
 
+// ---- Deep space: a ringed planet, a rocket, a station and drifting rocks ----
+
+constexpr Rgb kPlanet{216, 132, 72}, kPlanetDark{136, 68, 60}, kPlanetLight{252, 204, 132},
+    kPlanetLine{72, 32, 52}, kRing{196, 176, 220}, kRingDark{120, 100, 160}, kMoon{152, 168, 184},
+    kMoonDark{92, 104, 128}, kMoonLight{216, 228, 236}, kRock{136, 112, 104},
+    kRockDark{76, 60, 68}, kRockLight{196, 172, 148}, kPanel{48, 96, 200},
+    kPanelLight{120, 176, 252}, kHull{208, 212, 224}, kHullDark{128, 136, 164}, kCabin{252, 228, 120};
+
+/// Stars of a few colours and sizes. The same again after kDrift.
+void DrawStars(Sheet& s, const Cell& c, int every) {
+    for (int y = 1; y < c.h - 1; y++) {
+        for (int x = 1; x < c.w - 1; x++) {
+            uint32_t n = static_cast<uint32_t>(x % kDrift) * 7919u + static_cast<uint32_t>(y) * 104729u;
+            n = (n ^ (n >> 13)) * 1274126177u;
+            n ^= n >> 16;
+            if (n % static_cast<uint32_t>(every) != 0) {
+                continue;
+            }
+            const uint32_t kind = n / static_cast<uint32_t>(every) % 8;
+            const Rgb col = kind == 0 ? kCabin : kind < 3 ? kPanelLight : kind < 6 ? kHull : kRingDark;
+            s.Dot(c, x, y, col);
+            if (kind == 1 || kind == 3) { // a bright one twinkles
+                for (const auto& [dx, dy] : {std::pair{1, 0}, std::pair{-1, 0}, std::pair{0, 1},
+                                             std::pair{0, -1}}) {
+                    s.Haze(c, x + dx, y + dy, col, 0.45f);
+                }
+            }
+        }
+    }
+}
+
+/// A planet of radius `r` in bands, lit from the top left, with a ring around it if `ring`.
+void DrawPlanet(Sheet& s, const Cell& c, float mx, float my, float r, bool ring) {
+    const auto on_ring = [&](int x, int y, bool front) {
+        // tilted: its right end is up
+        const float dx = static_cast<float>(x) - mx, dy = static_cast<float>(y) - my;
+        const float u = dx * 0.95f - dy * 0.31f, v = (dx * 0.31f + dy * 0.95f) * 4.2f;
+        const float at = std::hypot(u, v) / r;
+        if (at < 1.25f || at > 1.8f || (v > 0.0f) != front) {
+            return;
+        }
+        const bool gap = at > 1.5f && at < 1.57f;
+        s.Dot(c, x, y, gap ? kPlanetLine : at < 1.36f || at > 1.7f ? kRingDark : kRing);
+    };
+    const auto each = [&](const auto& f) {
+        for (int y = 0; y < c.h; y++) {
+            for (int x = 0; x < c.w; x++) {
+                f(x, y);
+            }
+        }
+    };
+    if (ring) {
+        each([&](int x, int y) { on_ring(x, y, false); });
+    }
+    each([&](int x, int y) {
+        const float dx = (static_cast<float>(x) - mx) / r, dy = (static_cast<float>(y) - my) / r;
+        const float d = std::hypot(dx, dy);
+        if (d > 1.0f) {
+            return;
+        }
+        const float lit = -(dx * 0.7f + dy * 0.7f);
+        const bool dither = (x + y) % 2 == 0;
+        const int band = static_cast<int>(std::floor((dy + dx * 0.32f) * 5.0f + 10.0f)) % 3;
+        const Rgb body = ring ? (band == 0 ? kPlanetLight : band == 1 ? kPlanet : kPlanetDark) : kMoon;
+        const Rgb dark = ring ? kPlanetDark : kMoonDark, light = ring ? kPlanetLight : kMoonLight;
+        s.Dot(c, x, y,
+              d > 1.0f - 1.2f / r                      ? (ring ? kPlanetLine : kMoonDark)
+              : lit < -0.55f || (lit < -0.3f && dither) ? (ring && lit < -0.75f ? kPlanetLine : dark)
+              : lit > 0.7f || (lit > 0.5f && dither)    ? light
+                                                        : body);
+    });
+    if (ring) {
+        each([&](int x, int y) { on_ring(x, y, true); });
+    } else { // craters
+        for (const auto& [x, y, size] : {std::array{-0.3f, -0.2f, 0.2f}, std::array{0.3f, 0.25f, 0.24f},
+                                         std::array{-0.25f, 0.5f, 0.14f}, std::array{0.35f, -0.45f, 0.13f}}) {
+            const float cr = size * r;
+            for (int j = -8; j <= 8; j++) {
+                for (int i = -8; i <= 8; i++) {
+                    const float d = std::hypot(static_cast<float>(i), static_cast<float>(j));
+                    if (d <= cr) {
+                        s.Dot(c, static_cast<int>(mx + x * r) + i, static_cast<int>(my + y * r) + j,
+                              d > cr - 1.0f && i + j > 0 ? kMoonLight : kMoonDark);
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// A rocket on its way up, with its flame.
+void DrawRocket(Sheet& s, const Cell& c) {
+    const int mid = c.w / 2;
+    const auto row = [&](int y, int half, Rgb body) {
+        s.Box(c, mid - half - 1, y, 2 * half + 2, 1, kNight);
+        s.Box(c, mid - half, y, 2 * half, 1, body);
+        s.Box(c, mid + half / 2, y, half - half / 2, 1, body.g > 150 ? kHullDark : kRedDark);
+    };
+    for (int j = 0; j < 9; j++) {
+        row(1 + j, 1 + j / 2, kRedPlank); // the nose
+    }
+    for (int j = 10; j < 30; j++) {
+        row(j, 5, j % 9 == 0 ? kHullDark : kHull);
+    }
+    for (int j = 0; j < 12; j++) { // the fins
+        const int out = 1 + j / 2;
+        s.Box(c, mid - 6 - out, 20 + j, out, 1, j == 0 ? kNight : kRedPlank);
+        s.Box(c, mid + 6, 20 + j, out, 1, j == 0 ? kNight : kRedDark);
+        s.Dot(c, mid - 7 - out, 20 + j, kNight);
+        s.Dot(c, mid + 6 + out, 20 + j, kNight);
+    }
+    s.Framed(c, mid - 3, 13, 6, 6, kNight, kPanelLight); // the window
+    s.Box(c, mid - 2, 14, 2, 2, kWhite);
+    s.Box(c, mid - 4, 30, 8, 2, kNight);
+    for (int j = 0; j < 14; j++) {
+        const int half = std::max(1, 4 - j / 3 + (j % 3 == 0 ? 0 : 1) - 1);
+        s.Box(c, mid - half, 32 + j, half * 2, 1, j > 9 ? kFireDark : kFire);
+        if (j < 8) {
+            s.Box(c, mid - half / 2, 32 + j, std::max(1, half / 2 * 2), 1, kFireLight);
+        }
+    }
+}
+
+/// A station: a hub with a wheel's rim seen from the side, sun panels and a dish.
+void DrawStation(Sheet& s, const Cell& c) {
+    const int mid = c.w / 2, axis = c.h / 2;
+    s.Box(c, 3, axis - 1, c.w - 6, 1, kHull); // the beam that carries all
+    s.Box(c, 3, axis, c.w - 6, 1, kHullDark);
+    for (const int x : {2, 14, c.w - 24, c.w - 12}) { // sun panels
+        for (const int y : {axis - 17, axis + 3}) {
+            s.Framed(c, x, y, 10, 15, kNight, kPanel);
+            for (int j = 1; j < 14; j++) {
+                for (int i = 1; i < 9; i++) {
+                    if (j % 4 == 0 || i == 4) {
+                        s.Dot(c, x + i, y + j, kNight);
+                    } else if (i + j < 7) {
+                        s.Dot(c, x + i, y + j, kPanelLight);
+                    }
+                }
+            }
+            s.Box(c, x + 4, y < axis ? axis - 3 : axis + 1, 2, 2, kHullDark);
+        }
+    }
+    const auto module = [&](int x, int y, int w, int h) {
+        s.Framed(c, x, y, w, h, kNight, kHull);
+        s.Box(c, x + 1, y + h - 3, w - 2, 2, kHullDark);
+    };
+    module(mid - 4, 7, 9, c.h - 16); // the hub
+    module(mid - 10, axis - 6, 21, 12);
+    module(mid - 7, c.h - 13, 15, 8);
+    for (int x = mid - 7; x < mid + 8; x += 4) {
+        s.Box(c, x, axis - 3, 2, 3, kCabin);
+    }
+    for (int y = 11; y < axis - 8; y += 4) {
+        s.Box(c, mid - 1, y, 3, 2, kCabin);
+    }
+    for (int i = 0; i < 4; i++) { // the dish
+        s.Box(c, mid - 6 + i, 2 + i, 13 - 2 * i, 1, i == 0 ? kNight : i == 1 ? kHull : kHullDark);
+    }
+    s.Box(c, mid, 1, 1, 3, kEye);
+    s.Box(c, mid - 1, c.h - 5, 3, 3, kEye);
+}
+
+template <std::size_t N>
+void DrawRock(Sheet& s, const Cell& c, const std::array<Blob, N>& shape) {
+    s.Clumps(c, shape, kRockDark, kRock, kRockLight);
+    const Blob& b = shape[0];
+    s.Box(c, static_cast<int>(b.x), static_cast<int>(b.y), b.r > 4.0f ? 2 : 1, 1, kRockDark);
+}
+
+/// The belt under the screen. The same again after kDrift.
+void DrawBelt(Sheet& s, const Cell& c) {
+    DrawStars(s, c, 70);
+    for (int round = -kDrift; round < c.w; round += kDrift) {
+        const auto rock = [&](float x, float y, float r) {
+            const float at = static_cast<float>(round) + x;
+            DrawRock(s, c, std::array<Blob, 3>{{{at, y, r}, {at + r * 0.9f, y + r * 0.3f, r * 0.75f},
+                                                {at - r * 0.7f, y + r * 0.35f, r * 0.6f}}});
+        };
+        rock(9, 8, 4.5f);
+        rock(25, 13, 2.2f);
+        rock(38, 7, 2.8f);
+        rock(54, 11, 5.0f);
+        rock(70, 5, 1.8f);
+        rock(80, 12, 3.4f);
+    }
+}
+
 /// A point `s` metres to the right of the screen's middle, along it and then along the wings that
 /// go on from its sides towards the player, and the way to the right there.
 struct Spot {
@@ -635,6 +823,17 @@ std::vector<uint8_t> PlaySpaceArt(PlaySpace space) {
         }
         DrawAsh(s, kSmoke, 11);
         DrawSmoke(s, kSmoke, 10);
+    } else if (space == PlaySpace::Space) {
+        DrawStars(s, kLeft, 85);
+        DrawStars(s, kRight, 85);
+        DrawPlanet(s, kLeft, 48.0f, 34.0f, 20.0f, true);
+        DrawRocket(s, In(kLeft, 5, 44, 28, 47));
+        DrawRock(s, kLeft, std::array<Blob, 4>{{{62, 77, 7}, {70, 79, 6}, {55, 81, 5}, {64, 83, 6}}});
+        DrawStation(s, In(kRight, 14, 26, 68, 48));
+        DrawPlanet(s, kRight, 19.0f, 18.0f, 11.0f, false);
+        DrawRock(s, kRight, std::array<Blob, 3>{{{18, 78, 6}, {25, 80, 5}, {12, 81, 4}}});
+        DrawRock(s, kRight, std::array<Blob, 2>{{{56, 85, 4}, {61, 86, 3}}});
+        DrawBelt(s, kSmoke);
     }
     return s.Big();
 }
@@ -669,7 +868,7 @@ std::vector<SceneQuad> PlaySpaceScene(PlaySpace space, const Input::PanelQuad& s
     // Under the picture, from one side's edge to the other's (in front of a bent screen's middle).
     const Spot edge = Along(screen, W * 0.5f);
     put(kFront, {{0.0f, 0.0f, edge.at.z}, 0.0f}, 0.05f, edge.at.x * 2.0f + px * 2.0f, grass_h);
-    if (space == PlaySpace::FutureWar) {
+    if (space == PlaySpace::FutureWar || space == PlaySpace::Space) {
         const double past = std::fmod(std::max(seconds, 0.0) * kDriftSpeed, kDrift * kPixel);
         out.back().x = (kSmoke.x + 1) * kPixel + static_cast<int>(past);
     }

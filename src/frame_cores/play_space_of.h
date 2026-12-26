@@ -26,7 +26,7 @@ inline Common::AltCore::PlaySpace PlaySpaceOf(std::string_view name) {
             plain += c;
         }
     }
-    static constexpr std::array<std::pair<std::string_view, PlaySpace>, 10> kGames{{
+    static constexpr std::array<std::pair<std::string_view, PlaySpace>, 13> kGames{{
         {"duckhunt", PlaySpace::DuckHunt},
         {"wildgunman", PlaySpace::OldWest},
         {"maddog", PlaySpace::OldWest}, // Mad Dog McCree, and II
@@ -37,6 +37,9 @@ inline Common::AltCore::PlaySpace PlaySpaceOf(std::string_view name) {
         {"t2arcade", PlaySpace::FutureWar},
         {"terminator2thearcade", PlaySpace::FutureWar}, // not the platform game, Judgment Day
         {"term2", PlaySpace::FutureWar},                // the arcade's zip
+        {"xzone", PlaySpace::Space},
+        {"totheearth", PlaySpace::Space},
+        {"spacegun", PlaySpace::Space},
     }};
     for (const auto& [part, space] : kGames) {
         if (plain.find(part) != std::string::npos) {

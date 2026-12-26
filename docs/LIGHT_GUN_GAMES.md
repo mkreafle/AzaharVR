@@ -42,7 +42,7 @@ These use the Super Scope, and need no extra files. The trigger is Fire, A or B 
 | Operation Thunderbolt | **Checked** | |
 | Super Scope 6 | **Checked** | |
 | T2 - The Arcade Game | **Played** | Has a Play Space |
-| X Zone | **Played** | |
+| X Zone | **Played** | Has a Play Space |
 | Yoshi's Safari | **Checked** | |
 | Metal Combat - Falcon's Revenge | **Checked** | |
 | Bazooka Blitzkrieg | **Played** | Also as Destructive (Japan). Shoot the bull's eye, then press Menu (Start) to close Test Aim |
