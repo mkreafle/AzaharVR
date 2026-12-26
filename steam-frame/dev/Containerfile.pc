@@ -1,0 +1,37 @@
+# The portable build environment (steam-frame/portable/Containerfile, an ARM64 image) for an x86-64 PC:
+# the same image, run under QEMU, with the slow programs (compiler, assembler, linker, ccache, ninja) replaced
+# by x86-64 ones, which the PC runs as they are.  The compiler is Ubuntu's cross build of the same GCC package
+# version, and it reads the image's own ARM64 headers and libraries, so the program comes out the same.
+#   steam-frame/dev/build-on-pc.sh builds and uses it.
+ARG BASE
+FROM --platform=linux/amd64 docker.io/library/ubuntu:24.04 AS pc
+ENV DEBIAN_FRONTEND=noninteractive
+RUN apt-get update && apt-get install -y --no-install-recommends g++-13-aarch64-linux-gnu ccache ninja-build
+# /pc: the programs and the x86-64 libraries they need, at the paths they look in
+RUN set -e; mkdir -p /pc/usr/bin /pc/usr/lib/x86_64-linux-gnu /pc/lib64-pc /pc/opt/pc/bin; \
+    cp -a /usr/bin/aarch64-linux-gnu-* /pc/usr/bin/; \
+    cp /usr/bin/ccache /usr/bin/ninja /pc/opt/pc/bin/; \
+    mkdir -p /pc/usr/lib/gcc-cross /pc/usr/libexec /pc/usr/aarch64-linux-gnu/include /pc/usr/aarch64-linux-gnu/lib; \
+    cp -a /usr/lib/gcc-cross/aarch64-linux-gnu /pc/usr/lib/gcc-cross/; \
+    if [ -d /usr/libexec/gcc-cross ]; then cp -a /usr/libexec/gcc-cross /pc/usr/libexec/; fi; \
+    cp -a /usr/aarch64-linux-gnu/include/c++ /pc/usr/aarch64-linux-gnu/include/; \
+    cp -a /usr/aarch64-linux-gnu/lib/ldscripts /pc/usr/aarch64-linux-gnu/lib/ 2>/dev/null || true; \
+    find /pc /usr/libexec/gcc-cross -type f -perm -u+x -exec ldd {} + 2>/dev/null | grep -oE '/[^ ]*x86_64-linux-gnu/[^ ]+' | sort -u | \
+      while read -r l; do cp -L "$l" /pc/usr/lib/x86_64-linux-gnu/; done; \
+    cp -L /lib64/ld-linux-x86-64.so.2 /pc/usr/lib/x86_64-linux-gnu/; \
+    dpkg-query -W -f '${Version}\n' g++-13-aarch64-linux-gnu > /pc/opt/pc/gcc-version
+
+FROM --platform=linux/arm64 ${BASE}
+COPY --from=pc /pc/usr/ /usr/
+COPY --from=pc /pc/opt/ /opt/
+# the same GCC as the image's own, or not at all
+RUN set -e; have=$(dpkg-query -W -f '${Version}' g++-13); want=$(cat /opt/pc/gcc-version); \
+    echo "GCC: image $have, PC $want"; [ "${have%%cross*}" = "${want%%cross*}" ]; \
+    mkdir -p /usr/lib64; [ -e /lib64 ] || ln -s usr/lib64 /lib64; \
+    ln -sf /usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2 /lib64/ld-linux-x86-64.so.2; \
+    mkdir -p /opt/pc/image; cd /usr/bin; \
+    for t in gcc-13 g++-13 cpp-13 as ld ld.bfd ar ranlib nm objcopy strip; do \
+      n=aarch64-linux-gnu-$t; [ -e "$n" ] || continue; \
+      if [ -e "$t" ] && [ "$(readlink -f "$t")" != "$(readlink -f "$n")" ]; then mv "$t" /opt/pc/image/; fi; ln -sf "$n" "$t"; done; \
+    for t in ccache ninja; do mv "$t" /opt/pc/image/; ln -s /opt/pc/bin/$t $t; done; \
+    c++ --version | head -n 1; file -L /usr/bin/c++ /usr/bin/ld /usr/bin/ccache | cut -c1-90

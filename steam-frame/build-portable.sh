@@ -20,6 +20,8 @@
 #                                       (default: the main checkout of this repository)
 #   AZAHARFRAME_REQUIRE_PORTABLE        set to 1 here: make-release.sh then fails if the check fails
 #   CF_EXTRA_CMAKE_FLAGS=...            more CMake flags
+#   AZAHARFRAME_PORTABLE_IMAGE=NAME     build in this image, made from the one above (dev/build-on-pc.sh)
+#   AZAHARFRAME_NO_PACK=1               stop before the release is packed
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
 REPO=$(cd "$HERE/.." && pwd)
@@ -92,6 +94,8 @@ if ! "$ENGINE" image inspect "$IMAGE" > /dev/null 2>&1; then
   nice -n 19 "$ENGINE" build -t "$IMAGE" -f "$HERE/portable/Containerfile" "$HERE/portable"
 fi
 
+IMAGE=${AZAHARFRAME_PORTABLE_IMAGE:-$IMAGE}
+
 # The Qt in the image is the one that was checked in: its tree hash is pinned in portable/QT_TREE_SHA256.
 WANT=$(head -n 1 "$HERE/portable/QT_TREE_SHA256")
 HAVE=$("$ENGINE" run --rm "$IMAGE" cat /opt/qt-tree.sha256)
@@ -148,5 +152,6 @@ done
 release_lock
 
 # --- the release ----------------------------------------------------------------------------------
+[ -z "${AZAHARFRAME_NO_PACK:-}" ] || exit 0
 export AZAHARFRAME_BUNDLE=$CACHE/out/bundle AZAHARFRAME_REQUIRE_PORTABLE=1
 "$HERE/release/make-release.sh" "$VERSION" "$CACHE/out/bin"
