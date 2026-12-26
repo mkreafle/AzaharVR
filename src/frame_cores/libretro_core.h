@@ -6,6 +6,7 @@
 
 #include <memory>
 #include <string>
+#include <string_view>
 #include <vector>
 
 #include "frame_cores/core_backend.h"
@@ -34,6 +35,16 @@ std::string LibretroCoreFolder(const std::string& data_dir);
 /// "" when there is none.
 std::string FindBiosFolder(const LibretroSystem& system, const std::string& bios_dir,
                            const std::string& rom_path);
+
+/// What to tell an arcade game for the gun to point at a place of the picture: u0 + u_scale * u
+/// across, v0 + v_scale * v down (u and v 0 to 1).
+struct GunAim {
+    float u0 = 0.0f, u_scale = 1.0f;
+    float v0 = 0.0f, v_scale = 1.0f;
+};
+/// By the zip's name. The picture itself, but for a cabinet whose guns were calibrated: MAME
+/// 2003-Plus starts it with a calibration that isn't the picture's.
+GunAim ArcadeGunAim(std::string_view name);
 
 /// One game in a libretro core, one frame per RunFrame on the caller's thread. libretro's
 /// callbacks say nothing of whom they are for, so there is one at a time.

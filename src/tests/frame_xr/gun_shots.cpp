@@ -205,3 +205,15 @@ TEST_CASE("Play Space: which games have one, by their file's name", "[frame_xr][
         CHECK(PlaySpaceOf(name) == PlaySpace::None);
     }
 }
+
+TEST_CASE("Laser Line: off in the games with a sight of their own", "[frame_xr][gun]") {
+    using FrameCores::HasOwnSight;
+    for (const char* name : {"alien3", "jpark", "term2", "revx", "Corpse Killer (USA) (32X CD)"}) {
+        CHECK(HasOwnSight(name));
+    }
+    // none in play; or one that moves only with a shot
+    for (const char* name : {"zombraid", "area51", "sgunner", "", "Duck Hunt (World)",
+                             "T2 - The Arcade Game (USA)", "Revolution X (USA)"}) {
+        CHECK_FALSE(HasOwnSight(name));
+    }
+}

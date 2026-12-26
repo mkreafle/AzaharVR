@@ -74,6 +74,7 @@ const std::map<std::string, std::string, std::less<>> kOptions{
     {"genesis_plus_gx_gun_cursor", "disabled"},
     {"picodrive_input1", "6 button pad"},
     {"mame2003-plus_xy_device", "lightgun"}, // else a mouse
+    {"mame2003-plus_crosshair_enabled", "disabled"}, // one it adds to every game: the laser is ours
     {"mame2003-plus_skip_disclaimer", "enabled"},
     {"mame2003-plus_skip_warnings", "enabled"},
 };
@@ -81,11 +82,15 @@ const std::map<std::string, std::string, std::less<>> kOptions{
 // A core's file, opened with its symbols kept to itself.
 #ifdef _WIN32
 void* OpenCore(const std::string& path, std::string& why) {
+    // Windows' own "Bad Image" box would wait for a click, unseen in VR: the reason is ours to say
+    DWORD mode = 0;
+    SetThreadErrorMode(SEM_FAILCRITICALERRORS | SEM_NOOPENFILEERRORBOX, &mode);
     // its own folder is searched for what it needs, as well as the system's
     const HMODULE module = LoadLibraryExW(FsPath(path).make_preferred().c_str(), nullptr,
                                           LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | LOAD_LIBRARY_SEARCH_DEFAULT_DIRS);
+    const DWORD error = GetLastError();
+    SetThreadErrorMode(mode, nullptr);
     if (!module) {
-        const DWORD error = GetLastError();
         why = error == ERROR_BAD_EXE_FORMAT ? "it is not a 64-bit Windows core"
                                             : fmt::format("Windows error {}", error);
     }
@@ -208,6 +213,16 @@ const LibretroSystem* LibretroSystemOf(CoreKind kind, bool needs_32x) {
     return it == kSystems.end() ? nullptr : &*it;
 }
 
+GunAim ArcadeGunAim(std::string_view name) {
+    // Zombie Raid, measured: its cursor is at 3 * gun - 192 of 384 across and 2.5 * gun - 181 of
+    // 240 down, with the gun from 0 to 255. So the picture is the middle of the gun's way, and
+    // unchanged the cursor went twice as far as the laser.
+    if (name == "zombraid") {
+        return {0.2465f, 0.5007f, 0.2825f, 0.3750f};
+    }
+    return {};
+}
+
 std::string LibretroCoreFolder(const std::string& data_dir) {
     if (const char* own = std::getenv("AZAHARFRAME_CORES"); own && *own) {
         return own;
@@ -270,6 +285,7 @@ struct LibretroCore::Impl {
     Common::AltCore::InputState input{};
     Common::AltCore::Capabilities caps;
     bool gun_read = false; ///< the core asked for a light gun: the game has one
+    GunAim gun_aim;        ///< the arcade game's own idea of where the gun points
     bool shut_down = false;
 
     static bool Environment(unsigned command, void* data) {
@@ -474,9 +490,9 @@ int16_t LibretroCore::Impl::InputOf(unsigned port, unsigned device, unsigned id)
     case RETRO_DEVICE_ID_LIGHTGUN_IS_OFFSCREEN:
         return input.gun.on_screen ? 0 : 1;
     case RETRO_DEVICE_ID_LIGHTGUN_SCREEN_X:
-        return axis(input.gun.u);
+        return axis(gun_aim.u0 + gun_aim.u_scale * std::clamp(input.gun.u, 0.0f, 1.0f));
     case RETRO_DEVICE_ID_LIGHTGUN_SCREEN_Y:
-        return axis(input.gun.v);
+        return axis(gun_aim.v0 + gun_aim.v_scale * std::clamp(input.gun.v, 0.0f, 1.0f));
     case RETRO_DEVICE_ID_LIGHTGUN_TRIGGER:
         return input.gun.trigger ? 1 : 0;
     case RETRO_DEVICE_ID_LIGHTGUN_AUX_A:
@@ -624,6 +640,9 @@ bool LibretroCore::Load(const std::string& rom_path, const CorePaths& paths,
     s.gun_read = s.shut_down = false;
     const auto info = ProbeRom(rom_path);
     s.gun_game = info && info->light_gun;
+    s.gun_aim = kind == Common::AltCore::CoreKind::Arcade
+                    ? ArcadeGunAim(FsUtf8(FsPath(rom_path).stem()))
+                    : GunAim{};
     s.system = LibretroSystemOf(kind, info && info->needs_32x);
     if (!s.system) {
         return s.Fail("no libretro core is known for this console");

@@ -4,6 +4,7 @@
 
 #include <chrono>
 #include <cstdint>
+#include <cmath>
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
@@ -284,6 +285,20 @@ TEST_CASE("Arcade games: known by their zip's name, with the gun as the first pl
     CHECK_FALSE(core.Load(file("mame/area51.zip", Cartridge("INCOMPLETE")), paths, {}));
     CHECK(core.LoadError().find("Missing: one.bin, two.bin") != std::string::npos);
     CHECK(core.LoadError().find("extra.bin") == std::string::npos);
+}
+
+TEST_CASE("Arcade: a game with its own idea of the gun is told what it takes for the picture",
+          "[frame_cores][sega]") {
+    const GunAim same = ArcadeGunAim("area51");
+    CHECK((same.u0 == 0.0f && same.u_scale == 1.0f && same.v0 == 0.0f && same.v_scale == 1.0f));
+    // Zombie Raid's cursor, as measured from the gun's value
+    const GunAim aim = ArcadeGunAim("zombraid");
+    for (const float at : {0.0f, 0.25f, 0.5f, 0.75f, 1.0f}) {
+        const float x = 3.0f * 255.0f * (aim.u0 + aim.u_scale * at) - 192.0f;
+        const float y = 2.5f * 255.0f * (aim.v0 + aim.v_scale * at) - 181.0f;
+        CHECK(std::abs(x - 384.0f * at) < 5.0f);
+        CHECK(std::abs(y - 240.0f * at) < 5.0f);
+    }
 }
 
 // With the real core and games: AZAHARFRAME_TEST_SEGA is a folder with cores/, bios/ and roms/.

@@ -9,7 +9,7 @@ In a light gun game, open the VR menu, go to the **Controls** tab and find **Lig
 | Setting | At first | What it does |
 |---|---|---|
 | **Shot Style** | Off | Picks one of the styles below. Off shows no shots |
-| **Laser Line** | On | The red line and dot that show where you aim. It works with any style, or with none |
+| **Laser Line** | On, but off in [games with their own sight](LIGHT_GUN_GAMES.md) | The red line and dot that show where you aim. It works with any style, or with none |
 | **Chimes** | On | Each Music Notes shot plays the next note of Ode to Joy. The tune starts over after four seconds without a shot. The setting shows when Music Notes is chosen |
 
 ## The styles

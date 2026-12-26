@@ -3,7 +3,8 @@
 // Refer to the license.txt file included.
 
 // Which scenery a light gun game has around the screen (Common::AltCore::PlaySpace), by its file's
-// name: "Duck Hunt (World)", "Super Mario Bros. + Duck Hunt", "mad_dog_ii". Pure: unit tested.
+// name: "Duck Hunt (World)", "Super Mario Bros. + Duck Hunt", "mad_dog_ii"; and whether it draws a
+// sight of its own. Pure: unit tested.
 
 #pragma once
 
@@ -47,6 +48,20 @@ inline Common::AltCore::PlaySpace PlaySpaceOf(std::string_view name) {
         }
     }
     return PlaySpace::None;
+}
+
+/// The game draws a sight that follows the gun without a shot, so Laser Line starts off in it. By
+/// the arcade zip's name, measured: two runs that differ only in the aim, the added crosshair of
+/// MAME 2003-Plus off. Not those that move it only with a shot (the Super Scope's games).
+inline bool HasOwnSight(std::string_view name) {
+    static constexpr std::array<std::string_view, 9> kArcade{
+        "alien3", "dragngun", "gdfs", "gunbustr", "jpark", "luckywld", "revx", "sgunner2", "term2"};
+    for (const std::string_view zip : kArcade) {
+        if (name == zip) {
+            return true;
+        }
+    }
+    return name.starts_with("Corpse Killer");
 }
 
 } // namespace FrameCores

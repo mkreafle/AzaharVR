@@ -29,7 +29,7 @@ They were added for their light gun games. Other games for these consoles can be
 ## Your controllers are the guns
 
 - Either controller can be the gun: point at the screen and pull the trigger.
-- A red laser line and dot show where you aim. **Laser Line** turns them off.
+- A red laser line and dot show where you aim. **Laser Line** turns them off. They start off in games that draw their own sight.
 - The controller gives a recoil pulse with each shot.
 - Shoot off the screen to reload in games that ask for it. The other controller can do that while the first one keeps aiming.
 - It stands in for the NES Zapper, the SNES Super Scope, the Sega light guns and arcade guns.

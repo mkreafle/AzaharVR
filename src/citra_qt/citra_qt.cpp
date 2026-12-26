@@ -77,8 +77,10 @@
 #include "citra_qt/frame_alt_cheats.h" // lane/cheats-dl
 #include "citra_qt/frame_alt_mods.h"
 #include "frame_cores/alt_core_host.h"
+#include "frame_cores/play_space_of.h" // AzaharVR lightgun
 #include "frame_cores/profile_input.h"
 #include "frame_cores/rom_info.h"
+#include "frame_cores/utf8_path.h" // AzaharVR lightgun
 #endif
 #ifdef ENABLE_FRAME_XR
 #include "frame_xr/menu/cheats_tab.h"
@@ -4574,6 +4576,14 @@ bool GMainWindow::BootAltGame(const QString& filename) {
         primary.SetGlobal(false);
         primary.SetValue(1);
         LOG_INFO(Frontend, "{}: Primary Screen preset 3D Screen", info.game_code);
+    }
+    // AzaharVR lightgun: Laser Line starts off in a game with a sight of its own, by the same rule
+    if (auto& laser = Settings::values.vr_gun_laser_line;
+        info.light_gun && FrameCores::HasOwnSight(FrameCores::FsUtf8(FrameCores::FsPath(path).stem())) &&
+        laser.UsingGlobal() && laser.GetValue()) {
+        laser.SetGlobal(false);
+        laser.SetValue(false);
+        LOG_INFO(Frontend, "Laser Line preset off: the game draws its own sight");
     }
     Settings::LogSettings();
 #ifdef ENABLE_FRAME_XR

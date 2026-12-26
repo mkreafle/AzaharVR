@@ -1,6 +1,6 @@
 # Light gun games
 
-Which light gun games work with the VR controllers, as of 25 December 2026.
+Which light gun games work with the VR controllers, as of 26 December 2026.
 
 | Mark | Meaning |
 |---|---|
@@ -13,14 +13,16 @@ To change how your shots look, see [Shot styles](SHOT_STYLES.md). For the scener
 
 Point at the screen and pull the trigger. In games that reload by shooting off the screen, point past the edge and pull; the other controller can do that while the first one keeps aiming.
 
+A red **Laser Line** shows where you aim. It starts off in the games that draw a sight of their own that follows the gun: Alien3: The Gun, Dragon Gun, Gunbuster, Jurassic Park, Lucky & Wild, Mobile Suit Gundam: Final Shooting, Revolution X, Steel Gunner 2 and Terminator 2: Judgment Day in the arcade, and Corpse Killer. **Laser Line** in the in-game menu turns it on for the game you are in.
+
 ## NES
 
 | Game | Status | Notes |
 |---|---|---|
 | Duck Hunt | **Played** | Aim also measured on a PC. On its own, and with Super Mario Bros. |
 | Adventures of Bayou Billy, The | Untried | Gun in some stages only |
-| Baby Boomer | Untried | |
-| Barker Bill's Trick Shooting | Untried | |
+| Baby Boomer | **Played** | |
+| Barker Bill's Trick Shooting | **Played** | |
 | Day Dreamin' Davey | Untried | Gun in some stages only |
 | Freedom Force | Untried | |
 | Gotcha! - The Sport! | Untried | |
@@ -87,7 +89,7 @@ Needs the PicoDrive core with the gun patch (`steam-frame/dev/build-cores.sh`) a
 
 | Game | Status | Notes |
 |---|---|---|
-| Corpse Killer | **Played** | Aim also measured on a PC. The crosshair follows the gun without a shot |
+| Corpse Killer | **Played** | Own sight. Aim also measured on a PC |
 
 ## Arcade
 
@@ -95,12 +97,20 @@ Needs the MAME 2003-Plus core and zips of the set that goes with it, with the na
 
 | Game | Status | Notes |
 |---|---|---|
+| Alien3: The Gun | **Played** | Own sight |
 | Area 51 | **Played** | Two coins a game |
+| Bang! | **Played** | |
+| CarnEvil | **Played** | |
+| Jurassic Park | **Played** | Own sight |
+| Lethal Enforcers | **Played** | |
 | Operation Bear | **Played** | A copy of Operation Wolf, in `opwolfb.zip` |
 | Point Blank | **Played** | No sound: MAME 2003-Plus does not have this game's sound chip. Aim also measured on a PC |
+| Vs. Gumshoe | **Played** | |
+| Zero Point 2 | **Played** | |
+| Zombie Raid | **Played** | Aim corrected and measured on a PC: the game starts with a gun that is not calibrated |
 
 These load on a PC, many of them as far as the game itself. Their aim was not checked, so all of them are **Starts** at best:
 
-Alien3: The Gun, Bang!, Beast Busters, CarnEvil, Cheyenne, Chiller, Clay Pigeon, Combat, Crossbow, Crypt Killer (after a long self-test), Cycle Shooting, Dragon Gun, Golgo 13, Great Guns, Gunbuster, Hit 'n Miss, Jurassic Park, Lethal Enforcers, Lethal Enforcers II, Lethal Justice, Locked 'n Loaded, Lucky & Wild, Maximum Force, Mechanized Attack, Mobile Suit Gundam: Final Shooting, N.Y. Captor, Night Stocker, One Shot One Kill, Operation Thunderbolt, Police Trainer, Revolution X, Sharpshooter, Showdown, Space Gun, Steel Gunner, Steel Gunner 2, Target Hits, Terminator 2: Judgment Day, Tickee Tickats, Turkey Shoot, Under Fire, Vs. Duck Hunt, Vs. Gumshoe, Vs. Hogan's Alley, Who Dunit, Zero Point, Zero Point 2, Zombie Raid, and the PlayChoice-10 versions of Duck Hunt, Hogan's Alley and Wild Gunman.
+Beast Busters, Cheyenne, Chiller, Clay Pigeon, Combat, Crossbow, Crypt Killer (after a long self-test), Cycle Shooting, Dragon Gun, Golgo 13, Great Guns, Gunbuster, Hit 'n Miss, Lethal Enforcers II, Lethal Justice, Locked 'n Loaded, Lucky & Wild, Maximum Force, Mechanized Attack, Mobile Suit Gundam: Final Shooting, N.Y. Captor, Night Stocker, One Shot One Kill, Operation Thunderbolt, Police Trainer, Revolution X, Sharpshooter, Showdown, Space Gun, Steel Gunner, Steel Gunner 2, Target Hits, Terminator 2: Judgment Day, Tickee Tickats, Turkey Shoot, Under Fire, Vs. Duck Hunt, Vs. Hogan's Alley, Who Dunit, Zero Point, and the PlayChoice-10 versions of Duck Hunt, Hogan's Alley and Wild Gunman.
 
 These did not load from the files tried: Laser Ghost, Line of Fire and Operation Wolf (another version of the game than the core expects) and Time Crisis (not in this core). Operation Wolf 3 loads but stays on a black screen.
