@@ -97,6 +97,9 @@ RETRO_API void retro_run() {
         if (pad(RETRO_DEVICE_ID_JOYPAD_START) && aim(RETRO_DEVICE_ID_LIGHTGUN_START)) {
             picture[0][2] = 0x001F;
         }
+        if (gun_port == 0 && aim(RETRO_DEVICE_ID_LIGHTGUN_AUX_A)) {
+            picture[1][0] = 0x001F;
+        }
         if (aim(RETRO_DEVICE_ID_LIGHTGUN_TRIGGER) && !aim(RETRO_DEVICE_ID_LIGHTGUN_IS_OFFSCREEN)) {
             const int x = (aim(RETRO_DEVICE_ID_LIGHTGUN_SCREEN_X) + 32767) * int(w) / 65535;
             const int y = (aim(RETRO_DEVICE_ID_LIGHTGUN_SCREEN_Y) + 32767) * 2 / 65535;

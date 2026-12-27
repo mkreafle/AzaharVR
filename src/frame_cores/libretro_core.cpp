@@ -492,12 +492,15 @@ int16_t LibretroCore::Impl::InputOf(unsigned port, unsigned device, unsigned id)
     static constexpr std::array<uint32_t, 12> kPad{BtnB,    BtnY,    BtnSelect, BtnStart,
                                                    BtnUp,   BtnDown, BtnLeft,   BtnRight,
                                                    BtnA,    BtnX,    BtnL,      BtnR};
+    // MAME takes the pad's B for the gun's trigger as well. The pedal is AUX_A alone, or the trigger
+    // counts as held while it is down and no shot fires
+    const bool pad_b = !caps.has_gun_pedal;
     const auto down = [this](uint32_t bit) { return (input.buttons & bit) != 0; };
-    if (device == RETRO_DEVICE_JOYPAD && port == 0) {
+    if (device == RETRO_DEVICE_JOYPAD && port == 0 && (pad_b || id != RETRO_DEVICE_ID_JOYPAD_B)) {
         if (id == RETRO_DEVICE_ID_JOYPAD_MASK) {
             int mask = 0;
             for (std::size_t i = 0; i < kPad.size(); ++i) {
-                mask |= down(kPad[i]) ? 1 << i : 0;
+                mask |= down(kPad[i]) && (pad_b || kPad[i] != BtnB) ? 1 << i : 0;
             }
             return static_cast<int16_t>(mask);
         }

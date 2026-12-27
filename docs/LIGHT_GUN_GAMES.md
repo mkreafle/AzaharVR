@@ -107,7 +107,7 @@ Needs the MAME 2003-Plus core and zips of the set that goes with it, with the na
 | Operation Bear | **Played** | A copy of Operation Wolf, in `opwolfb.zip` |
 | Operation Wolf 3 | **Played** | Own sight. The app calibrates its guns before the first start |
 | Point Blank | **Played** | No sound: MAME 2003-Plus does not have this game's sound yet (looked again in December 2026). Aim also measured on a PC |
-| Time Crisis | **Played** | In `timecris.zip`, with `c71.bin` in it. Needs a MAME 2003-Plus core from November 2026 or newer. Three coins, then shoot. The other controller's trigger, or B, is the pedal: hold it to step out, let go to hide and reload. To change hands, point the gun away and pull the other trigger at the screen |
+| Time Crisis | **Played** | In `timecris.zip`, with `c71.bin` in it. Needs a MAME 2003-Plus core from November 2026 or newer. Three coins, then shoot. The other controller's trigger, or A or B, is the pedal: hold it to step out, let go to hide and reload. To change hands, point the gun away and pull the other trigger at the screen |
 | Vs. Gumshoe | **Played** | |
 | Zero Point | **Played** | |
 | Zero Point 2 | **Played** | |

@@ -283,6 +283,21 @@ TEST_CASE("Arcade games: known by their zip's name, with the gun as the first pl
     core.RunFrame(out);
     CHECK(core.GetCapabilities().has_light_gun);
     CHECK(out.primary.pixels[7] == kWhite);
+    CHECK_FALSE(core.GetCapabilities().has_gun_pedal);
+    input = {};
+    input.buttons = BtnB;
+    core.SetInput(input);
+    core.RunFrame(out);
+    CHECK(out.primary.pixels[0] == kRed); // the pad's B too
+    core.Unload();
+
+    // Time Crisis: B is the pedal and not the pad's B, which MAME takes for a held gun trigger
+    REQUIRE(core.Load(file("games/timecris.zip", Cartridge("MENACER ARCADE")), paths, {}));
+    CHECK(core.GetCapabilities().has_gun_pedal);
+    core.SetInput(input);
+    core.RunFrame(out);
+    CHECK(out.primary.pixels[0] == kBlack);
+    CHECK(out.primary.pixels[4] == kBlue);
     core.Unload();
 
     CHECK_FALSE(core.Load(file("mame/area51.zip", Cartridge("INCOMPLETE")), paths, {}));
