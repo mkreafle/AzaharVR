@@ -107,6 +107,7 @@ Needs the MAME 2003-Plus core and zips of the set that goes with it, with the na
 | Operation Bear | **Played** | A copy of Operation Wolf, in `opwolfb.zip` |
 | Operation Wolf 3 | **Played** | Own sight. The app calibrates its guns before the first start |
 | Point Blank | **Played** | No sound: MAME 2003-Plus does not have this game's sound yet (looked again in December 2026). Aim also measured on a PC |
+| Time Crisis | **Played** | In `timecris.zip`, with `c71.bin` in it. Needs a MAME 2003-Plus core from November 2026 or newer. Three coins, then shoot. B is the pedal: hold it to step out, let go to hide and reload |
 | Vs. Gumshoe | **Played** | |
 | Zero Point | **Played** | |
 | Zero Point 2 | **Played** | |
@@ -117,5 +118,3 @@ These load on a PC, many of them as far as the game itself. Their aim was not ch
 Beast Busters, Cheyenne, Chiller, Clay Pigeon, Combat, Crossbow, Crypt Killer (after a long self-test), Cycle Shooting, Dragon Gun, Golgo 13, Great Guns, Gunbuster, Hit 'n Miss, Lethal Enforcers II, Lethal Justice, Locked 'n Loaded, Lucky & Wild, Maximum Force, Mechanized Attack, Mobile Suit Gundam: Final Shooting, N.Y. Captor, Night Stocker, One Shot One Kill, Operation Thunderbolt, Police Trainer, Revolution X, Sharpshooter, Showdown, Space Gun, Steel Gunner, Steel Gunner 2, Target Hits, Terminator 2: Judgment Day, Tickee Tickats, Turkey Shoot, Under Fire, Vs. Duck Hunt, Vs. Hogan's Alley, Who Dunit, and the PlayChoice-10 versions of Duck Hunt, Hogan's Alley and Wild Gunman.
 
 These did not load from the files tried: Laser Ghost, Line of Fire and Operation Wolf (another version of the game than the core expects).
-
-Time Crisis is in MAME 2003-Plus since November 2026, but has not been tried. It needs a new copy of the core, the zip under the name the core has for it (`timecrisa.zip` for the version that older sets call `timecrsa`), and the chip file `c71.bin` in that zip.
