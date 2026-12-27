@@ -50,7 +50,7 @@ These use the Super Scope (Lethal Enforcers: the Justifier), and need no extra f
 | Yoshi's Safari | **Checked** | |
 | Metal Combat - Falcon's Revenge | **Checked** | |
 | Bazooka Blitzkrieg | **Played** | Also as Destructive (Japan). Shoot the bull's eye, then press Menu (Start) to close Test Aim |
-| Lethal Enforcers | **Checked** | With Konami's Justifier, which has a trigger and Start (Menu) and no other buttons. Choose Game Start or Adjust Mode, shoot the bull's eye, then shoot Exit |
+| Lethal Enforcers | **Played** | With Konami's Justifier, which has a trigger and Start (Menu) and no other buttons. Choose Game Start or Adjust Mode, shoot the bull's eye, then shoot Exit |
 | Hunt for Red October, The | Starts | Gun in bonus stages only; those are untried |
 | Tin Star | **Played** | Shoot the bull's eye at least twice, then press Menu (Start) to go on |
 
@@ -105,15 +105,16 @@ Needs the MAME 2003-Plus core and zips of the set that goes with it, with the na
 | Jurassic Park | **Played** | Own sight |
 | Lethal Enforcers | **Played** | |
 | Operation Bear | **Played** | A copy of Operation Wolf, in `opwolfb.zip` |
-| Operation Wolf 3 | **Checked** | Own sight. The app calibrates its guns before the first start |
+| Operation Wolf 3 | **Played** | Own sight. The app calibrates its guns before the first start |
 | Point Blank | **Played** | No sound: MAME 2003-Plus does not have this game's sound yet (looked again in December 2026). Aim also measured on a PC |
 | Vs. Gumshoe | **Played** | |
+| Zero Point | **Played** | |
 | Zero Point 2 | **Played** | |
 | Zombie Raid | **Played** | Aim corrected and measured on a PC: the game starts with a gun that is not calibrated |
 
 These load on a PC, many of them as far as the game itself. Their aim was not checked, so all of them are **Starts** at best:
 
-Beast Busters, Cheyenne, Chiller, Clay Pigeon, Combat, Crossbow, Crypt Killer (after a long self-test), Cycle Shooting, Dragon Gun, Golgo 13, Great Guns, Gunbuster, Hit 'n Miss, Lethal Enforcers II, Lethal Justice, Locked 'n Loaded, Lucky & Wild, Maximum Force, Mechanized Attack, Mobile Suit Gundam: Final Shooting, N.Y. Captor, Night Stocker, One Shot One Kill, Operation Thunderbolt, Police Trainer, Revolution X, Sharpshooter, Showdown, Space Gun, Steel Gunner, Steel Gunner 2, Target Hits, Terminator 2: Judgment Day, Tickee Tickats, Turkey Shoot, Under Fire, Vs. Duck Hunt, Vs. Hogan's Alley, Who Dunit, Zero Point, and the PlayChoice-10 versions of Duck Hunt, Hogan's Alley and Wild Gunman.
+Beast Busters, Cheyenne, Chiller, Clay Pigeon, Combat, Crossbow, Crypt Killer (after a long self-test), Cycle Shooting, Dragon Gun, Golgo 13, Great Guns, Gunbuster, Hit 'n Miss, Lethal Enforcers II, Lethal Justice, Locked 'n Loaded, Lucky & Wild, Maximum Force, Mechanized Attack, Mobile Suit Gundam: Final Shooting, N.Y. Captor, Night Stocker, One Shot One Kill, Operation Thunderbolt, Police Trainer, Revolution X, Sharpshooter, Showdown, Space Gun, Steel Gunner, Steel Gunner 2, Target Hits, Terminator 2: Judgment Day, Tickee Tickats, Turkey Shoot, Under Fire, Vs. Duck Hunt, Vs. Hogan's Alley, Who Dunit, and the PlayChoice-10 versions of Duck Hunt, Hogan's Alley and Wild Gunman.
 
 These did not load from the files tried: Laser Ghost, Line of Fire and Operation Wolf (another version of the game than the core expects).
 
