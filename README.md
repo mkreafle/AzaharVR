@@ -7,7 +7,7 @@ It is an unofficial fork of [Azahar for Frame (Azahar VR)](https://github.com/si
 
 - **Point and shoot**: aim either controller at the big screen and pull the trigger. Shoot off the screen to reload in games that ask for it.
 - **Shot Style**: [14 looks for your shots](docs/SHOT_STYLES.md), with or without a **Laser Line**. Music Notes can play **Chimes**.
-- **Play Space**: [a place to stand in while you play](docs/PLAY_SPACES.md), in 3D or flat: a meadow, an Old West town, a future war, deep space, a city street, a zombie island and a fairground. Games with a matching scene start with it.
+- **Play Space**: [a place to stand in while you play](docs/PLAY_SPACES.md), in 3D or flat: a meadow, an Old West town, a future war, deep space, a city street, a zombie island, a fairground, a jungle outpost, a secret hangar, a rock concert and a theater lobby. Every light gun game starts with one that suits it.
 - **Light Gun** in the games list's filter menu shows only your light gun games.
 
 [What is different from Azahar for Frame](docs/WHATS_DIFFERENT.md) has the full list.

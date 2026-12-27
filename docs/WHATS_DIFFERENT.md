@@ -1,6 +1,6 @@
 # What Azahar Lightgun adds to Azahar for Frame
 
-Azahar Lightgun is an unofficial fork of [Azahar for Frame](https://github.com/simplysanatori/AzaharVR) by simplysanatori, based on its 1.6.0 RC 3. Everything in that version is still here. This page lists what is new or changed in Azahar Lightgun 1.0.0.
+Azahar Lightgun is an unofficial fork of [Azahar for Frame](https://github.com/simplysanatori/AzaharVR) by simplysanatori, based on its 1.6.0 RC 3. Everything in that version is still here. This page lists what is new or changed in Azahar Lightgun, up to version 1.1.0.
 
 ## At a glance
 
