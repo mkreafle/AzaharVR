@@ -41,7 +41,8 @@ typedef struct MesenInput {
     int gun_on_screen; /* 0: aimed away from the picture, which sees no light */
     int gun_x, gun_y;  /* the console's pixels, from the top left; the SNES's: 256 x 224 */
     int gun_trigger;
-    int gun_cursor, gun_turbo, gun_pause; /* the Super Scope's other buttons */
+    int gun_cursor, gun_turbo, gun_pause; /* the Super Scope's other buttons; pause: also the
+                                             Justifier's Start */
 } MesenInput;
 
 typedef struct MesenFrame {
@@ -54,10 +55,10 @@ typedef struct MesenFrame {
 /* Loads an NES game (.nes, in memory). `name`: without a folder, names the save. `save_dir`: where
  * the save goes. Null when it is no NES game or one Mesen does not know. */
 MESEN_API MesenGame* mesen_load(const void* rom, size_t size, const char* name, const char* save_dir);
-/* The same for an SNES game (.sfc, .smc). `super_scope`: plug one in the second port, else a second
- * pad nobody holds. `firmware_dir`: where the files of the cartridges' own chips are (dsp1.rom...). */
+/* The same for an SNES game (.sfc, .smc). `light_gun`: plug the game's in the second port (a Super
+ * Scope, or a Justifier for the games made for that), else a second pad nobody holds. `firmware_dir`: where the files of the cartridges' own chips are (dsp1.rom...). */
 MESEN_API MesenGame* mesen_load_snes(const void* rom, size_t size, const char* name, const char* save_dir,
-                           const char* firmware_dir, int super_scope);
+                           const char* firmware_dir, int light_gun);
 MESEN_API void mesen_free(MesenGame* game); /* writes the save */
 /* Whether a whole .nes file is a game that uses the light gun, by the game database. Any thread. */
 MESEN_API int mesen_rom_uses_light_gun(const void* rom, size_t size);
@@ -66,6 +67,7 @@ MESEN_API int mesen_run_frame(MesenGame* game, const MesenInput* input, MesenFra
 MESEN_API double mesen_fps(MesenGame* game);
 MESEN_API uint32_t mesen_sample_rate(void);
 MESEN_API int mesen_has_light_gun(MesenGame* game);
+MESEN_API int mesen_has_justifier(MesenGame* game); /* the light gun is one */
 MESEN_API void mesen_flush_save(MesenGame* game);
 /* The state's size, or 0; `out` (null: only the size) gets it when `capacity` is enough. */
 MESEN_API size_t mesen_save_state(MesenGame* game, void* out, size_t capacity);

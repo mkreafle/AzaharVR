@@ -38,6 +38,7 @@ struct HelpConsole {
     bool touch = true;         ///< on it
     bool immersive = true;     ///< the Full modes, which the grips change too
     bool light_gun = false;    ///< the triggers fire it
+    bool justifier = false;    ///< it is one: none of a Super Scope's buttons
 
     constexpr HelpConsole() = default;
     constexpr HelpConsole(Common::AltCore::CoreKind kind_) : kind{kind_} {}
@@ -47,6 +48,7 @@ struct HelpConsole {
         c.touch = core.has_touch && core.screens.has_bottom;
         c.immersive = core.has_immersive_modes;
         c.light_gun = core.has_light_gun;
+        c.justifier = core.has_justifier;
         return c;
     }
     bool operator==(const HelpConsole&) const = default;

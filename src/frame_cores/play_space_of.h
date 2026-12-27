@@ -70,8 +70,9 @@ inline Common::AltCore::PlaySpace PlaySpaceOf(std::string_view name) {
 /// the arcade zip's name, measured: two runs that differ only in the aim, the added crosshair of
 /// MAME 2003-Plus off. Not those that move it only with a shot (the Super Scope's games).
 inline bool HasOwnSight(std::string_view name) {
-    static constexpr std::array<std::string_view, 9> kArcade{
-        "alien3", "dragngun", "gdfs", "gunbustr", "jpark", "luckywld", "revx", "sgunner2", "term2"};
+    static constexpr std::array<std::string_view, 11> kArcade{
+        "alien3",  "dragngun", "gdfs", "gunbustr", "jpark", "luckywld",
+        "opwolf3", "opwolf3u", "revx", "sgunner2", "term2"};
     for (const std::string_view zip : kArcade) {
         if (name == zip) {
             return true;

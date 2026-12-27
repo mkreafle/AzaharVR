@@ -1,3 +1,105 @@
+diff --git a/Core/SNES/Input/SnesJustifier.h b/Core/SNES/Input/SnesJustifier.h
+new file mode 100644
+index 0000000..7da500a
+--- /dev/null
++++ b/Core/SNES/Input/SnesJustifier.h
+@@ -0,0 +1,96 @@
++//AzaharVR: Konami's Justifier (Lethal Enforcers), the first of the two guns that share its port
++#pragma once
++#include "pch.h"
++#include "Shared/BaseControlDevice.h"
++#include "Shared/KeyManager.h"
++#include "SNES/SnesPpu.h"
++#include "Utilities/Serializer.h"
++
++class SnesJustifier : public BaseControlDevice
++{
++private:
++	enum Buttons { Fire = 0, Start = 1 };
++	uint32_t _stateBuffer = 0;
++	bool _secondGun = false; //whose turn it is to see the beam: they change with every strobe
++	SnesPpu* _ppu;
++
++protected:
++	bool HasCoordinates() override { return true; }
++
++	string GetKeyNames() override
++	{
++		return "FS";
++	}
++
++	void InternalSetStateFromInput() override
++	{
++		for(KeyMapping& keyMapping : _keyMappings) {
++			SetPressedState(Buttons::Fire, KeyManager::IsKeyPressed(keyMapping.CustomKeys[0]));
++			SetPressedState(Buttons::Start, KeyManager::IsKeyPressed(keyMapping.CustomKeys[1]));
++		}
++
++		SetCoordinates(KeyManager::GetMousePosition());
++	}
++
++	void OnAfterSetState() override
++	{
++		//The gun sees the beam in each of its frames, without a shot too. This runs as the frame ends,
++		//before the strobe that gives the turn away. The same place as the Super Scope's
++		MousePosition pos = GetCoordinates();
++		if(!_secondGun && pos.X >= 0 && pos.Y >= 0) {
++			_ppu->SetLocationLatchRequest(pos.X + 10, std::max(0, pos.Y - 3));
++		}
++	}
++
++	void Serialize(Serializer& s) override
++	{
++		BaseControlDevice::Serialize(s);
++		SV(_stateBuffer); SV(_secondGun);
++	}
++
++	void RefreshStateBuffer() override
++	{
++		//32 bits, the first in the highest: 12 of 0, 1110, 01010101, the triggers of both guns, their
++		//Start buttons, whose turn it is, 3 of 0
++		_stateBuffer = 0x000E5500;
++		if(IsPressed(Buttons::Fire)) {
++			_stateBuffer |= 0x80;
++		}
++		if(IsPressed(Buttons::Start)) {
++			_stateBuffer |= 0x20;
++		}
++		if(_secondGun) {
++			_stateBuffer |= 0x08;
++		}
++	}
++
++public:
++	SnesJustifier(SnesConsole* console, uint8_t port, KeyMappingSet keyMappings) : BaseControlDevice(console->GetEmulator(), ControllerType::SnesJustifier, port, keyMappings)
++	{
++		_ppu = console->GetPpu();
++	}
++
++	uint8_t ReadRam(uint16_t addr) override
++	{
++		uint8_t output = 0;
++
++		if(IsCurrentPort(addr)) {
++			StrobeProcessRead();
++
++			output = _stateBuffer >> 31;
++
++			_stateBuffer <<= 1;
++			_stateBuffer |= 1;
++		}
++
++		return output;
++	}
++
++	void WriteRam(uint16_t addr, uint8_t value) override
++	{
++		if(_strobe && !(value & 0x01)) {
++			_secondGun = !_secondGun;
++		}
++		StrobeProcessWrite(value);
++	}
++};
 diff --git a/Core/SNES/Input/SuperScope.h b/Core/SNES/Input/SuperScope.h
 index a191487..a343184 100644
 --- a/Core/SNES/Input/SuperScope.h
@@ -39,6 +141,26 @@ index a191487..a343184 100644
  			output |= 0x01;
  		}
  
+diff --git a/Core/SNES/SnesControlManager.cpp b/Core/SNES/SnesControlManager.cpp
+index a38e489..391129c 100644
+--- a/Core/SNES/SnesControlManager.cpp
++++ b/Core/SNES/SnesControlManager.cpp
+@@ -14,6 +14,7 @@
+ #include "SNES/Input/SnesMouse.h"
+ #include "SNES/Input/Multitap.h"
+ #include "SNES/Input/SuperScope.h"
++#include "SNES/Input/SnesJustifier.h"
+ #include "Shared/EventType.h"
+ #include "Utilities/Serializer.h"
+ #include "Shared/SystemActionManager.h"
+@@ -50,6 +51,7 @@ shared_ptr<BaseControlDevice> SnesControlManager::CreateControllerDevice(Control
+ 		case ControllerType::SnesMouse: device.reset(new SnesMouse(_emu, port, port == 0 ? cfg.Port1.Keys : cfg.Port2.Keys)); break;
+ 
+ 		case ControllerType::SuperScope: device.reset(new SuperScope(_console, port, port == 0 ? cfg.Port1.Keys : cfg.Port2.Keys)); break;
++		case ControllerType::SnesJustifier: device.reset(new SnesJustifier(_console, port, port == 0 ? cfg.Port1.Keys : cfg.Port2.Keys)); break;
+ 		
+ 		case ControllerType::Multitap: {
+ 			ControllerConfig controllers[4];
 diff --git a/Core/Shared/Emulator.cpp b/Core/Shared/Emulator.cpp
 index c127164..398304c 100644
 --- a/Core/Shared/Emulator.cpp
@@ -109,6 +231,21 @@ index e5e5f65..5633001 100644
  
  	static void SetForceFeedback(uint16_t magnitude);
  	static void SetForceFeedback(uint16_t magnitudeRight, uint16_t magnitudeLeft);
+diff --git a/Core/Shared/SettingTypes.h b/Core/Shared/SettingTypes.h
+index 5e189bb..896db89 100644
+--- a/Core/Shared/SettingTypes.h
++++ b/Core/Shared/SettingTypes.h
+@@ -239,7 +239,9 @@ enum class ControllerType
+ 
+ 	//WS
+ 	WsController,
+-	WsControllerVertical
++	WsControllerVertical,
++
++	SnesJustifier, //AzaharVR
+ };
+ 
+ struct KeyMapping
 diff --git a/Core/Shared/Video/VideoDecoder.cpp b/Core/Shared/Video/VideoDecoder.cpp
 index 8263795..a6d1aa0 100644
 --- a/Core/Shared/Video/VideoDecoder.cpp

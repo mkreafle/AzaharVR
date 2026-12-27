@@ -46,6 +46,12 @@ struct GunAim {
 /// 2003-Plus starts it with a calibration that isn't the picture's.
 GunAim ArcadeGunAim(std::string_view name);
 
+/// Operation Wolf 3 without settings of its own starts with a gun calibration that also waits for a
+/// second player's shots, on a screen MAME 2003-Plus leaves black. So before its first start it gets
+/// what the calibration writes, for ArcadeGunAim's gun. `name`: the zip's; others are left alone, and
+/// so are settings with a calibration in them. Whether it wrote any.
+bool WriteArcadeSettings(const std::string& save_dir, std::string_view name);
+
 /// One game in a libretro core, one frame per RunFrame on the caller's thread. libretro's
 /// callbacks say nothing of whom they are for, so there is one at a time.
 class LibretroCore final : public CoreBackend {

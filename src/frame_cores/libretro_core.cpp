@@ -220,7 +220,45 @@ GunAim ArcadeGunAim(std::string_view name) {
     if (name == "zombraid") {
         return {0.2465f, 0.5007f, 0.2825f, 0.3750f};
     }
+    // Operation Wolf 3, from its code: the shot is at 320 - 2 * (255 - gun - min) of 320 across and
+    // 2 * (gun - min) of 224 down, min being WriteArcadeSettings' 5
+    if (name == "opwolf3" || name == "opwolf3u") {
+        return {1.0f - 165.0f / 255.0f, 160.0f / 255.0f, 5.0f / 255.0f, 112.0f / 255.0f};
+    }
     return {};
+}
+
+bool WriteArcadeSettings(const std::string& save_dir, std::string_view name) {
+    if (name != "opwolf3" && name != "opwolf3u") {
+        return false;
+    }
+    // Its battery memory: 8 KB in the low bytes of 16 bit words. "EAST" says there are settings;
+    // two bytes of switches as the factory has them; where the first and the second gun are at the
+    // top right (x, y of each), then at the bottom left.
+    constexpr std::size_t kSize = 0x4000;
+    constexpr std::size_t kGuns = 6;
+    constexpr std::array<unsigned char, 14> kSettings{'E', 'A', 'S', 'T', 0x00, 0x08, 5,
+                                                      5,   5,   5,   162, 111,  162,  111};
+    const fs::path file =
+        FsPath(save_dir) / "mame2003-plus" / "nvram" / FsPath(std::string(name) + ".nv");
+    const auto byte_at = [](std::size_t i) { return i * 2 + 1; };
+    if (const std::vector<char> old = ReadFile(file); old.size() == kSize) {
+        for (std::size_t i = kGuns; i < kSettings.size(); i++) {
+            if (old[byte_at(i)] != 0) {
+                return false;
+            }
+        }
+    }
+    std::vector<char> data(kSize, 0);
+    for (std::size_t i = 0; i < kSize; i += 2) {
+        data[i] = static_cast<char>(0xFF);
+    }
+    for (std::size_t i = 0; i < kSettings.size(); i++) {
+        data[byte_at(i)] = static_cast<char>(kSettings[i]);
+    }
+    std::error_code ec;
+    fs::create_directories(file.parent_path(), ec);
+    return WriteFile(file, data);
 }
 
 std::string LibretroCoreFolder(const std::string& data_dir) {
@@ -675,6 +713,11 @@ bool LibretroCore::Load(const std::string& rom_path, const CorePaths& paths,
     s.save_dir = paths.game_dir;
     fs::create_directories(FsPath(paths.game_dir), ec);
     s.save_file = FsPath(paths.game_dir) / FsPath(FsUtf8(FsPath(rom_path).stem()) + ".sav");
+
+    if (kind == CoreKind::Arcade &&
+        WriteArcadeSettings(s.save_dir, FsUtf8(FsPath(rom_path).stem()))) {
+        LOG_INFO(Core, "LibretroCore: the game's first settings written, guns calibrated");
+    }
 
     // A zipped cartridge: the core reads the game's file itself, so it gets one
     std::string game_path = rom_path;

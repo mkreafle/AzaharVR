@@ -194,6 +194,13 @@ KeyMappingSet GunKeys() {
     return set;
 }
 
+KeyMappingSet JustifierKeys() {
+    KeyMappingSet set;
+    set.Mapping1.CustomKeys[0] = kKeyTrigger;
+    set.Mapping1.CustomKeys[1] = kKeyPause;
+    return set;
+}
+
 KeyMappingSet ScopeKeys() {
     KeyMappingSet set;
     set.Mapping1.CustomKeys[0] = kKeyTrigger;
@@ -260,7 +267,8 @@ struct MesenGame {
     bool HasGun() {
         return emu->HasControlDevice(ControllerType::NesZapper) ||
                emu->HasControlDevice(ControllerType::FamicomZapper) ||
-               emu->HasControlDevice(ControllerType::SuperScope);
+               emu->HasControlDevice(ControllerType::SuperScope) ||
+               emu->HasControlDevice(ControllerType::SnesJustifier);
     }
     ~MesenGame() {
         if (emu) {
@@ -321,31 +329,33 @@ unique_ptr<MesenGame> Start(const void* rom, size_t size, const char* name, cons
     return game;
 }
 
-/// What to add to the aim, by the name in the cartridge's header. Most Super Scope games have the
+/// Which gun, and what to add to the aim, by the name in the cartridge's header. Most Super Scope games have the
 /// player shoot a bull's eye first and are right after that. These start with a guess of their own
 /// about the television, measured as the distance of their crosshairs from the aim.
-struct ScopeOffset {
+struct SnesGun {
     std::string_view name;
     int x = 0, y = 0;
     int fire_reads = 1; ///< frames a shot is reported for
+    bool justifier = false; ///< Konami's gun in place of a Super Scope
 };
-constexpr ScopeOffset kScopeOffsets[] = {
+constexpr SnesGun kSnesGuns[] = {
     {"T2 ARCADE", 27, -8},
     {"X ZONE", 30, 0},
     {"OPERATION THUNDERBOLT", -10, 1},
     // These two take a shot in the fifth frame in a row that has one
     {"BAZOOKA BLITZKRIEG", 0, 0, 5},
     {"SFC DESTRUCTIVE", 0, 0, 5},
+    {"LETHAL ENFORCERS", 0, 0, 1, true},
 };
 
-ScopeOffset ScopeOffsetOf(const void* rom, size_t size) {
+SnesGun SnesGunOf(const void* rom, size_t size) {
     const std::string_view bytes{static_cast<const char*>(rom), size};
     const size_t copier = size % 1024 == 512 ? 512 : 0;
     for (const size_t at : {size_t{0x7FC0}, size_t{0xFFC0}}) {
-        for (const ScopeOffset& offset : kScopeOffsets) {
+        for (const SnesGun& gun : kSnesGuns) {
             if (size >= copier + at + 0x20 &&
-                bytes.substr(copier + at, offset.name.size()) == offset.name) {
-                return offset;
+                bytes.substr(copier + at, gun.name.size()) == gun.name) {
+                return gun;
             }
         }
     }
@@ -418,7 +428,7 @@ MesenGame* mesen_load(const void* rom, size_t size, const char* name, const char
 }
 
 MesenGame* mesen_load_snes(const void* rom, size_t size, const char* name, const char* save_dir,
-                           const char* firmware_dir, int super_scope) {
+                           const char* firmware_dir, int light_gun) {
     if (!rom || size < 0x8000) {
         return nullptr;
     }
@@ -428,17 +438,19 @@ MesenGame* mesen_load_snes(const void* rom, size_t size, const char* name, const
         snes.DisableFrameSkipping = true; // else a frame within 10 ms of the last has no picture
         snes.Port1.Type = ControllerType::SnesController;
         snes.Port1.Keys = PadKeys();
-        snes.Port2.Type = super_scope ? ControllerType::SuperScope : ControllerType::SnesController;
-        if (super_scope) {
-            snes.Port2.Keys = ScopeKeys();
+        const SnesGun gun = SnesGunOf(rom, size);
+        snes.Port2.Type = !light_gun      ? ControllerType::SnesController
+                          : gun.justifier ? ControllerType::SnesJustifier
+                                          : ControllerType::SuperScope;
+        if (light_gun) {
+            snes.Port2.Keys = gun.justifier ? JustifierKeys() : ScopeKeys();
         }
         auto game = Start(rom, size, name, save_dir, firmware_dir, ConsoleType::Snes,
                           [&snes](EmuSettings& settings) { settings.SetSnesConfig(snes); });
         if (game) {
-            const ScopeOffset offset = ScopeOffsetOf(rom, size);
-            game->scope_x = offset.x;
-            game->scope_y = offset.y;
-            KeyManager::ScopeFireReads = offset.fire_reads;
+            game->scope_x = gun.x;
+            game->scope_y = gun.y;
+            KeyManager::ScopeFireReads = gun.fire_reads;
         }
         return game.release();
     } catch (const std::exception&) {
@@ -498,6 +510,10 @@ uint32_t mesen_sample_rate(void) {
 
 int mesen_has_light_gun(MesenGame* game) {
     return game->HasGun();
+}
+
+int mesen_has_justifier(MesenGame* game) {
+    return game->emu->HasControlDevice(ControllerType::SnesJustifier);
 }
 
 void mesen_flush_save(MesenGame* game) {

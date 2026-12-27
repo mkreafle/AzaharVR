@@ -104,6 +104,7 @@ struct Capabilities {
     uint32_t second_screen_choices = 0;
     bool can_edit_game = false; ///< Allow Game Editing means something for this game
     bool has_light_gun = false; ///< the game has a light gun: InputState::gun aims at the Primary
+    bool has_justifier = false; ///< an SNES game whose gun is a Justifier: no buttons but Start
     PlaySpace play_space = PlaySpace::None; ///< the scenery it has around the screen
     bool has_quick_menu = false; ///< BtnQuickMenu opens PokeDaisy's quick menu
     /// Layer Depth: the Primary Screen can have a right eye's picture of its own.

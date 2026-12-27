@@ -160,7 +160,7 @@ const char* SegaButtonName(int button) {
 
 /// AzaharVR lightgun: a Super Scope's own buttons, where nes_core.cpp puts them; none: the pad's.
 const char* ScopeButtonName(const Bindings& b, int button) {
-    if (!b.has.light_gun || b.console != CoreKind::SNES) {
+    if (!b.has.light_gun || b.has.justifier || b.console != CoreKind::SNES) {
         return nullptr;
     }
     switch (button) {

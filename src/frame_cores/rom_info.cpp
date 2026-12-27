@@ -225,6 +225,7 @@ constexpr std::array kArcadeGunGames{
     ArcadeGame{"nycaptor", "N.Y. Captor"},
     ArcadeGame{"oneshot", "One Shot One Kill"},
     ArcadeGame{"opwolf", "Operation Wolf"},
+    ArcadeGame{"opwolf3", "Operation Wolf 3"},
     ArcadeGame{"opwolf3u", "Operation Wolf 3"},
     ArcadeGame{"opwolfb", "Operation Bear", "Operation Wolf"},
     ArcadeGame{"othunder", "Operation Thunderbolt"},
@@ -242,6 +243,9 @@ constexpr std::array kArcadeGunGames{
     ArcadeGame{"targeth", "Target Hits"},
     ArcadeGame{"term2", "Terminator 2: Judgment Day"},
     ArcadeGame{"tickee", "Tickee Tickats"},
+    ArcadeGame{"timecris", "Time Crisis"},
+    ArcadeGame{"timecrisa", "Time Crisis"}, // MAME 2003-Plus has it since November 2026
+    ArcadeGame{"timecrisj", "Time Crisis"},
     ArcadeGame{"timecrsa", "Time Crisis"},
     ArcadeGame{"tshoot", "Turkey Shoot"},
     ArcadeGame{"undrfiru", "Under Fire"},
@@ -280,14 +284,14 @@ bool IsArcadeZip(const std::string& path) {
 }
 #endif
 
-/// The games a Super Scope is plugged in for, by a game's header or file name.
-bool NamesSuperScopeGame(std::string_view name) {
-    static constexpr std::array<std::string_view, 16> kNames{
+/// The games a Super Scope or Justifier is plugged in for, by a game's header or file name.
+bool NamesSnesGunGame(std::string_view name) {
+    static constexpr std::array<std::string_view, 17> kNames{
         "battle clash",  "metal combat",    "operation thunderbolt", "super scope",
         "t2 arcade",     "t2 - the arcade", "t2 the arcade",         "x zone",
         "x-zone",        "yoshi's safari",  "yoshi no road hunting", "bazooka blitzkrieg",
         "tin star",      "red october",     "space bazooka",
-        "destructive"};
+        "destructive",   "lethal enforcers"};
     const std::string lower = ToLowerAscii(name);
     return std::any_of(kNames.begin(), kNames.end(), [&lower](std::string_view n) {
         return lower.find(n) != std::string::npos;
@@ -1000,14 +1004,14 @@ std::optional<RomInfo> ProbeRomUncached(const std::string& path) {
         info.title = fallback_stem;
         // The cartridge's name is in its header, at one of two places and 512 bytes further in a
         // copier's file; the checksum is there twice, once inverted
-        info.light_gun = NamesSuperScopeGame(fallback_stem);
+        info.light_gun = NamesSnesGunGame(fallback_stem);
         for (const std::size_t at : {0x7FC0, 0xFFC0, 0x81C0}) {
             if (head.size() < at + 0x20) {
                 continue;
             }
             const uint8_t* const h = head.data() + at;
             if ((ReadLE16(h + 0x1C) ^ ReadLE16(h + 0x1E)) == 0xFFFF) {
-                info.light_gun |= NamesSuperScopeGame(CleanAsciiField(h, 21));
+                info.light_gun |= NamesSnesGunGame(CleanAsciiField(h, 21));
             }
         }
         info.icon_rgba = MakeDeterministicTileIcon(detected, info.crc32);

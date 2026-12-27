@@ -133,6 +133,14 @@ TEST_CASE("FrameXr vis: the help says only what the console has", "[frame_xr][li
         if (scheme != ControllerScheme::Frame) {
             CHECK(ActionFor(gun.game, "Right Grip") == "SNES R");
         }
+        // Lethal Enforcers: a Justifier has no Cursor, Turbo or Pause
+        Capabilities justifier = snes_gun;
+        justifier.has_justifier = true;
+        ctx.console = HelpConsole::Of(justifier);
+        const HelpPage konami = BuildHelp(DefaultHelpBindings(), ctx);
+        CHECK(ActionFor(konami.game, "Right Trigger") == "Shoot");
+        CHECK_FALSE(says(konami.game, "Super Scope"));
+        CHECK(says(konami.game, "SNES Start"));
         // A DS game keeps its second screen, without the Full modes
         ctx.console = HelpConsole::Of(Capabilities::ForNDS());
         const HelpPage ds = BuildHelp(DefaultHelpBindings(), ctx);

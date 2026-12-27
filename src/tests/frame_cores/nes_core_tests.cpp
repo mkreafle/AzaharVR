@@ -7,6 +7,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
+#include <span>
 #include <string>
 #include <utility>
 #include <vector>
@@ -58,6 +59,16 @@ constexpr uint8_t kScope[] = {
     0x21, 0x29, 0x7F, 0x8D, 0x22, 0x21, 0x80, 0xC6, 0x9C, 0x22, 0x21, 0x9C, 0x22, 0x21,
     0x80, 0xBE};
 
+// The same start as kScope; then the screen has the colour of what the gun in the second port says:
+// the low byte is the last eight bits of its 32 ($4017 read 16 times), the high one the second eight
+// (read by themselves: $421A).
+constexpr uint8_t kJustifier[] = {
+    0x78, 0x18, 0xFB, 0xE2, 0x20, 0xA9, 0x0F, 0x8D, 0x00, 0x21, 0xA9, 0x80, 0x8D, 0x01,
+    0x42, 0xA9, 0x01, 0x8D, 0x00, 0x42, 0xAD, 0x12, 0x42, 0x30, 0xFB, 0xAD, 0x12, 0x42,
+    0x10, 0xFB, 0xA2, 0x00, 0xCA, 0xD0, 0xFD, 0x9C, 0x21, 0x21, 0xA2, 0x10, 0xAD, 0x17,
+    0x40, 0x4A, 0x26, 0x00, 0xCA, 0xD0, 0xF7, 0xA5, 0x00, 0x8D, 0x22, 0x21, 0xAD, 0x1A,
+    0x42, 0x8D, 0x22, 0x21, 0x80, 0xD6};
+
 struct Folder {
     fs::path path = fs::temp_directory_path() /
                     ("azaharvr_nes_test_" +
@@ -87,15 +98,16 @@ fs::path WriteRom(const Folder& folder, bool says_gun = false) {
     return path;
 }
 
-/// kScope as a cartridge named `title` in its header.
-fs::path WriteSnesRom(const Folder& folder, std::string title, std::size_t header = 0x7FC0) {
+/// kScope, or another program, as a cartridge named `title` in its header.
+fs::path WriteSnesRom(const Folder& folder, std::string title, std::size_t header = 0x7FC0,
+                      std::span<const uint8_t> program = kScope) {
     std::vector<uint8_t> rom(0x20000, 0);
-    std::copy(std::begin(kScope), std::end(kScope), rom.begin());
+    std::copy(program.begin(), program.end(), rom.begin());
     title.resize(21, ' ');
     std::copy(title.begin(), title.end(), rom.begin() + header);
     const bool hi = header == 0xFFC0;
     if (hi) { // bank 0's $8000 is the file's second half
-        std::copy(std::begin(kScope), std::end(kScope), rom.begin() + 0x8000);
+        std::copy(program.begin(), program.end(), rom.begin() + 0x8000);
     }
     rom[header + 0x15] = hi ? 0x21 : 0x20;
     rom[header + 0x17] = 0x07; // 128 KB
@@ -256,6 +268,66 @@ TEST_CASE("SNES: the Super Scope latches where it points", "[frame_cores][snes]"
     CHECK(color(at(128, 112, true)) == latched(128, 112));
     REQUIRE(core.LoadStateFromMemory(state.data(), state.size()));
     CHECK(color({}) == kBlack);
+}
+
+TEST_CASE("SNES: Lethal Enforcers has a Justifier", "[frame_cores][snes]") {
+    const Folder folder;
+    CorePaths paths;
+    paths.game_dir = (folder.path / "game").string();
+    const auto widen = [](uint32_t c) { return (c & 31) << 3 | (c & 31) >> 2; };
+    const auto color = [&](uint32_t c) {
+        return 0xFF000000 | widen(c) << 16 | widen(c >> 5) << 8 | widen(c >> 10);
+    };
+    // The picture's colour in `frames` frames in a row, once the input is through
+    const auto run = [](NesCore& core, Common::AltCore::LightGunState gun, uint32_t buttons = 0) {
+        Common::AltCore::InputState input;
+        input.gun = gun;
+        input.buttons = buttons;
+        core.SetInput(input);
+        FrameOutput out;
+        std::vector<uint32_t> colors;
+        for (int i = 0; i < 30; i++) {
+            core.RunFrame(out);
+            if (i >= 26) {
+                colors.push_back(out.primary.pixels[112 * 256 + 128]);
+            }
+        }
+        return colors;
+    };
+    const Common::AltCore::LightGunState aim{true, 100.5f / 256.0f, 60.5f / 224.0f, false};
+    const Common::AltCore::LightGunState shot{true, 100.5f / 256.0f, 60.5f / 224.0f, true};
+    {
+        // It sees the beam without a shot, in every second frame: the others are the second gun's
+        NesCore core{CoreKind::SNES};
+        REQUIRE(core.Load(WriteSnesRom(folder, "LETHAL ENFORCERS").string(), paths, {}));
+        CHECK(core.GetCapabilities().has_light_gun);
+        CHECK(core.GetCapabilities().has_justifier);
+        const uint32_t seen = color((100 + 10) | (60 + 1) << 8);
+        for (const auto& gun : {aim, shot}) {
+            const auto c = run(core, gun);
+            CHECK(std::count(c.begin(), c.end(), seen) == 2);
+            CHECK(std::count(c.begin(), c.end(), 0xFF000000) == 2);
+            CHECK(c[0] == c[2]);
+        }
+        for (const uint32_t c : run(core, {false, 0.5f, 0.5f, true})) {
+            CHECK(c == 0xFF000000);
+        }
+    }
+    {
+        // What it says: its signature (0E), then trigger, Start and whose turn it is
+        NesCore core{CoreKind::SNES};
+        REQUIRE(core.Load(WriteSnesRom(folder, "LETHAL ENFORCERS", 0x7FC0, kJustifier).string(),
+                          paths, {}));
+        const auto says = [&](uint32_t bits, Common::AltCore::LightGunState gun, uint32_t buttons) {
+            const auto c = run(core, gun, buttons);
+            CHECK(std::count(c.begin(), c.end(), color(0x0E00 | bits)) == 2);
+            CHECK(std::count(c.begin(), c.end(), color(0x0E08 | bits)) == 2);
+        };
+        says(0, aim, 0);
+        says(0x80, shot, 0);
+        says(0x20, aim, Common::AltCore::BtnStart);
+        says(0xA0, {false, 0.0f, 0.0f, true}, Common::AltCore::BtnStart);
+    }
 }
 
 TEST_CASE("SNES: a game without the light gun has two pads", "[frame_cores][snes]") {

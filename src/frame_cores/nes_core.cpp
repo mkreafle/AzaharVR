@@ -98,6 +98,7 @@ bool NesCore::Load(const std::string& rom_path, const CorePaths& paths,
     impl->auto_fire = {};
     impl->caps = impl->Caps();
     impl->caps.has_light_gun = mesen_has_light_gun(impl->game) != 0;
+    impl->caps.has_justifier = mesen_has_justifier(impl->game) != 0;
     impl->caps.play_space = PlaySpaceOf(FsUtf8(FsPath(rom_path).stem()));
     LOG_INFO(Core, "NesCore: loaded {} ({:.2f} Hz, light gun: {})", rom_path,
              mesen_fps(impl->game), impl->caps.has_light_gun ? "yes" : "no");

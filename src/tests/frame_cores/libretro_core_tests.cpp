@@ -302,6 +302,48 @@ TEST_CASE("Arcade: a game with its own idea of the gun is told what it takes for
         CHECK(std::abs(x - 384.0f * at) < 5.0f);
         CHECK(std::abs(y - 240.0f * at) < 5.0f);
     }
+    // Operation Wolf 3's sight, its x the other way round
+    const GunAim wolf = ArcadeGunAim("opwolf3u");
+    for (const float at : {0.0f, 0.25f, 0.5f, 0.75f, 1.0f}) {
+        const float x = 320.0f - 2.0f * (255.0f * (1.0f - wolf.u0 - wolf.u_scale * at) - 5.0f);
+        const float y = 2.0f * (255.0f * (wolf.v0 + wolf.v_scale * at) - 5.0f);
+        CHECK(std::abs(x - 320.0f * at) < 1.0f);
+        CHECK(std::abs(y - 224.0f * at) < 1.0f);
+    }
+}
+
+TEST_CASE("Arcade: Operation Wolf 3 starts with its guns calibrated", "[frame_cores][sega]") {
+    const Folder folder;
+    const std::string dir = folder.path.string();
+    const fs::path file = folder.path / "mame2003-plus" / "nvram" / "opwolf3u.nv";
+    CHECK_FALSE(WriteArcadeSettings(dir, "area51"));
+    CHECK(fs::is_empty(folder.path));
+    REQUIRE(WriteArcadeSettings(dir, "opwolf3u"));
+    const auto read = [&file] {
+        std::ifstream in(file, std::ios::binary);
+        return std::string(std::istreambuf_iterator<char>(in), {});
+    };
+    const auto write = [&file](const std::string& data) {
+        std::ofstream(file, std::ios::binary)
+            .write(data.data(), static_cast<std::streamsize>(data.size()));
+    };
+    const std::string fresh = read();
+    REQUIRE(fresh.size() == 0x4000);
+    CHECK(fresh.substr(0, 14) == std::string("\xFF" "E\xFF" "A\xFF" "S\xFF" "T\xFF\0\xFF\x08\xFF\x05", 14));
+    // Settings with a calibration stay, whatever it is
+    std::string own = fresh;
+    own[2 * 6 + 1] = 9;
+    own[0x101] = 3;
+    write(own);
+    CHECK_FALSE(WriteArcadeSettings(dir, "opwolf3u"));
+    CHECK(read() == own);
+    // Those of a player who left the black screen have none
+    for (std::size_t i = 6; i < 14; i++) {
+        own[2 * i + 1] = 0;
+    }
+    write(own);
+    CHECK(WriteArcadeSettings(dir, "opwolf3u"));
+    CHECK(read() == fresh);
 }
 
 // With the real core and games: AZAHARFRAME_TEST_SEGA is a folder with cores/, bios/ and roms/.
