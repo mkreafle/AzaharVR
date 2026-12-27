@@ -105,6 +105,8 @@ struct Capabilities {
     bool can_edit_game = false; ///< Allow Game Editing means something for this game
     bool has_light_gun = false; ///< the game has a light gun: InputState::gun aims at the Primary
     bool has_justifier = false; ///< an SNES game whose gun is a Justifier: no buttons but Start
+    bool has_gun_pedal = false; ///< a gun game with a pedal (Time Crisis), on the core's B: the
+                                ///< other controller's trigger presses it
     PlaySpace play_space = PlaySpace::None; ///< the scenery it has around the screen
     bool has_quick_menu = false; ///< BtnQuickMenu opens PokeDaisy's quick menu
     /// Layer Depth: the Primary Screen can have a right eye's picture of its own.

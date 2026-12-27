@@ -223,6 +223,15 @@ TEST_CASE("Play Space: which games have one, by their file's name", "[frame_xr][
     }
 }
 
+TEST_CASE("Light gun: only Time Crisis has a pedal", "[frame_xr][gun]") {
+    for (const char* name : {"timecris", "timecrisa", "timecrisj"}) {
+        CHECK(FrameCores::HasGunPedal(name));
+    }
+    for (const char* name : {"", "area51", "opwolf3u", "timecrsa"}) {
+        CHECK_FALSE(FrameCores::HasGunPedal(name));
+    }
+}
+
 TEST_CASE("Laser Line: off in the games with a sight of their own", "[frame_xr][gun]") {
     using FrameCores::HasOwnSight;
     for (const char* name : {"alien3", "jpark", "term2", "revx", "opwolf3u", "Corpse Killer (USA) (32X CD)"}) {

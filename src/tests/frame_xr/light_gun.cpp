@@ -78,3 +78,39 @@ TEST_CASE("Light gun: the other controller reloads and the aim stays", "[frame_x
     CHECK(out.hand == 0);
     CHECK(out.state.u == 0.1f);
 }
+
+TEST_CASE("Light gun: the other trigger is the pedal", "[frame_xr][light_gun]") {
+    LightGun gun;
+    const std::array both{At(0.25f, 0.5f), At(0.75f, 0.5f)};
+    auto out = gun.Update(both, {true, false}, true); // the left one, though it points there too
+    CHECK(out.pedal);
+    CHECK(out.hand == 1);
+    CHECK_FALSE(out.shot);
+    CHECK_FALSE(out.state.trigger);
+    CHECK(out.state.u == 0.75f);
+    out = gun.Update(both, {true, true}, true); // shots with the pedal down
+    CHECK(out.pedal);
+    CHECK(out.shot);
+    CHECK(out.shot_hand == 1);
+    CHECK(out.state.trigger);
+    CHECK(out.state.on_screen);
+    out = gun.Update({At(0.25f, 0.5f), At(1.5f, 0.5f)}, {true, false}, true);
+    CHECK(out.pedal); // held, it stays the pedal though the gun left the screen
+    CHECK(out.hand == 1);
+    CHECK_FALSE(gun.Update(both, {false, false}, true).pedal);
+
+    // a left-handed player: the right one points away
+    const std::array left{At(0.25f, 0.5f), LightGunTarget{}};
+    out = gun.Update(left, {true, false}, true);
+    CHECK(out.hand == 0);
+    CHECK(out.shot);
+    CHECK_FALSE(out.pedal);
+    out = gun.Update(left, {true, true}, true);
+    CHECK(out.hand == 0);
+    CHECK(out.pedal);
+    // neither at the screen: the pedal, and the gun stays
+    gun.Update({}, {false, false}, true);
+    out = gun.Update({}, {false, true}, true);
+    CHECK(out.pedal);
+    CHECK(out.hand == 0);
+}

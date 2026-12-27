@@ -333,8 +333,12 @@ const MapperOutput& InputBridge::Process(const InputFrame& frame, const PanelGeo
         if (caps.has_light_gun) { // AzaharVR lightgun
             light_gun_out_ = light_gun_.Update(light_gun_hits_,
                                                {last_.controls.Get(Control::TriggerL),
-                                                last_.controls.Get(Control::TriggerR)});
+                                                last_.controls.Get(Control::TriggerR)},
+                                               caps.has_gun_pedal);
             state.gun = light_gun_out_.state;
+            if (light_gun_out_.pedal) {
+                state.buttons |= BtnB;
+            }
         } else {
             light_gun_.Reset();
             light_gun_out_ = {};

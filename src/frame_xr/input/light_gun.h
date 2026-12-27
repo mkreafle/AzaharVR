@@ -18,6 +18,8 @@ namespace FrameXr::Input {
 /// Either controller is the gun: the one whose trigger was pulled last, the right one at first.
 /// Except to reload, which many games do by a shot past the screen: the other controller pulled
 /// there fires that shot, and the gun, with its laser, stays where it is.
+/// In a game with a pedal (Time Crisis) the other controller's trigger is the pedal. It takes the
+/// gun over only when it points at the screen and the gun does not.
 class LightGun {
 public:
     struct Out {
@@ -27,12 +29,17 @@ public:
                             ///< controller reloads (state is that one's then)
         bool shot = false;  ///< a trigger went down this frame
         int shot_hand = 1;  ///< whose
+        bool pedal = false; ///< the other controller holds the game's pedal
     };
 
     /// `hit`: where each controller points on the Primary Screen. `trigger`: as the mapper gives
     /// them to the game, so a pull that is a gesture (fast forward) fires nothing.
     Out Update(const std::array<LightGunTarget, kNumHands>& hit,
-               const std::array<bool, kNumHands>& trigger) {
+               const std::array<bool, kNumHands>& trigger, bool has_pedal = false) {
+        if (has_pedal) {
+            return UpdateWithPedal(hit, trigger);
+        }
+        pedal_ = false;
         Out out;
         for (int h = 0; h < kNumHands; h++) {
             const auto i = static_cast<std::size_t>(h);
@@ -72,12 +79,42 @@ public:
     }
 
 private:
+    Out UpdateWithPedal(const std::array<LightGunTarget, kNumHands>& hit,
+                        const std::array<bool, kNumHands>& trigger) {
+        const auto at = [](int h) { return static_cast<std::size_t>(h); };
+        reloading_ = -1;
+        const int other = 1 - hand_;
+        if (trigger[at(other)] && !was_[at(other)]) {
+            if (!trigger[at(hand_)] && OnScreen(hit[at(other)]) && !OnScreen(hit[at(hand_)])) {
+                hand_ = other;
+                pedal_ = false;
+            } else {
+                pedal_ = true;
+            }
+        }
+        Out out;
+        const auto gun = at(hand_);
+        pedal_ = pedal_ && trigger[at(1 - hand_)]; // down until let go, wherever it points
+        out.pedal = pedal_;
+        out.hand = out.shot_hand = hand_;
+        out.shot = trigger[gun] && !was_[gun];
+        out.aims = out.state.on_screen = OnScreen(hit[gun]);
+        out.state.trigger = trigger[gun];
+        if (out.aims) {
+            out.state.u = hit[gun].u;
+            out.state.v = hit[gun].v;
+        }
+        was_ = trigger;
+        return out;
+    }
+
     static bool OnScreen(const LightGunTarget& at) {
         return at.valid && at.u >= 0.0f && at.u <= 1.0f && at.v >= 0.0f && at.v <= 1.0f;
     }
 
     int hand_ = 1;
     int reloading_ = -1; ///< the other controller, while it holds a shot past the screen
+    bool pedal_ = false; ///< the other controller's trigger went down as the pedal
     std::array<bool, kNumHands> was_{};
 };
 

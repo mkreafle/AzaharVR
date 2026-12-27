@@ -81,4 +81,9 @@ inline bool HasOwnSight(std::string_view name) {
     return name.starts_with("Corpse Killer");
 }
 
+/// The arcade cabinet has a pedal beside its gun (the core's AUX_A, BtnB), by the zip's name.
+inline bool HasGunPedal(std::string_view name) {
+    return name == "timecris" || name == "timecrisa" || name == "timecrisj";
+}
+
 } // namespace FrameCores

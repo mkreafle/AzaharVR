@@ -327,6 +327,7 @@ void Label(DiagramPage& page, int hand, std::vector<CtrlPart> parts, std::vector
 // AzaharVR lightgun: a light gun game's trigger.
 constexpr const char* kShoot = "Shoot";
 constexpr const char* kReload = "Reload (Many Games)";
+constexpr const char* kPedal = "Pedal (Let Go to Reload)";
 
 // A trigger's action in the list: the button it is, and the touch on the shown bottom screen
 // whatever the profile says.
@@ -340,7 +341,8 @@ std::string TriggerAction(const Bindings& b, const std::string& bound) {
 std::vector<DiagramLine> TriggerLines(const Bindings& b, const char* name,
                                       const std::string& bound) {
     if (b.has.light_gun) {
-        return {Title(name, With(kShoot, bound)), Line("Off Screen", "Reload")};
+        return {Title(name, With(kShoot, bound)),
+                b.has.gun_pedal ? Line("Other Hand", "Pedal") : Line("Off Screen", "Reload")};
     }
     if (!b.has.touch) {
         return {Title(name, OrNothing(bound))};
@@ -418,7 +420,9 @@ void PcDpadRows(std::vector<HelpRow>& g, const Bindings& b, const std::string& n
 
 // AzaharVR lightgun: the shot past the screen, under the triggers' rows.
 void ReloadRow(std::vector<HelpRow>& g, const Bindings& b) {
-    if (b.has.light_gun) {
+    if (b.has.light_gun && b.has.gun_pedal) {
+        Row(g, "Trigger of the Other Hand", kPedal);
+    } else if (b.has.light_gun) {
         Row(g, "Trigger, Aimed Past the Screen", kReload);
     }
 }

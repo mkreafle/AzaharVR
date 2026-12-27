@@ -667,6 +667,8 @@ bool LibretroCore::Load(const std::string& rom_path, const CorePaths& paths,
     const auto kind = s.caps.kind;
     s.caps = Common::AltCore::Capabilities::ForSega(kind);
     s.caps.play_space = PlaySpaceOf(FsUtf8(FsPath(rom_path).stem()));
+    s.caps.has_gun_pedal = kind == Common::AltCore::CoreKind::Arcade &&
+                           HasGunPedal(FsUtf8(FsPath(rom_path).stem()));
     s.error.clear();
     missing_files.clear();
     s.options.clear();

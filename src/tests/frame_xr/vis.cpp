@@ -141,6 +141,13 @@ TEST_CASE("FrameXr vis: the help says only what the console has", "[frame_xr][li
         CHECK(ActionFor(konami.game, "Right Trigger") == "Shoot");
         CHECK_FALSE(says(konami.game, "Super Scope"));
         CHECK(says(konami.game, "SNES Start"));
+        // Time Crisis: the other trigger is its pedal, and nothing reloads off the screen
+        Capabilities pedal = arcade_gun;
+        pedal.has_gun_pedal = true;
+        ctx.console = HelpConsole::Of(pedal);
+        const HelpPage crisis = BuildHelp(DefaultHelpBindings(), ctx);
+        CHECK(ActionFor(crisis.game, "Trigger of the Other Hand") == "Pedal (Let Go to Reload)");
+        CHECK_FALSE(says(crisis.game, "Reload (Many Games)"));
         // A DS game keeps its second screen, without the Full modes
         ctx.console = HelpConsole::Of(Capabilities::ForNDS());
         const HelpPage ds = BuildHelp(DefaultHelpBindings(), ctx);
