@@ -233,6 +233,10 @@ add_library(frame_xr STATIC EXCLUDE_FROM_ALL
     vis/town_renderer.h
     vis/scene_3d.h
     vis/scene_kit.h
+    vis/scene_concert.cpp
+    vis/scene_hangar.cpp
+    vis/scene_jungle.cpp
+    vis/scene_lobby.cpp
     vis/scenes_night.cpp
     vis/scenes_wide.cpp
     vis/town_scene.cpp

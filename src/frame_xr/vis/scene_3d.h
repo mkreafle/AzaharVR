@@ -53,6 +53,17 @@ struct TownMesh {
     std::vector<uint32_t> indices;
 };
 
+/// The ways one can look, in a square of kLookCells a side (an octahedron folded open).
+inline constexpr int kLookCells = 24;
+
+/// What a scene's gloss reads: worked out once a picture, not for each of its pixels.
+struct SceneLamps {
+    std::array<std::array<float, 4>, 32> rows{}; ///< `lamps`
+    /// `near_lamps(dir)`: a bit for each lamp that may be seen that way. Row by row.
+    std::array<uint32_t, kLookCells * kLookCells> near_lamps{};
+};
+static_assert(sizeof(SceneLamps) == (32 + kLookCells * kLookCells / 4) * 16);
+
 /// A scene's light and air; colours in linear light.
 struct SceneLook {
     using V3 = std::array<float, 3>;
@@ -69,16 +80,26 @@ struct SceneLook {
     float fog_thick = 1.05f, fog_height = 0.45f; ///< 0 thick: no fog in this scene
     V3 haze{0.60f, 0.27f, 0.13f};
     float haze_rate = 0.011f; ///< a metre
+    float clouds = 0.0f; ///< in the sky, 0 to 1
     /// GLSL: `p` is where the corner is, `kind` its light's fourth number, `t` seconds up to 1000,
     /// so what comes round does it in a part of that.
     const char* move = "";
+    /// GLSL, for what changes in place: `light`, `uv`, and `p`, `kind` and `t` as above.
+    const char* change = "";
+    /// GLSL: vec3 gloss(vec3 c, vec3 at, vec3 dir, vec3 n, int tile, vec2 uv, float t), for each
+    /// pixel: its colour, where it is, the way it is looked at and its side. Empty: none.
+    const char* gloss = "";
+    /// Fills them for `t` and the place between the eyes; none: the gloss has no such numbers.
+    void (*lamps)(float t, const V3& eye, SceneLamps& to) = nullptr;
+    bool smooth = false; ///< textures drawn as pictures, not as large pixels
 };
 
 struct Scene3d {
     TownMesh mesh;
-    /// kTownTextures pictures of kTownTileSize square, RGBA8 (sRGB), one after the other.
+    /// kTownTextures pictures of tile_size square, RGBA8 (sRGB), one after the other.
     std::vector<uint8_t> textures;
     SceneLook look;
+    int tile_size = kTownTileSize;
 };
 
 using Common::AltCore::PlaySpace;
@@ -93,5 +114,9 @@ Scene3d MakeDeepSpace();
 Scene3d MakeCity();
 Scene3d MakeZombieIsland();
 Scene3d MakeFairground();
+Scene3d MakeLobby();
+Scene3d MakeHangar();
+Scene3d MakeConcert();
+Scene3d MakeJungle();
 
 } // namespace FrameXr::Vis

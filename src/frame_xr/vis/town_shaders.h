@@ -31,19 +31,17 @@ void main() {
     v_uv = a_uvw.xy;
     v_tile = int(a_uvw.z + 0.5);
     v_light = a_light.rgb * 2.0;
+    change(v_at, v_light, v_uv, int(a_light.a * 255.0 + 0.5), pc.eye.w);
     gl_Position = pc.mvp * vec4(v_at, 1.0);
 }
 )";
 
 inline constexpr const char* kTownFrag = R"(
-layout(set = 0, binding = 0) uniform sampler2DArray u_tiles;
 layout(location = 0) in vec3 v_at;
 layout(location = 1) in vec2 v_uv;
 layout(location = 2) in vec3 v_light;
 layout(location = 3) flat in int v_tile;
 layout(location = 0) out vec4 fragColor;
-
-const float SIZE = 64.0;
 
 vec3 linearToSrgb(vec3 c) {
     c = clamp(c, 0.0, 1.0);
@@ -52,10 +50,14 @@ vec3 linearToSrgb(vec3 c) {
 
 // The large pixels stay sharp, with an edge one screen pixel soft.
 vec4 pixels(vec2 uv, int tile) {
+#if SMOOTH
+    return texture(u_tiles, vec3(uv, float(tile)));
+#else
     vec2 p = uv * SIZE, w = max(fwidth(p), vec2(1e-5));
     vec2 seam = floor(p + 0.5);
     vec2 at = (seam + clamp((p - seam) / w, -0.5, 0.5)) / SIZE;
     return textureGrad(u_tiles, vec3(at, float(tile)), dFdx(uv), dFdy(uv));
+#endif
 }
 
 float clouds(vec2 at) {
@@ -64,10 +66,12 @@ float clouds(vec2 at) {
            texture(u_tiles, vec3(at * 0.19 - vec2(0.010, 0.017) * t, NOISE)).r * 0.35;
 }
 
-// Bands of colour, as few as an old game's, the sun or the moon, and the stars.
+// Bands of colour, as few as an old game's (a smooth scene has none), the sun or the moon, and the stars.
 vec3 sky(vec3 d) {
     float h = clamp((SKY_BELOW ? abs(d.y) : d.y) * 1.5, 0.0, 1.0);
+#if !SMOOTH
     h = floor(h * 14.0 + 0.5) / 14.0;
+#endif
     vec3 c = mix(SKY_0, SKY_1, smoothstep(0.0, 0.22, h));
     c = mix(c, SKY_2, smoothstep(0.18, 0.55, h));
     c = mix(c, SKY_3, smoothstep(0.5, 1.0, h));
@@ -88,6 +92,11 @@ vec3 sky(vec3 d) {
     }
     float s = dot(d, normalize(vec3(pc.sun.x, SUN_HEIGHT, pc.sun.z)));
     c += SUN_GLOW * pow(max(s, 0.0), 24.0);
+    if (CLOUDS > 0.0 && d.y > 0.02) { // thin ones, higher up and slow
+        vec2 at = d.xz / (d.y + 0.25) * 9.0 + pc.eye.w * 0.01;
+        float n = clouds(at) * 0.65 + clouds(at * 2.7 + 9.0) * 0.35;
+        c = mix(c, mix(SKY_0, vec3(1.0), 0.6), CLOUDS * smoothstep(0.17, 0.45, n) * smoothstep(0.02, 0.25, d.y));
+    }
     return mix(c, SUN_DISC, smoothstep(1.0 - SUN_SIZE, 1.0 - SUN_SIZE * 0.9, s));
 }
 
@@ -99,6 +108,11 @@ void main() {
         colour = sky(ray / far_m);
     } else {
         colour = pixels(v_uv, v_tile).rgb * v_light;
+#ifdef HAS_GLOSS
+        vec3 side = normalize(cross(dFdx(v_at), dFdy(v_at)));
+        colour = gloss(colour, v_at, ray / far_m, dot(side, ray) > 0.0 ? -side : side, v_tile, v_uv,
+                       pc.eye.w);
+#endif
         // The air: far things take the evening's colour.
         float air = 1.0 - exp(-far_m * HAZE_RATE);
         colour = mix(colour, HAZE, air);

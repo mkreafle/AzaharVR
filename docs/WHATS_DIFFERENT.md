@@ -48,17 +48,21 @@ With **Chimes** on, each Music Notes shot plays the next note of Ode to Joy.
 
 ## Play spaces
 
-Light gun games can have a scene around the screen: a 3D place you stand in, or flat 8-bit scenery beside the screen. **Play Space** starts with a scene for the games that have their own, and you can pick any scene, or none, for each game. **3D Play Space** switches between 3D and flat, and **Ground Fog** clears the fog. [Play spaces](PLAY_SPACES.md) has pictures of each.
+Light gun games can have a scene around the screen: a 3D place you stand in, or flat 8-bit scenery beside the screen. **Play Space** starts with a scene that suits the game, and you can pick any scene, or none, for each game. **3D Play Space** switches between 3D and flat, and **Ground Fog** clears the fog. [Play spaces](PLAY_SPACES.md) has pictures of each.
 
 | Scene | Games that start with it |
 |---|---|
-| Meadow | Duck Hunt |
-| Old West town | Wild Gunman, Mad Dog McCree I and II, Lethal Enforcers II, Tin Star |
-| Future war | T2 - The Arcade Game, Battle Clash, Metal Combat, Bazooka Blitzkrieg |
+| Meadow | Duck Hunt, Clay Pigeon, Baby Boomer, Yoshi's Safari |
+| Old West town | Wild Gunman, Mad Dog McCree I and II, Lethal Enforcers II, Tin Star, The Lone Ranger, Crossbow, Cheyenne, Showdown |
+| Future war | T2, Battle Clash, Metal Combat, Bazooka Blitzkrieg, Body Count, Steel Gunner, Night Stocker |
 | Deep space | X Zone, To the Earth, Space Gun |
-| City street | Hogan's Alley, Lethal Enforcers, Crime Patrol, Who Shot Johnny Rock, Gumshoe, Snatcher |
-| Zombie island | Corpse Killer, Zombie Raid |
-| Fairground | Point Blank, Barker Bill's Trick Shooting, Shooting Range |
+| City street | Hogan's Alley, Lethal Enforcers, Crime Patrol, Gumshoe, Snatcher, Police Trainer, Lucky & Wild and others |
+| Zombie island | Corpse Killer, Zombie Raid, Beast Busters, Chiller, Crypt Killer and others |
+| Fairground | Point Blank, CarnEvil, Bang!, Zero Point, Shooting Range, Super Scope 6 and others |
+| Jungle outpost | Operation Wolf, Operation Thunderbolt, Mechanized Attack, Jurassic Park, Maximum Force and others |
+| Secret hangar | Area 51, Alien3: The Gun |
+| Rock concert | Revolution X |
+| Theater lobby | Time Crisis, and any light gun game the app does not know |
 
 These settings are behind **Light Gun** on the VR menu's **Main** tab, and in the VR settings of the app's window. They can be set for all games or for one.
 

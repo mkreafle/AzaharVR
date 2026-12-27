@@ -49,6 +49,7 @@ struct TownRenderer::Impl {
     SceneLook look;
     TownMesh mesh;
     std::vector<uint8_t> textures;
+    int tile_size = kTownTileSize;
     std::vector<uint32_t> vert_spv, frag_spv;
     std::thread loader;
     std::atomic<int> load_state{0}; ///< 0 not started, 1 at it, 2 done, 3 failed
@@ -66,7 +67,7 @@ struct TownRenderer::Impl {
     std::vector<vk::ImageView> views;
     std::vector<vk::Framebuffer> framebuffers;
     std::vector<vk::ShaderModule> modules;
-    vk::Buffer vertices, indices;
+    vk::Buffer vertices, indices, lamps;
     vk::Sampler sampler;
     vk::DescriptorSetLayout set_layout;
     vk::DescriptorPool set_pool;
@@ -177,7 +178,8 @@ void TownRenderer::Impl::Load(bool srgb) {
     mesh = std::move(scene.mesh);
     textures = std::move(scene.textures);
     look = scene.look;
-    CompileScene(look, srgb, vert_spv, frag_spv);
+    tile_size = scene.tile_size;
+    CompileScene(look, srgb, vert_spv, frag_spv, tile_size);
     const bool ok = !vert_spv.empty() && !frag_spv.empty();
     LOG_INFO(Frontend, "xr: 3D play space {}: {} triangles in {:.2f} s{}",
              static_cast<int>(space), mesh.indices.size() / 3,
@@ -329,11 +331,14 @@ void TownRenderer::Impl::Setup(Runtime& rt) {
         }));
     }
 
-    const vk::DescriptorSetLayoutBinding tiles{0, vk::DescriptorType::eCombinedImageSampler, 1,
-                                               vk::ShaderStageFlagBits::eFragment};
-    set_layout = device.createDescriptorSetLayout({.bindingCount = 1, .pBindings = &tiles});
-    const vk::DescriptorPoolSize size{vk::DescriptorType::eCombinedImageSampler, 1};
-    set_pool = device.createDescriptorPool({.maxSets = 1, .poolSizeCount = 1, .pPoolSizes = &size});
+    const auto bindings = SceneBindings();
+    set_layout = device.createDescriptorSetLayout(
+        {.bindingCount = static_cast<uint32_t>(bindings.size()), .pBindings = bindings.data()});
+    const std::array<vk::DescriptorPoolSize, 2> sizes{
+        {{vk::DescriptorType::eCombinedImageSampler, 1}, {vk::DescriptorType::eUniformBuffer, 1}}};
+    set_pool = device.createDescriptorPool({.maxSets = 1,
+                                            .poolSizeCount = static_cast<uint32_t>(sizes.size()),
+                                            .pPoolSizes = sizes.data()});
     const vk::PushConstantRange push{
         vk::ShaderStageFlagBits::eVertex | vk::ShaderStageFlagBits::eFragment, 0, sizeof(ScenePush)};
     layout = device.createPipelineLayout({.setLayoutCount = 1,
@@ -368,9 +373,10 @@ void TownRenderer::Impl::Setup(Runtime& rt) {
 }
 
 void TownRenderer::Impl::Upload() {
-    constexpr uint32_t kSize = kTownTileSize, kLevels = kSceneLevels;
+    const auto kSize = static_cast<uint32_t>(tile_size);
+    constexpr uint32_t kLevels = kSceneLevels;
     std::vector<vk::BufferImageCopy> copies;
-    const std::vector<uint8_t> bytes = SceneLevels(textures, copies);
+    const std::vector<uint8_t> bytes = SceneLevels(textures, tile_size, copies);
     const std::size_t vertex_at = bytes.size();
     const std::size_t vertex_n = mesh.vertices.size() * sizeof(TownVertex);
     const std::size_t index_n = mesh.indices.size() * sizeof(uint32_t);
@@ -389,6 +395,7 @@ void TownRenderer::Impl::Upload() {
     const auto into = vk::BufferUsageFlagBits::eTransferDst;
     vertices = Buffer(vertex_n, vk::BufferUsageFlagBits::eVertexBuffer | into, local).first;
     indices = Buffer(index_n, vk::BufferUsageFlagBits::eIndexBuffer | into, local).first;
+    lamps = Buffer(sizeof(SceneLamps), vk::BufferUsageFlagBits::eUniformBuffer | into, local).first;
     const vk::Format format = vk::Format::eR8G8B8A8Srgb;
     const auto layers = static_cast<uint32_t>(kTownTextures);
     const vk::Image image = Image({.imageType = vk::ImageType::e2D,
@@ -424,6 +431,7 @@ void TownRenderer::Impl::Upload() {
                                .descriptorType = vk::DescriptorType::eCombinedImageSampler,
                                .pImageInfo = &info},
         {});
+    PointLamps(device, set, lamps);
 
     cmd.begin({.flags = vk::CommandBufferUsageFlagBits::eOneTimeSubmit});
     const auto barrier = [&](vk::ImageLayout a, vk::ImageLayout b, vk::AccessFlags src,
@@ -471,6 +479,15 @@ void TownRenderer::Impl::Record(const ViewPose& at, uint32_t image, int mode, in
         cmd.resetQueryPool(queries, 0, 2);
         cmd.writeTimestamp(vk::PipelineStageFlagBits::eTopOfPipe, queries, 0);
     }
+    const double seconds = static_cast<double>(now_ns - began_ns) * 1e-9;
+    std::array<ScenePush, 2> push;
+    for (std::size_t e = 0; e < 2; e++) {
+        push[e] = PushFor(ProjectionOf(at.fov[e].angleLeft, at.fov[e].angleRight,
+                                       at.fov[e].angleUp, at.fov[e].angleDown, 0.08f, 260.0f),
+                          ToInput(at.eye[e]), stand, look, mode >= 2, seconds);
+    }
+    const auto middle = [&push](std::size_t i) { return (push[0].eye[i] + push[1].eye[i]) * 0.5f; };
+    WriteLamps(cmd, lamps, look, {middle(0), middle(1), middle(2)}, seconds);
     std::array<vk::ClearValue, 3> clear{};
     clear[0].color = vk::ClearColorValue{std::array<float, 4>{0, 0, 0, 1}};
     clear[1].depthStencil = vk::ClearDepthStencilValue{1.0f, 0};
@@ -483,13 +500,6 @@ void TownRenderer::Impl::Record(const ViewPose& at, uint32_t image, int mode, in
     cmd.bindDescriptorSets(vk::PipelineBindPoint::eGraphics, layout, 0, set, {});
     cmd.bindVertexBuffers(0, vertices, vk::DeviceSize{0});
     cmd.bindIndexBuffer(indices, 0, vk::IndexType::eUint32);
-    const double seconds = static_cast<double>(now_ns - began_ns) * 1e-9;
-    std::array<ScenePush, 2> push;
-    for (std::size_t e = 0; e < 2; e++) {
-        push[e] = PushFor(ProjectionOf(at.fov[e].angleLeft, at.fov[e].angleRight,
-                                       at.fov[e].angleUp, at.fov[e].angleDown, 0.08f, 260.0f),
-                          ToInput(at.eye[e]), stand, look, mode >= 2, seconds);
-    }
     cmd.bindPipeline(vk::PipelineBindPoint::eGraphics, pipeline);
     for (std::size_t e = 0; e < 2; e++) {
         const auto left = static_cast<int32_t>(eye_w * e);

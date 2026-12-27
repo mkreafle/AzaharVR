@@ -779,6 +779,14 @@ Scene3d Make3dScene(PlaySpace space) {
         return MakeZombieIsland();
     case PlaySpace::Fair:
         return MakeFairground();
+    case PlaySpace::Lobby:
+        return MakeLobby();
+    case PlaySpace::Hangar:
+        return MakeHangar();
+    case PlaySpace::Concert:
+        return MakeConcert();
+    case PlaySpace::Jungle:
+        return MakeJungle();
     default:
         return MakeTown();
     }

@@ -112,6 +112,11 @@ public:
         inks[static_cast<std::size_t>(name) % inks.size()] = {static_cast<int>(colours.size()), glow};
         colours.push_back(colour);
     }
+    /// Where an ink's colour is in kPalette.
+    std::array<float, 2> InkAt(char name) const {
+        const int colour = inks[static_cast<std::size_t>(name) % inks.size()].first;
+        return {(static_cast<float>(colour % 8) + 0.5f) / 8.0f, (static_cast<float>(colour / 8) + 0.5f) / 8.0f};
+    }
     /// Small cubes, `size` metres each from the corner `at`: `ink(i, j, k)` is a colour's name, or
     /// 0 for air. Sides that touch are left out, and those of one colour are one.
     template <typename F>
@@ -280,6 +285,24 @@ public:
         return {open / kRays, sun};
     }
 
+    /// The light that comes to `in` on a side that looks along `n`.
+    V3 Lit(const V3& in, const V3& n) const {
+        const auto [open, sun] = See(in, n);
+        const float up = 0.5f + 0.5f * n[1];
+        const V3 sky = look.from_ground * (1.0f - up) + look.from_sky * up;
+        V3 light = sky * (0.12f + 0.88f * open) + look.sunlight * sun;
+        for (const Lamp& lamp : lamps) {
+            const V3 to = lamp.at - in;
+            const float d = std::sqrt(Dot(to, to));
+            const float facing = Dot(to, n) / std::max(d, 0.01f);
+            if (facing > 0.0f && d < lamp.reach * 6.0f && !Blocked(in, to * (1.0f / d), d)) {
+                const float far = d / lamp.reach;
+                light = light + lamp.light * (facing / (1.0f + far * far));
+            }
+        }
+        return light;
+    }
+
     TownMesh Bake() const {
         TownMesh m;
         for (const Quad& q : quads) {
@@ -302,20 +325,7 @@ public:
                                  {}};
                     V3 light{q.glow, q.glow, q.glow};
                     if (q.glow <= 0.0f) {
-                        const auto [open, sun] = See(in, n);
-                        const float up = 0.5f + 0.5f * n[1];
-                        const V3 sky = look.from_ground * (1.0f - up) + look.from_sky * up;
-                        light = sky * (0.12f + 0.88f * open) + look.sunlight * sun;
-                        for (const Lamp& lamp : lamps) {
-                            const V3 to = lamp.at - in;
-                            const float d = std::sqrt(Dot(to, to));
-                            const float facing = Dot(to, n) / std::max(d, 0.01f);
-                            if (facing > 0.0f && d < lamp.reach * 6.0f &&
-                                !Blocked(in, to * (1.0f / d), d)) {
-                                const float far = d / lamp.reach;
-                                light = light + lamp.light * (facing / (1.0f + far * far));
-                            }
-                        }
+                        light = Lit(in, n);
                     }
                     for (std::size_t c = 0; c < 3; c++) {
                         v.light[c] = static_cast<uint8_t>(
@@ -469,11 +479,11 @@ private:
 };
 
 /// Clouds that tile: value noise of three sizes.
-inline float Clouds(int x, int y) {
+inline float Clouds(float x, float y) {
     float sum = 0.0f, part = 0.55f;
     for (int cells = 4; cells <= 16; cells *= 2) {
-        const float fx = static_cast<float>(x) / kN * static_cast<float>(cells);
-        const float fy = static_cast<float>(y) / kN * static_cast<float>(cells);
+        const float fx = x / kN * static_cast<float>(cells);
+        const float fy = y / kN * static_cast<float>(cells);
         const int ix = static_cast<int>(fx), iy = static_cast<int>(fy);
         const auto at = [&](int i, int j) {
             return static_cast<float>(Hash(i % cells + cells * 31, j % cells) % 1024) / 1023.0f;
@@ -495,7 +505,7 @@ inline std::vector<uint8_t> Pages(const std::vector<Rgb>& colours) {
     Page noise(all, TownTile::Noise);
     for (int y = 0; y < kN; y++) {
         for (int x = 0; x < kN; x++) {
-            const int v = static_cast<int>(Clouds(x, y) * 255.0f);
+            const int v = static_cast<int>(Clouds(static_cast<float>(x), static_cast<float>(y)) * 255.0f);
             noise.Dot(x, y, {v, v, v});
         }
     }

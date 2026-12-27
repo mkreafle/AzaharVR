@@ -59,6 +59,10 @@ add_executable(tests
     ../frame_xr/vis/projectile.cpp # AzaharFrame kiuflash
     ../frame_xr/vis/gun_shots.cpp # AzaharVR lightgun
     ../frame_xr/vis/town_scene.cpp
+    ../frame_xr/vis/scene_concert.cpp
+    ../frame_xr/vis/scene_hangar.cpp
+    ../frame_xr/vis/scene_jungle.cpp
+    ../frame_xr/vis/scene_lobby.cpp
     ../frame_xr/vis/scenes_night.cpp
     ../frame_xr/vis/scenes_wide.cpp
     ../frame_xr/vis/play_space.cpp

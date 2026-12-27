@@ -115,7 +115,8 @@ TEST_CASE("Shots: they keep their places, and there are never more than four",
 TEST_CASE("Play Space: the scenery is around the picture, not over it",
           "[frame_xr][lightgun]") {
     const PlaySpace space = GENERATE(PlaySpace::DuckHunt, PlaySpace::OldWest, PlaySpace::FutureWar, PlaySpace::Space,
-                                     PlaySpace::City, PlaySpace::Zombies, PlaySpace::Fair);
+                                     PlaySpace::City, PlaySpace::Zombies, PlaySpace::Fair, PlaySpace::Lobby,
+                                     PlaySpace::Hangar, PlaySpace::Concert, PlaySpace::Jungle);
     const auto art = PlaySpaceArt(space);
     REQUIRE(art.size() == static_cast<std::size_t>(kSpaceArtW * kSpaceArtH) * 4);
     CHECK(PlaySpaceScene(PlaySpace::None, {}).empty());
@@ -125,7 +126,7 @@ TEST_CASE("Play Space: the scenery is around the picture, not over it",
     CHECK(PlaySpaceFor(1, space) == PlaySpace::None);
     CHECK(PlaySpaceFor(static_cast<uint32_t>(space) + 1, PlaySpace::None) == space);
     CHECK(PlaySpaceFor(99, space) == space);
-    CHECK(kPlaySpaceNames.size() == static_cast<std::size_t>(PlaySpace::Fair) + 2);
+    CHECK(kPlaySpaceNames.size() == static_cast<std::size_t>(PlaySpace::Jungle) + 2);
     CHECK(PlaySpaceScene(space, {}).empty());
     for (const float curve : {0.0f, 1.2f, 3.0f}) {
         Input::PanelQuad screen{{{0, 0, 0, 1}, {0, 1.5f, -2.0f}}, 1.6f, 1.2f, true, curve};
@@ -191,35 +192,45 @@ TEST_CASE("Play Space: what drifts under the screen has no end, and nothing else
 TEST_CASE("Play Space: which games have one, by their file's name", "[frame_xr][lightgun]") {
     using FrameCores::PlaySpaceOf;
     for (const char* name : {"Duck Hunt (World)", "duck_hunt",
-                             "Super Mario Bros. + Duck Hunt (USA)"}) {
+                             "Super Mario Bros. + Duck Hunt (USA)", "pc_duckh", "claypign", "Yoshi's Safari (USA)"}) {
         CHECK(PlaySpaceOf(name) == PlaySpace::DuckHunt);
     }
     for (const char* name : {"Wild Gunman (World) (Rev A)", "Mad Dog McCree (U)", "maddog2",
                              "Mad Dog II - The Lost Gold (U)", "Tin Star (USA)",
-                             "Lethal Enforcers II - Gun Fighters (USA)"}) {
+                             "Lethal Enforcers II - Gun Fighters (USA)", "le2u", "pc_wgnmn", "Lone Ranger, The (USA)"}) {
         CHECK(PlaySpaceOf(name) == PlaySpace::OldWest);
     }
     for (const char* name : {"T2 - The Arcade Game (USA)", "T2 ; The Arcade Game", "term2",
-                             "Terminator 2 - The Arcade Game (USA, Europe)"}) {
+                             "Terminator 2 - The Arcade Game (USA, Europe)", "Metal Combat - Falcon's Revenge (USA)", "sgunner2"}) {
         CHECK(PlaySpaceOf(name) == PlaySpace::FutureWar);
     }
     for (const char* name : {"X Zone (Japan, USA)", "X-Zone", "To the Earth (USA)", "spacegun"}) {
         CHECK(PlaySpaceOf(name) == PlaySpace::Space);
     }
     for (const char* name : {"Terminator 2 - Judgment Day (USA)", "Terminator, The (USA)"}) {
-        CHECK(PlaySpaceOf(name) == PlaySpace::None);
+        CHECK(PlaySpaceOf(name) == PlaySpace::Lobby);
     }
-    for (const char* name : {"Lethal Enforcers (USA)", "lethalen", "Hogan's Alley (World)", "Crime Patrol (USA)"}) {
+    for (const char* name : {"Lethal Enforcers (USA)", "lethalen", "Hogan's Alley (World)", "Crime Patrol (USA)", "hogalley", "pc_hgaly", "vsgshoe", "undrfiru"}) {
         CHECK(PlaySpaceOf(name) == PlaySpace::City);
     }
-    for (const char* name : {"Corpse Killer (USA)", "zombraid"}) {
+    for (const char* name : {"Corpse Killer (USA)", "zombraid", "bbusters", "cryptklr"}) {
         CHECK(PlaySpaceOf(name) == PlaySpace::Zombies);
     }
-    for (const char* name : {"ptblank", "Barker Bill's Trick Shooting (USA)", "Shooting Range (USA)"}) {
+    for (const char* name : {"ptblank", "lethalj", "carnevil", "zeropnt2", "Super Scope 6 (USA)", "Barker Bill's Trick Shooting (USA)", "Shooting Range (USA)"}) {
         CHECK(PlaySpaceOf(name) == PlaySpace::Fair);
     }
-    for (const char* name : {"", "Yoshi's Safari (USA)", "area51", "Duck Tales"}) {
-        CHECK(PlaySpaceOf(name) == PlaySpace::None);
+    for (const char* name : {"area51", "area51t", "a51mxr3k", "Area 51", "alien3"}) {
+        CHECK(PlaySpaceOf(name) == PlaySpace::Hangar);
+    }
+    for (const char* name : {"revx", "revxp5", "Revolution X (USA)"}) {
+        CHECK(PlaySpaceOf(name) == PlaySpace::Concert);
+    }
+    for (const char* name : {"opwolf", "opwolf3u", "Operation Wolf (USA) (Rev 0A)", "Operation Thunderbolt (USA)", "combat", "jpark"}) {
+        CHECK(PlaySpaceOf(name) == PlaySpace::Jungle);
+    }
+    // One that is not in the lists waits in the lobby
+    for (const char* name : {"", "timecris", "Hunt for Red October, The (USA)", "Duck Tales"}) {
+        CHECK(PlaySpaceOf(name) == PlaySpace::Lobby);
     }
 }
 

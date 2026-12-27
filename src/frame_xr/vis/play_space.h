@@ -22,9 +22,10 @@ namespace FrameXr::Vis {
 using Common::AltCore::PlaySpace;
 
 /// The setting's values, by the names both menus show: new ones go at the end.
-inline constexpr std::array<const char*, 9> kPlaySpaceNames{
+inline constexpr std::array<const char*, 13> kPlaySpaceNames{
     "Automatic",  "Off",         "Meadow",        "Old West Town", "Future War",
-    "Deep Space", "City Street", "Zombie Island", "Fairground"};
+    "Deep Space", "City Street", "Zombie Island", "Fairground",
+    "Theater Lobby", "Secret Hangar", "Rock Concert", "Jungle Outpost"};
 
 /// What the setting shows in a game whose own play space is `own`: after Automatic and Off, the
 /// names are in PlaySpace's order.
@@ -35,7 +36,7 @@ constexpr PlaySpace PlaySpaceFor(uint32_t setting, PlaySpace own) {
 
 /// Ground Fog shows in its 3D place (scene_3d.h; Settings::values.vr_gun_play_space_fog).
 constexpr bool HasGroundFog(PlaySpace space) {
-    return space != PlaySpace::None && space != PlaySpace::Space;
+    return space != PlaySpace::None && space != PlaySpace::Space && space != PlaySpace::Lobby;
 }
 
 constexpr int kSpaceArtW = 768;

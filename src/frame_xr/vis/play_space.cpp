@@ -220,8 +220,8 @@ void Boards(Sheet& s, const Cell& c, int x, int y, int w, int h, Rgb body, Rgb d
 }
 
 void Write(Sheet& s, const Cell& c, int x, int y, std::string_view text, Rgb col) {
-    static constexpr std::string_view kLetters = "ABIJLNOS";
-    static constexpr std::array<std::array<uint8_t, 7>, 8> kRows{{
+    static constexpr std::string_view kLetters = "ABIJLNOSCDEPR";
+    static constexpr std::array<std::array<uint8_t, 7>, 13> kRows{{
         {0b01110, 0b10001, 0b10001, 0b11111, 0b10001, 0b10001, 0b10001},
         {0b11110, 0b10001, 0b10001, 0b11110, 0b10001, 0b10001, 0b11110},
         {0b01110, 0b00100, 0b00100, 0b00100, 0b00100, 0b00100, 0b01110},
@@ -230,6 +230,11 @@ void Write(Sheet& s, const Cell& c, int x, int y, std::string_view text, Rgb col
         {0b10001, 0b11001, 0b10101, 0b10101, 0b10011, 0b10001, 0b10001},
         {0b01110, 0b10001, 0b10001, 0b10001, 0b10001, 0b10001, 0b01110},
         {0b01111, 0b10000, 0b10000, 0b01110, 0b00001, 0b00001, 0b11110},
+        {0b01110, 0b10001, 0b10000, 0b10000, 0b10000, 0b10001, 0b01110},
+        {0b11110, 0b10001, 0b10001, 0b10001, 0b10001, 0b10001, 0b11110},
+        {0b11111, 0b10000, 0b10000, 0b11110, 0b10000, 0b10000, 0b11111},
+        {0b11110, 0b10001, 0b10001, 0b11110, 0b10000, 0b10000, 0b10000},
+        {0b11110, 0b10001, 0b10001, 0b11110, 0b10100, 0b10010, 0b10001},
     }};
     for (const char letter : text) {
         const auto& rows = kRows[kLetters.find(letter)];
@@ -1073,6 +1078,576 @@ void DrawFairWay(Sheet& s, const Cell& c, int top, bool bunting) {
     }
 }
 
+// ---- The theater lobby ----
+
+constexpr Rgb kLobbyInk{24, 16, 40}, kVelvet{212, 32, 52}, kVelvetDark{136, 16, 44}, kBrass{228, 172, 80}, kBrassDark{148, 96, 44},
+    kNeonPink{255, 96, 184}, kNeonCyan{88, 224, 252}, kButter{255, 226, 140}, kCarpetInk{32, 22, 64}, kJade{88, 208, 112};
+
+/// A sign on a dark board, its letters in tubes that glow.
+void DrawNeon(Sheet& s, const Cell& c, std::string_view text, Rgb col) {
+    s.Framed(c, 1, 1, c.w - 2, c.h - 2, kBrassDark, kLobbyInk);
+    const int x = (c.w - static_cast<int>(text.size()) * 6 + 1) / 2, y = (c.h - 7) / 2;
+    for (int j = -2; j < 9; j++) {
+        for (int i = -2; i < static_cast<int>(text.size()) * 6 + 1; i++) {
+            s.Haze(c, x + i, y + j, col, 0.2f);
+        }
+    }
+    Write(s, c, x, y, text, col);
+    for (int i = 2; i < c.w - 2; i += 4) { // bulbs
+        s.Dot(c, i, 1, kButter);
+        s.Dot(c, i, c.h - 2, kButter);
+    }
+}
+
+void DrawPopcorn(Sheet& s, const Cell& c) {
+    const int w = c.w;
+    for (int y = 1; y < 9; y++) { // its roof
+        s.Box(c, 9 - y, y, w - 18 + 2 * y, 1, y == 1 || y == 8 ? kLobbyInk : y == 7 ? kBrass : kVelvet);
+    }
+    s.Framed(c, 3, 9, w - 6, 27, kLobbyInk, kButter);
+    s.Box(c, 4, 9, 2, 26, kBrass);
+    s.Box(c, w - 6, 9, 2, 26, kBrassDark);
+    s.Box(c, w / 2, 9, 1, 4, kIron);
+    s.Framed(c, w / 2 - 5, 13, 11, 6, kLobbyInk, kIronLight);
+    for (int y = 19; y < 35; y++) {
+        for (int x = 6; x < w - 6; x++) {
+            const float top = 26.0f + static_cast<float>(std::abs(x - w / 2)) * 0.25f;
+            const int n = (x * 5 + y * 3) % 7;
+            if (static_cast<float>(y) > top) {
+                s.Dot(c, x, y, n < 3 ? kWhite : n == 3 ? kBrass : kCream);
+            } else if ((x * 7 + y * 11) % 23 == 0) {
+                s.Box(c, x, y, 2, 1, kWhite);
+            }
+        }
+    }
+    s.Framed(c, 1, 35, w - 2, c.h - 35, kLobbyInk, kVelvet);
+    for (int x = 4; x < w - 4; x += 6) {
+        s.Box(c, x, 37, 3, c.h - 39, kWhite);
+    }
+    s.Box(c, 2, 36, w - 4, 1, kBrass);
+}
+
+/// The counter: sweets in a lit case, a cup and a bucket on it.
+void DrawCounter(Sheet& s, const Cell& c) {
+    constexpr int kTop = 17;
+    s.Framed(c, 5, 5, 9, kTop - 4, kLobbyInk, kFairBlue); // a cup and its straw
+    s.Box(c, 6, 9, 7, 4, kWhite);
+    s.Box(c, 4, 4, 11, 2, kWhite);
+    s.Box(c, 10, 1, 1, 4, kVelvet);
+    s.Clumps(c, std::array<Blob, 3>{{{22, 6, 3}, {27, 5, 3}, {31, 7, 3}}}, kBrassDark, kButter, kWhite);
+    for (int y = 8; y < kTop; y++) {
+        for (int x = 19 + (y - 8) / 4; x < 35 - (y - 8) / 4; x++) {
+            s.Dot(c, x, y, x / 2 % 2 ? kWhite : kVelvet);
+        }
+    }
+    s.Framed(c, 1, kTop, c.w - 2, c.h - kTop, kLobbyInk, kButter);
+    s.Box(c, 1, kTop, c.w - 2, 3, kBrass);
+    s.Box(c, 1, kTop + 3, c.w - 2, 1, kNeonCyan);
+    const std::array<Rgb, 5> sweets{kFairPink, kFairBlue, kJade, kVelvet, kFairGold};
+    for (int row = 0; row < 2; row++) {
+        const int y = kTop + 6 + row * 10;
+        for (int x = 4, i = row * 2; x + 6 < c.w - 2; x += 8, i++) {
+            s.Framed(c, x, y, 7, 8, kLobbyInk, sweets[static_cast<std::size_t>(i % 5)]);
+            s.Box(c, x + 2, y + 3, 3, 2, kWhite);
+        }
+        s.Box(c, 2, y + 8, c.w - 4, 1, kIronLight);
+    }
+    s.Box(c, 2, c.h - 7, c.w - 4, 6, kVelvetDark);
+}
+
+/// An arcade cabinet; `game`: what is on its screen.
+void DrawCabinet(Sheet& s, const Cell& c, Rgb body, Rgb trim, int game) {
+    const int w = c.w;
+    s.Framed(c, 1, 1, w - 2, c.h - 1, kLobbyInk, body);
+    s.Box(c, 2, 2, 2, c.h - 3, trim);
+    s.Box(c, w - 4, 2, 2, c.h - 3, trim);
+    s.Framed(c, 3, 3, w - 6, 9, kLobbyInk, trim); // its lit name
+    for (int x = 6; x < w - 7; x++) {
+        s.Box(c, x, 6, 1, 3, x % 5 == 0 ? trim : kWhite);
+    }
+    s.Framed(c, 4, 14, w - 8, 23, kIron, kLobbyInk);
+    for (int y = 16; y < 35; y++) {
+        for (int x = 6; x < w - 6; x++) {
+            const int u = x - 6, v = y - 16;
+            Rgb col = kLobbyInk;
+            if (game == 0) { // visitors and a ship
+                if (v < 11 && v % 4 < 2 && u % 5 < 3 && u > 1 && !(v % 4 == 1 && u % 5 == 1)) {
+                    col = v < 4 ? kNeonPink : v < 8 ? kNeonCyan : kJade;
+                } else if ((v == 17 && std::abs(u - 8) < 3) || (v == 16 && u == 8)) {
+                    col = kWhite;
+                } else if (u == 8 && v > 11 && v < 14) {
+                    col = kFairGold;
+                }
+            } else { // targets
+                col = v > 13 ? kJade : kFairBlue;
+                for (const auto& [tx, ty] : {std::array{5, 5}, std::array{13, 9}}) {
+                    const int d = (u - tx) * (u - tx) + (v - ty) * (v - ty);
+                    if (d < 14) {
+                        col = d < 2 || d > 6 ? kVelvet : kWhite;
+                    }
+                }
+            }
+            s.Dot(c, x, y, col);
+        }
+    }
+    s.Framed(c, 1, 39, w - 2, 8, kLobbyInk, kIron); // stick and buttons
+    s.Box(c, 7, 37, 1, 5, kIronLight);
+    s.Box(c, 6, 36, 3, 3, kVelvet);
+    for (int i = 0; i < 3; i++) {
+        s.Box(c, w / 2 + 1 + i * 3, 42, 2, 2, i == 0 ? kFairGold : i == 1 ? kNeonCyan : kNeonPink);
+    }
+    s.Framed(c, w / 2 - 5, 52, 10, 11, kLobbyInk, kIron);
+    s.Box(c, w / 2 - 3, 55, 2, 3, kVelvet);
+    s.Box(c, w / 2 + 1, 55, 2, 3, kVelvet);
+}
+
+void DrawCarpet(Sheet& s, const Cell& c, int top) {
+    const std::array<Rgb, 4> bits{kNeonPink, kNeonCyan, kFairGold, kJade};
+    for (int y = top; y < c.h; y++) {
+        for (int x = 0; x < c.w; x++) {
+            const int n = x * 11 + y * 17;
+            s.Dot(c, x, y, y == top ? kBrass : n % 37 == 0 ? bits[static_cast<std::size_t>((x / 5 + y) % 4)] : kCarpetInk);
+        }
+    }
+    for (int x = 3; x + 7 < c.w; x += 17) { // squiggles
+        const Rgb col = bits[static_cast<std::size_t>(x / 17 % 4)];
+        for (int i = 0; i < 7; i++) {
+            s.Dot(c, x + i, top + 4 + (i % 4 < 2 ? i % 2 : 2 - i % 2), col);
+        }
+    }
+}
+
+/// Velvet ropes between brass posts.
+void DrawRopes(Sheet& s, const Cell& c, int foot) {
+    constexpr int kEvery = 28;
+    for (int x = 1; x < c.w - 1; x++) {
+        const float t = static_cast<float>((x + kEvery / 2 - 1) % kEvery) / static_cast<float>(kEvery);
+        const int y = 4 + static_cast<int>(4.0f * 5.0f * t * (1.0f - t));
+        s.Dot(c, x, y, kVelvet);
+        s.Dot(c, x, y + 1, kVelvetDark);
+    }
+    for (int x = kEvery / 2 + 1; x < c.w; x += kEvery) {
+        s.Box(c, x - 1, 3, 2, foot - 3, kBrass);
+        s.Box(c, x, 4, 1, foot - 4, kBrassDark);
+        s.Box(c, x - 2, 2, 4, 2, kButter);
+        s.Box(c, x - 3, foot, 6, 1, kBrass);
+    }
+}
+
+// ---- The secret hangar ----
+
+constexpr Rgb kGlowGreen{120, 252, 136}, kTankGreen{32, 136, 88}, kTankLight{72, 196, 124}, kPaleSkin{20, 56, 52}, kPlate{124, 136, 148},
+    kPlateDark{76, 88, 104}, kConcrete{104, 108, 116}, kConcreteDark{76, 80, 90}, kAlarm{252, 64, 48}, kArmyGreen{88, 104, 64};
+
+/// A red lamp that goes round, with its light on both sides.
+void DrawAlarm(Sheet& s, const Cell& c) {
+    const int m = c.w / 2;
+    for (int y = 0; y < c.h; y++) {
+        for (int x = 0; x < c.w; x++) {
+            const float dx = static_cast<float>(std::abs(x - m)), dy = static_cast<float>(std::abs(y - 7));
+            if (dy < dx * 0.3f) {
+                s.Haze(c, x, y, kAlarm, 0.5f * (1.0f - dx / static_cast<float>(m)));
+            }
+        }
+    }
+    s.Framed(c, m - 3, 3, 7, 8, kInk, kAlarm);
+    s.Box(c, m - 1, 5, 2, 3, kWhite);
+    s.Framed(c, m - 5, 10, 11, 4, kInk, kIronLight);
+}
+
+/// A tank with someone in it.
+void DrawTank(Sheet& s, const Cell& c) {
+    const int w = c.w, m = w / 2, foot = c.h - 12;
+    for (int y = 10; y < foot; y++) {
+        for (int x = 3; x < w - 3; x++) {
+            const bool edge = x < 5 || x >= w - 5;
+            s.Dot(c, x, y, x == 3 || x == w - 4 ? kInk : edge ? kTankLight : (x * 5 + y * 3) % 31 == 0 ? kGlowGreen : kTankGreen);
+        }
+        s.Dot(c, 7, y, y % 9 < 6 ? kGlowGreen : kTankLight);
+    }
+    const auto oval = [&](float x, float y, float rx, float ry, Rgb col) {
+        for (int j = static_cast<int>(y - ry); j <= static_cast<int>(y + ry); j++) {
+            for (int i = static_cast<int>(x - rx); i <= static_cast<int>(x + rx); i++) {
+                if (std::hypot((static_cast<float>(i) - x) / rx, (static_cast<float>(j) - y) / ry) <= 1.0f) {
+                    s.Dot(c, i, j, col);
+                }
+            }
+        }
+    };
+    const auto mid = static_cast<float>(m);
+    oval(mid, 25, 9, 7, kPaleSkin);
+    oval(mid, 30, 5, 5, kPaleSkin);
+    oval(mid, 41, 4, 8, kPaleSkin);
+    for (const int side : {-1, 1}) { // arms and legs
+        for (int k = 0; k < 9; k++) {
+            s.Box(c, m + side * (4 + k / 3) - 1, 37 + k, 2, 1, kPaleSkin);
+            s.Box(c, m + side * (2 + (k < 5 ? k / 2 : 2)) - 1, 47 + k, 2, 1, kPaleSkin);
+        }
+        s.Box(c, m + side * 5 - 1, 26, 3, 2, kFairGold);
+    }
+    s.Box(c, m - 1, 20, 3, 2, kFairGold);
+    s.Framed(c, 1, 2, w - 2, 9, kInk, kPlate);
+    s.Box(c, 2, 8, w - 4, 1, kPlateDark);
+    s.Framed(c, 1, foot, w - 2, 12, kInk, kPlateDark);
+    s.Box(c, 3, foot + 3, w - 6, 2, kGlowGreen);
+}
+
+void DrawConsole(Sheet& s, const Cell& c) {
+    s.Framed(c, 1, 1, c.w - 2, 24, kInk, kPlateDark);
+    s.Framed(c, 4, 4, c.w - 8, 18, kInk, kInk);
+    for (int x = 6; x < c.w - 6; x++) { // a pulse
+        const int in = (x - 6) % 14;
+        const int y = in == 5 ? 8 : in == 6 ? 17 : in == 7 ? 11 : 13;
+        s.Box(c, x, y, 1, 2, kGlowGreen);
+    }
+    s.Framed(c, 1, 24, c.w - 2, c.h - 24, kInk, kPlate);
+    const std::array<Rgb, 4> lamps{kAlarm, kFairGold, kGlowGreen, kNeonCyan};
+    for (int x = 4, i = 0; x + 3 < c.w - 3; x += 5, i++) {
+        s.Box(c, x, 28, 3, 2, lamps[static_cast<std::size_t>(i % 4)]);
+        s.Box(c, x, 33, 3, 2, lamps[static_cast<std::size_t>((i * 3 + 1) % 4)]);
+    }
+    s.Box(c, 2, 38, c.w - 4, 1, kPlateDark);
+}
+
+/// The saucer, on one side, with a hole in it.
+void DrawSaucer(Sheet& s, const Cell& c) {
+    const float mx = static_cast<float>(c.w) * 0.5f, my = static_cast<float>(c.h) * 0.5f, r = mx - 3.0f;
+    const float ca = std::cos(0.24f), sa = std::sin(0.24f);
+    const auto in = [&](int x, int y) { // 0 none, 1 dome, 2 above, 3 below, 4 the rim
+        const float dx = static_cast<float>(x) - mx, dy = static_cast<float>(y) - my, a = dx * ca + dy * sa, b = dy * ca - dx * sa;
+        if (std::abs(b) < 1.6f && std::abs(a) < r) {
+            return 4;
+        }
+        if (b < 0.0f && b > -10.0f * (1.0f - a * a / (r * r))) {
+            return 2;
+        }
+        if (b > 0.0f && b < 8.0f * (1.0f - a * a / (r * r))) {
+            return 3;
+        }
+        return b <= -6.0f && std::hypot(a / 13.0f, (b + 8.0f) / 11.0f) < 1.0f ? 1 : 0;
+    };
+    for (int y = 0; y < c.h; y++) {
+        for (int x = 0; x < c.w; x++) {
+            const int what = in(x, y);
+            if (what == 0) {
+                continue;
+            }
+            const float dx = static_cast<float>(x) - mx, dy = static_cast<float>(y) - my;
+            const float a = dx * ca + dy * sa, b = dy * ca - dx * sa;
+            Rgb col = what == 1 ? (a < -4.0f && b < -11.0f ? kGlowGreen : kTankLight) : what == 2 ? (b < -6.0f ? kIronLight : kPlate) : what == 3 ? kPlateDark : kIronLight;
+            if (what == 4 && static_cast<int>(a + 100.0f) % 8 < 3) {
+                col = static_cast<int>(a + 100.0f) / 8 % 3 == 0 ? kAlarm : kNeonCyan;
+            }
+            const float hole = std::hypot((a - 14.0f) / 7.0f, (b + 3.5f) / 3.8f) + ((x + y) % 3 == 0 ? 0.15f : 0.0f);
+            if (what == 2 && hole < 1.0f) {
+                col = hole < 0.55f ? kGlowGreen : kInk;
+            }
+            if (in(x - 1, y) == 0 || in(x + 1, y) == 0 || in(x, y - 1) == 0 || in(x, y + 1) == 0) {
+                col = kInk;
+            }
+            s.Dot(c, x, y, col);
+        }
+    }
+}
+
+void DrawArmyCrate(Sheet& s, const Cell& c, bool army) {
+    s.Framed(c, 1, 1, c.w - 2, c.h - 1, kInk, army ? kArmyGreen : kPlank);
+    s.Box(c, 2, 2, c.w - 4, 2, army ? kLeaf : kBarkLight);
+    s.Box(c, 2, c.h - 5, c.w - 4, 1, kInk);
+    for (int x = 7; x < c.w - 3 && !army; x += 6) {
+        s.Box(c, x, 4, 1, c.h - 9, kPlankDark);
+    }
+    if (army) { // a star
+        const int m = c.w / 2, y = c.h / 2;
+        s.Box(c, m - 1, y - 4, 2, 8, kWhite);
+        s.Box(c, m - 4, y - 2, 8, 2, kWhite);
+        s.Box(c, m - 3, y, 6, 2, kWhite);
+    }
+}
+
+void DrawConcrete(Sheet& s, const Cell& c, int top, bool stripes) {
+    for (int y = top; y < c.h; y++) {
+        for (int x = 0; x < c.w; x++) {
+            const int in = y - top;
+            Rgb col = in == 0 ? kIronLight : (x * 7 + y * 13) % 31 == 0 || x % 29 == 0 ? kConcreteDark : kConcrete;
+            if (stripes && in > 0 && in < 5) {
+                col = (x + y) % 8 < 4 ? kFairGold : kInk;
+            }
+            s.Dot(c, x, y, col);
+        }
+    }
+}
+
+// ---- The jungle outpost ----
+
+constexpr Rgb kCanvasBag{212, 184, 128}, kCanvasBagDark{140, 112, 72}, kStraw{220, 172, 88}, kStrawDark{152, 104, 48}, kTemple{156, 156, 128}, kTempleDark{88, 96, 76};
+
+/// From its foot in the middle to a crown as wide as the cell.
+void DrawPalm(Sheet& s, const Cell& c, int lean) {
+    const int cx = c.w / 2, top = 17;
+    for (int y = top; y < c.h; y++) {
+        const int in = lean * (c.h - y) * (c.h - y) / (c.h * c.h), x = cx + in, w = y > c.h - 6 ? 7 : 5;
+        s.Box(c, x - w / 2, y, w, 1, kBarkDark);
+        s.Box(c, x - w / 2 + 1, y, w - 2, 1, (y / 3) % 2 ? kBark : kBarkLight);
+    }
+    const float x0 = static_cast<float>(cx + lean), far = static_cast<float>(c.w) * 0.5f - 2.0f;
+    for (const auto& [reach, up, down] : {std::array{1.0f, 13.0f, 12.0f}, std::array{0.72f, 5.0f, 24.0f}, std::array{0.80f, 25.0f, 15.0f}, std::array{0.35f, 3.0f, 26.0f}}) {
+        for (const float side : {-1.0f, 1.0f}) { // a frond: up, then over, its leaves hanging
+            const int steps = static_cast<int>(far * reach);
+            for (int i = 0; i <= steps; i++) {
+                const float t = static_cast<float>(i) / static_cast<float>(steps);
+                const int x = static_cast<int>(x0 + side * far * reach * t);
+                const int y = top + static_cast<int>(-up * t + (up + down * 0.55f) * t * t);
+                const int leaf = static_cast<int>(8.0f * (1.0f - t * t)) - i % 3;
+                s.Box(c, x, y, 1, std::max(leaf, 1), kLeaf);
+                s.Dot(c, x, y + std::max(leaf, 1), kDark);
+                s.Dot(c, x, y, i % 4 == 3 ? kLeaf : kLight);
+                s.Dot(c, x, y - 1, kDark);
+            }
+        }
+    }
+    for (const int d : {-4, 1}) {
+        s.Framed(c, cx + lean + d, top + 2, 5, 5, kInk, kBark);
+    }
+}
+void DrawLookout(Sheet& s, const Cell& c) {
+    const int m = c.w / 2;
+    for (int i = 0; i < 9; i++) { // a roof of straw
+        const int half = 3 + i * (m - 4) / 8;
+        s.Box(c, m - half, 2 + i, half * 2, 1, kInk);
+        for (int x = m - half + 1; x < m + half - 1; x++) {
+            s.Dot(c, x, 2 + i, (x * 3 + i * 5) % 7 < 2 ? kStrawDark : kStraw);
+        }
+    }
+    s.Box(c, 2, 11, c.w - 4, 1, kInk);
+    for (const int x : {5, c.w - 8}) {
+        s.Framed(c, x, 11, 3, 16, kInk, kPlank);
+    }
+    s.Framed(c, 3, 23, c.w - 6, 11, kInk, kPlank);
+    for (int x = 7; x < c.w - 4; x += 5) {
+        s.Box(c, x, 24, 1, 9, kPlankDark);
+    }
+    s.Framed(c, m - 4, 17, 8, 7, kInk, kFairGold); // its lamp
+    s.Box(c, m - 2, 19, 3, 3, kWhite);
+    for (int j = 34; j < c.h; j++) {
+        const int out = (j - 34) * 3 / (c.h - 34), t = (j - 34) % 18, in = (c.w - 14) * t / 18;
+        s.Box(c, 6 + in, j, 2, 1, kPlankDark);
+        s.Box(c, c.w - 8 - in, j, 2, 1, kPlankDark);
+        for (const int x : {5 - out, c.w - 9 + out}) {
+            s.Box(c, x, j, 4, 1, kInk);
+            s.Box(c, x + 1, j, 2, 1, kPlank);
+        }
+    }
+}
+void DrawTemple(Sheet& s, const Cell& c) {
+    const int m = c.w / 2, steps = 5, high = (c.h - 14) / steps;
+    s.Framed(c, m - 9, 3, 18, 13, kInk, kTemple);
+    s.Box(c, m - 11, 2, 22, 3, kInk);
+    s.Box(c, m - 10, 3, 20, 1, kTemple);
+    s.Box(c, m - 3, 8, 6, 8, kInk);
+    for (int i = 0; i < steps; i++) {
+        const int half = 13 + i * (m - 14) / (steps - 1), y = 14 + i * high;
+        s.Framed(c, m - half, y, half * 2, high + 1, kInk, kTemple);
+        s.Box(c, m - half + 1, y + 1, half * 2 - 2, 1, kBone);
+        for (int x = m - half + 4 + i % 2 * 4; x < m + half - 2; x += 9) {
+            s.Box(c, x, y + 2, 1, high - 2, kTempleDark);
+        }
+        for (int x = m - half + 1; x < m + half - 1; x++) { // moss
+            if ((x * 7 + i * 5) % 11 < 4) {
+                s.Box(c, x, y + 1, 1, 2 + (x * 3 + i) % 4, x % 3 ? kMoss : kMossLight);
+            }
+        }
+    }
+    for (int y = 15; y < c.h; y++) {
+        s.Box(c, m - 6, y, 12, 1, kInk);
+        s.Box(c, m - 5, y, 10, 1, y % 3 ? kTemple : kTempleDark);
+    }
+}
+void DrawHut(Sheet& s, const Cell& c) {
+    const int m = c.w / 2;
+    for (const int x : {6, c.w - 10}) {
+        s.Framed(c, x, c.h - 18, 4, 18, kInk, kPlank);
+    }
+    s.Framed(c, 4, 20, c.w - 8, c.h - 34, kInk, kStraw);
+    for (int x = 7; x < c.w - 6; x += 3) {
+        s.Box(c, x, 21, 1, c.h - 36, kStrawDark);
+    }
+    s.Box(c, m - 9, c.h - 32, 10, 18, kInk);
+    s.Framed(c, m + 5, c.h - 30, 8, 7, kPlankDark, kInk);
+    s.Framed(c, 2, c.h - 16, c.w - 4, 4, kInk, kPlank);
+    for (int i = 0; i < 21; i++) {
+        const int half = 3 + i * (m - 4) / 20;
+        s.Box(c, m - half, 2 + i, half * 2, 1, kInk);
+        for (int x = m - half + 1; x < m + half - 1; x++) {
+            s.Dot(c, x, 2 + i, i % 7 == 6 || (x * 5 + i * 3) % 9 < 2 ? kStrawDark : kStraw);
+        }
+    }
+    s.Box(c, 2, 23, c.w - 4, 1, kInk);
+}
+/// Rows of bags, their lowest on the cell's last row.
+void DrawBags(Sheet& s, const Cell& c, int rows) {
+    for (int j = 0; j < rows; j++) {
+        const int y = c.h - 7 - j * 6;
+        for (int x = 1 + j * 6; x + 13 < c.w - j * 6 + 1; x += 12) {
+            s.Box(c, x + 1, y, 11, 7, kInk);
+            s.Box(c, x, y + 1, 13, 5, kInk);
+            s.Box(c, x + 1, y + 1, 11, 5, kCanvasBag);
+            s.Box(c, x + 2, y + 1, 8, 1, kBone);
+            s.Box(c, x + 1, y + 5, 11, 1, kCanvasBagDark);
+            s.Box(c, x + 9, y + 2, 1, 3, kCanvasBagDark);
+        }
+    }
+}
+void DrawFern(Sheet& s, const Cell& c) {
+    const int m = c.w / 2;
+    for (const auto& [reach, up] : {std::pair{m - 2, c.h - 9}, std::pair{m * 2 / 3, c.h - 3}, std::pair{m / 4, c.h - 2}}) {
+        for (const int side : {-1, 1}) {
+            for (int i = 0; i <= reach; i++) {
+                const float t = static_cast<float>(i) / static_cast<float>(reach);
+                const int y = c.h - 2 - static_cast<int>(static_cast<float>(up) * std::sin(t * 2.3f)), x = m + side * i;
+                s.Box(c, x, y, 1, i % 3 == 2 ? 2 : 5, i % 2 ? kLeaf : kLight);
+                s.Dot(c, x, y + (i % 3 == 2 ? 2 : 5), kDark);
+            }
+        }
+    }
+}
+
+// ---- The rock concert ----
+
+constexpr Rgb kBox{40, 36, 52}, kBoxLight{84, 80, 104}, kCone{24, 20, 32}, kNeonViolet{152, 92, 252}, kStageInk{28, 20, 44};
+
+/// Light from a lamp at (x, y) down to `foot`, leaning by `lean` a row.
+void DrawBeam(Sheet& s, const Cell& c, int x, int y, int foot, float lean, Rgb col) {
+    for (int j = y; j < foot; j++) {
+        const float t = static_cast<float>(j - y), mid = static_cast<float>(x) + t * lean, half = 1.0f + t * 0.11f;
+        for (int i = static_cast<int>(mid - half); i <= static_cast<int>(mid + half); i++) {
+            s.Haze(c, i, j, col, 0.42f * (1.0f - t / static_cast<float>(foot - y) * 0.75f));
+        }
+    }
+    s.Framed(c, x - 3, y - 4, 7, 5, kInk, kBoxLight);
+    s.Box(c, x - 1, y, 3, 1, kWhite);
+}
+void DrawRig(Sheet& s, const Cell& c, int y) {
+    for (int x = 1; x < c.w - 1; x++) {
+        s.Dot(c, x, y, kIronLight);
+        s.Dot(c, x, y + 5, kIron);
+        const int in = x % 10;
+        s.Dot(c, x, y + (in < 5 ? in : 10 - in), kIron);
+    }
+}
+void DrawSpeaker(Sheet& s, const Cell& c, Rgb glow) {
+    s.Framed(c, 1, 1, c.w - 2, c.h - 1, kInk, kBox);
+    s.Box(c, 2, 2, c.w - 4, 1, kBoxLight);
+    const float mx = static_cast<float>(c.w) * 0.5f - 0.5f, my = static_cast<float>(c.h) * 0.5f, r = std::min(mx, my) - 2.5f;
+    for (int y = 0; y < c.h; y++) {
+        for (int x = 0; x < c.w; x++) {
+            const float d = std::hypot(static_cast<float>(x) - mx, static_cast<float>(y) - my);
+            if (d < r) {
+                s.Dot(c, x, y, d > r - 1.5f ? kIronLight : d < r * 0.32f ? glow : d > r * 0.7f ? kCone : kBoxLight);
+            }
+        }
+    }
+}
+/// The band's beast in lamps.
+void DrawLlamaScreen(Sheet& s, const Cell& c) {
+    static constexpr std::array<std::string_view, 15> kRows{
+        "...........#..#...", "...........#..##..", "..........##..##..", "......##########..", "...#############..", "..#ooooooooo####..",
+        "################..", "################..", ".####..#########..", "..........#######.", "..........#######.", "..........########",
+        "...........#######", "...........#######", "...........#######"};
+    s.Framed(c, 1, 1, c.w - 2, c.h - 1, kInk, kStageInk);
+    for (int x = 3, i = 0; x + 2 < c.w - 2; x += 3, i++) { // bars behind
+        const int h = 4 + (i * 7 + i * i * 3) % 13;
+        for (int k = 0; k < h; k += 2) {
+            s.Box(c, x, c.h - 4 - k, 2, 1, k < 5 ? kNeonCyan : k < 9 ? kNeonViolet : kNeonPink);
+        }
+    }
+    const int x0 = (c.w - 18) / 2 + 3, y0 = 4;
+    for (std::size_t j = 0; j < kRows.size(); j++) {
+        for (std::size_t i = 0; i < kRows[j].size(); i++) {
+            if (const char k = kRows[j][i]; k != '.') {
+                s.Dot(c, x0 + static_cast<int>(i), y0 + static_cast<int>(j), k == 'o' ? kNeonPink : kWhite);
+            }
+        }
+    }
+    for (int i = 0; i < 10; i++) { // its eyes' rays
+        s.Dot(c, x0 - i, y0 + 5 - i / 3, kNeonPink);
+        s.Dot(c, x0 - i, y0 + 6 + i / 3, kNeonPink);
+    }
+}
+void DrawGuitar(Sheet& s, const Cell& c, Rgb body) {
+    const int m = c.w / 2, foot = c.h - 6;
+    for (int k = 0; k < 15; k++) { // a V
+        for (const int side : {-1, 1}) {
+            const int x = m + side * (k * 6 / 10);
+            s.Box(c, x - 2, foot - 14 + k, 5, 1, kInk);
+            s.Box(c, x - 1, foot - 14 + k, 3, 1, body);
+        }
+    }
+    s.Box(c, m - 1, 7, 2, foot - 17, kPlankDark);
+    s.Box(c, m - 2, 2, 4, 6, body);
+    for (int y = 10; y < foot - 12; y += 3) {
+        s.Box(c, m - 1, y, 2, 1, kCream);
+    }
+    s.Box(c, m - 2, foot - 8, 4, 1, kIronLight);
+    s.Box(c, m - 5, foot + 1, 1, 5, kIron);
+    s.Box(c, m + 5, foot + 1, 1, 5, kIron);
+}
+void DrawAmps(Sheet& s, const Cell& c) {
+    s.Framed(c, 1, 1, c.w - 2, c.h - 1, kInk, kFairGold);
+    s.Box(c, 3, 3, c.w - 6, 7, kBox);
+    s.Box(c, 3, 11, c.w - 6, c.h - 13, kPlankDark);
+    for (int x = 5; x < c.w - 5; x += 3) {
+        s.Dot(c, x, 6, kFairGold);
+    }
+    s.Dot(c, c.w - 5, 6, kAlarm);
+    for (int y = 11; y < c.h - 2; y += 2) {
+        for (int x = 3 + y / 2 % 2; x < c.w - 3; x += 2) {
+            s.Dot(c, x, y, kBox);
+        }
+    }
+}
+/// Put up by who wants no music.
+void DrawNotice(Sheet& s, const Cell& c) {
+    s.Framed(c, 0, 0, 15, 13, kInk, kFairGold);
+    s.Box(c, 2, 2, 11, 3, kInk);
+    for (const auto& [x, w] : {std::pair{3, 4}, std::pair{8, 4}}) {
+        s.Box(c, x, 7, w, 1, kInk);
+        s.Box(c, x, 9, w, 1, kInk);
+    }
+}
+void DrawStageFloor(Sheet& s, const Cell& c, int top) {
+    const std::array<Rgb, 3> lamps{kNeonPink, kNeonCyan, kFairGold};
+    for (int y = top; y < c.h; y++) {
+        for (int x = 0; x < c.w; x++) {
+            const int in = y - top;
+            s.Dot(c, x, y, in == 0 ? kBoxLight : in == 3 && x % 5 == 2 ? lamps[static_cast<std::size_t>(x / 5 % 3)] : x % 17 == 0 ? kInk : kStageInk);
+        }
+    }
+}
+/// Who came to see it, from behind, with their hands up.
+void DrawFans(Sheet& s, const Cell& c) {
+    const std::array<Rgb, 5> shirts{kFairRed, kFairBlue, kNeonViolet, kFairGreen, kBox};
+    const std::array<Rgb, 3> skins{{{232, 184, 152}, {176, 120, 88}, {112, 72, 52}}};
+    for (int row = 0; row < 2; row++) {
+        for (int x = row ? 4 : 9, i = row * 3; x < c.w - 3; x += 10, i++) {
+            const int y = 8 + row * 4 + (i * 5) % 3;
+            const Rgb skin = skins[static_cast<std::size_t>(i * 7 % 3)];
+            s.Box(c, x - 3, y + 3, 7, c.h - y, kInk);
+            s.Box(c, x - 2, y + 4, 5, c.h - y, shirts[static_cast<std::size_t>(i * 3 % 5)]);
+            s.Box(c, x - 1, y - 1, 3, 4, i % 3 ? kBarkDark : kPlank);
+            for (const int side : {-1, 1}) {
+                if (side < 0 && i % 3 == 1) {
+                    continue;
+                }
+                s.Box(c, x + side * 4 - (side < 0 ? 0 : 1), y - 3, 2, 8, skin);
+            }
+            if (i % 3 == 1) {
+                s.Box(c, x + 3, y - 7, 1, 4, i % 2 ? kNeonCyan : kGlowGreen);
+            }
+        }
+    }
+}
+
 /// A point `s` metres to the right of the screen's middle, along it and then along the wings that
 /// go on from its sides towards the player, and the way to the right there.
 struct Spot {
@@ -1206,6 +1781,76 @@ std::vector<uint8_t> PlaySpaceArt(PlaySpace space) {
             DrawFairWay(s, In(panel, 0, panel.h - kGrassH, panel.w, kGrassH), 11, false);
         }
         DrawFairWay(s, kFront, 11, true);
+    } else if (space == PlaySpace::Lobby) {
+        constexpr int kGround = kLeft.h - 8;
+        DrawNeon(s, In(kLeft, 25, 2, 42, 14), "POP", kNeonPink);
+        DrawPopcorn(s, In(kLeft, 3, kGround - 64, 36, 66));
+        DrawCounter(s, In(kLeft, 38, kGround - 46, 47, 48));
+        DrawNeon(s, In(kRight, 16, 2, 54, 14), "ARCADE", kNeonCyan);
+        DrawCabinet(s, In(kRight, 4, kGround - 66, 32, 68), kLobbyInk, kNeonPink, 0);
+        DrawCabinet(s, In(kRight, 45, kGround - 66, 32, 68), kFairBlue, kFairGold, 1);
+        for (const Cell& panel : {kLeft, kRight}) {
+            DrawCarpet(s, In(panel, 0, panel.h - kGrassH, panel.w, kGrassH), 11);
+        }
+        DrawCarpet(s, kFront, 13);
+        DrawRopes(s, kFront, 15);
+    } else if (space == PlaySpace::Hangar) {
+        constexpr int kGround = kLeft.h - 8;
+        DrawAlarm(s, In(kLeft, 2, 1, 44, 16));
+        DrawTank(s, In(kLeft, 47, kGround - 78, 36, 80));
+        DrawTank(s, In(kLeft, 3, kGround - 68, 34, 70));
+        DrawConsole(s, In(kLeft, 24, kGround - 38, 36, 40));
+        DrawAlarm(s, In(kRight, 38, 1, 44, 16));
+        DrawSaucer(s, In(kRight, 2, kGround - 74, 82, 48));
+        DrawArmyCrate(s, In(kRight, 4, kGround - 24, 26, 26), false);
+        DrawArmyCrate(s, In(kRight, 52, kGround - 26, 30, 28), true);
+        DrawArmyCrate(s, In(kRight, 30, kGround - 16, 22, 18), true);
+        for (const Cell& panel : {kLeft, kRight}) {
+            DrawConcrete(s, In(panel, 0, panel.h - kGrassH, panel.w, kGrassH), 11, true);
+        }
+        DrawConcrete(s, kFront, 7, true);
+    } else if (space == PlaySpace::Jungle) {
+        constexpr int kGround = kLeft.h - 8;
+        DrawTemple(s, In(kLeft, 2, kGround - 58, 54, 60));
+        DrawLookout(s, In(kLeft, 50, kGround - 82, 34, 84));
+        DrawPalm(s, In(kLeft, 0, kGround - 84, 40, 86), -4);
+        DrawFern(s, In(kLeft, 30, kGround - 20, 30, 22));
+        DrawArmyCrate(s, In(kLeft, 4, kGround - 18, 24, 20), true);
+        DrawHut(s, In(kRight, 3, kGround - 60, 50, 62));
+        DrawPalm(s, In(kRight, 36, kGround - 84, 50, 86), -5);
+        DrawBarrel(s, In(kRight, 47, kGround - 14, 13, 16));
+        DrawArmyCrate(s, In(kRight, 14, kGround - 11, 20, 13), false);
+        DrawFern(s, In(kRight, 58, kGround - 18, 27, 20));
+        for (const Cell& panel : {kLeft, kRight}) {
+            DrawDust(s, In(panel, 0, panel.h - kGrassH, panel.w, kGrassH), 11);
+        }
+        DrawDust(s, kFront, 12);
+        DrawBags(s, In(kFront, 0, 0, kFront.w, 18), 2);
+    } else if (space == PlaySpace::Concert) {
+        constexpr int kGround = kLeft.h - 8;
+        for (const Cell& panel : {kLeft, kRight}) {
+            DrawRig(s, panel, 2);
+        }
+        DrawBeam(s, kLeft, 20, 11, kGround, 0.28f, kNeonPink);
+        DrawBeam(s, kLeft, 66, 11, kGround, -0.35f, kNeonCyan);
+        DrawBeam(s, kRight, 14, 11, kGround, 0.30f, kFairGold);
+        DrawBeam(s, kRight, 70, 11, kGround, -0.22f, kNeonViolet);
+        for (int j = 0; j < 3; j++) {
+            DrawSpeaker(s, In(kLeft, 56, kGround - 24 - 23 * j, 26, 26), j % 2 ? kNeonPink : kNeonCyan);
+        }
+        DrawAmps(s, In(kLeft, 5, kGround - 26, 28, 28));
+        DrawGuitar(s, In(kLeft, 33, kGround - 46, 23, 48), kFairRed);
+        DrawLlamaScreen(s, In(kRight, 26, kGround - 62, 56, 30));
+        DrawSpeaker(s, In(kRight, 3, kGround - 24, 24, 26), kNeonPink);
+        DrawSpeaker(s, In(kRight, 3, kGround - 47, 24, 26), kNeonCyan);
+        DrawAmps(s, In(kRight, 54, kGround - 26, 28, 28));
+        DrawGuitar(s, In(kRight, 30, kGround - 32, 23, 34), kFairBlue);
+        DrawNotice(s, In(kLeft, 61, kGround - 41, 15, 13));
+        DrawNotice(s, In(kRight, 60, kGround - 14, 15, 13));
+        for (const Cell& panel : {kLeft, kRight}) {
+            DrawStageFloor(s, In(panel, 0, panel.h - kGrassH, panel.w, kGrassH), 11);
+        }
+        DrawFans(s, kFront);
     }
     return s.Big();
 }

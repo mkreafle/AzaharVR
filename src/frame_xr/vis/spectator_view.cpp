@@ -165,7 +165,7 @@ struct SpectatorView::Impl {
         PlaySpace want = PlaySpace::None, space = PlaySpace::None; ///< being made, and on the GPU
         std::future<SceneMade> made;
         SceneLook look;
-        Owned staging, vertices, indices;
+        Owned staging, vertices, indices, lamps;
         OwnedImage image;
         vk::ImageView view;
         vk::DescriptorSet set;
@@ -259,6 +259,7 @@ struct SpectatorView::Impl {
         Drop(scene.staging);
         Drop(scene.vertices);
         Drop(scene.indices);
+        Drop(scene.lamps);
         Drop(scene.image, scene.view);
         device.destroyPipeline(scene.pipeline);
         scene.pipeline = vk::Pipeline{};
@@ -322,15 +323,16 @@ void SpectatorView::Impl::Setup(const Target& t) {
     };
     clamp = sampler(vk::SamplerAddressMode::eClampToEdge);
     repeat = sampler(vk::SamplerAddressMode::eRepeat);
-    const vk::DescriptorSetLayoutBinding picture{0, vk::DescriptorType::eCombinedImageSampler, 1,
-                                                 vk::ShaderStageFlagBits::eFragment};
-    set_layout = device.createDescriptorSetLayout({.bindingCount = 1, .pBindings = &picture});
-    const vk::DescriptorPoolSize size{vk::DescriptorType::eCombinedImageSampler, 40};
+    const auto bindings = SceneBindings(); // the flat pictures leave the second one alone
+    set_layout = device.createDescriptorSetLayout(
+        {.bindingCount = static_cast<uint32_t>(bindings.size()), .pBindings = bindings.data()});
+    const std::array<vk::DescriptorPoolSize, 2> sizes{
+        {{vk::DescriptorType::eCombinedImageSampler, 40}, {vk::DescriptorType::eUniformBuffer, 40}}};
     set_pool =
         device.createDescriptorPool({.flags = vk::DescriptorPoolCreateFlagBits::eFreeDescriptorSet,
                                      .maxSets = 40,
-                                     .poolSizeCount = 1,
-                                     .pPoolSizes = &size});
+                                     .poolSizeCount = static_cast<uint32_t>(sizes.size()),
+                                     .pPoolSizes = sizes.data()});
     static_assert(sizeof(ScenePush) == sizeof(QuadPush));
     const vk::PushConstantRange push{
         vk::ShaderStageFlagBits::eVertex | vk::ShaderStageFlagBits::eFragment, 0, sizeof(QuadPush)};
@@ -549,7 +551,7 @@ void SpectatorView::Impl::TakeScene(const SpectatorFeed& f, const Target& t, Upl
         t.finish();
         DropScene();
         std::vector<vk::BufferImageCopy> copies;
-        const std::vector<uint8_t> tiles = SceneLevels(made.scene.textures, copies);
+        const std::vector<uint8_t> tiles = SceneLevels(made.scene.textures, made.scene.tile_size, copies);
         const TownMesh& mesh = made.scene.mesh;
         const std::size_t vertex_n = mesh.vertices.size() * sizeof(TownVertex);
         const std::size_t index_n = mesh.indices.size() * sizeof(uint32_t);
@@ -565,14 +567,17 @@ void SpectatorView::Impl::TakeScene(const SpectatorFeed& f, const Target& t, Upl
         Make(scene.image, scene.view,
              {.imageType = vk::ImageType::e2D,
               .format = vk::Format::eR8G8B8A8Srgb,
-              .extent = {kTownTileSize, kTownTileSize, 1},
+              .extent = {static_cast<uint32_t>(made.scene.tile_size),
+                         static_cast<uint32_t>(made.scene.tile_size), 1},
               .mipLevels = kSceneLevels,
               .arrayLayers = layers,
               .samples = vk::SampleCountFlagBits::e1,
               .tiling = vk::ImageTiling::eOptimal,
               .usage = vk::ImageUsageFlagBits::eSampled | vk::ImageUsageFlagBits::eTransferDst},
              vk::ImageAspectFlagBits::eColor);
+        Make(scene.lamps, sizeof(SceneLamps), vk::BufferUsageFlagBits::eUniformBuffer | into, kLocal);
         Point(scene.set, scene.view, repeat);
+        PointLamps(device, scene.set, scene.lamps.first);
         const vk::ShaderModule vert = Vulkan::CompileSPV(made.vert, device);
         const vk::ShaderModule frag = Vulkan::CompileSPV(made.frag, device);
         try {
@@ -606,7 +611,7 @@ void SpectatorView::Impl::TakeScene(const SpectatorFeed& f, const Target& t, Upl
         scene.made = std::async(std::launch::async, [space = f.space] {
             SceneMade m;
             m.scene = Make3dScene(space);
-            CompileScene(m.scene.look, false, m.vert, m.frag);
+            CompileScene(m.scene.look, false, m.vert, m.frag, m.scene.tile_size);
             return m;
         });
     }
@@ -776,19 +781,26 @@ std::function<void(vk::CommandBuffer)> SpectatorView::Impl::Draw(const Target& t
     struct {
         vk::DescriptorSet set;
         vk::Pipeline pipeline;
-        vk::Buffer vertices, indices;
+        vk::Buffer vertices, indices, lamps;
         uint32_t count = 0;
         ScenePush push;
+        SceneLook look;
+        double seconds = 0.0;
     } place;
     if (in_3d) {
-        place = {scene.set, scene.pipeline, scene.vertices.first, scene.indices.first,
-                 scene.index_count, PushFor(lens, eye, stand, scene.look, f.fog, seconds)};
+        place = {scene.set, scene.pipeline, scene.vertices.first, scene.indices.first, scene.lamps.first,
+                 scene.index_count, PushFor(lens, eye, stand, scene.look, f.fog, seconds), scene.look,
+                 seconds};
     }
     return [uploads = std::move(uploads), list = std::move(list), place, pass = pass,
             framebuffer = target.framebuffer, layout = layout, quads = quads, w = width, h = height,
             msaa = samples != vk::SampleCountFlagBits::e1](vk::CommandBuffer cmd) {
         for (const auto& upload : uploads) {
             upload(cmd);
+        }
+        if (place.count > 0) {
+            const auto& eye = place.push.eye;
+            WriteLamps(cmd, place.lamps, place.look, {eye[0], eye[1], eye[2]}, place.seconds);
         }
         constexpr auto stages =
             vk::ShaderStageFlagBits::eVertex | vk::ShaderStageFlagBits::eFragment;

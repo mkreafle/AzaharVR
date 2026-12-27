@@ -28,9 +28,16 @@ static_assert(sizeof(ScenePush) == 112);
 ScenePush PushFor(const Mat& projection, const Input::Posef& eye, const SceneStand& stand,
                   const SceneLook& look, bool fog, double seconds);
 
+/// The scene's moving lamps, for binding 1; `eye`: between the eyes, in the scene's metres. Outside a render pass; what is drawn next sees them.
+void WriteLamps(vk::CommandBuffer cmd, vk::Buffer to, const SceneLook& look,
+                const SceneLook::V3& eye, double seconds);
+/// The layout every scene's set has: 0 its textures, 1 its lamps.
+std::array<vk::DescriptorSetLayoutBinding, 2> SceneBindings();
+void PointLamps(vk::Device device, vk::DescriptorSet set, vk::Buffer lamps);
+
 /// SPIR-V; empty when it does not compile. `srgb`: what it is drawn into turns light into sRGB.
 void CompileScene(const SceneLook& look, bool srgb, std::vector<uint32_t>& vert,
-                  std::vector<uint32_t>& frag);
+                  std::vector<uint32_t>& frag, int tile_size = kTownTileSize);
 
 /// Throws. The viewport and the scissor are dynamic.
 vk::Pipeline ScenePipeline(vk::Device device, vk::ShaderModule vert, vk::ShaderModule frag,
@@ -39,7 +46,7 @@ vk::Pipeline ScenePipeline(vk::Device device, vk::ShaderModule vert, vk::ShaderM
 
 inline constexpr uint32_t kSceneLevels = 7;
 /// The scene's textures followed by their smaller sizes, and where each goes in the image.
-std::vector<uint8_t> SceneLevels(const std::vector<uint8_t>& textures,
+std::vector<uint8_t> SceneLevels(const std::vector<uint8_t>& textures, int tile_size,
                                  std::vector<vk::BufferImageCopy>& copies);
 
 } // namespace FrameXr::Vis
